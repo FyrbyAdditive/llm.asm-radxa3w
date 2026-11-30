@@ -1,0 +1,8 @@
+<think>
+Okay, so I need to figure out what 17 multiplied by 23 is. Hmm, let me think. I remember that when you multiply two numbers, you can break them down into smaller parts to make it easier. Let me try that approach.
+
+First, maybe I can split 17 into 10 and 7. Then 23 into 20 and 3. So, 17*23 would be (10*20) + (7*3). Let me calculate each part separately. 
+
+10*20 is straightforward. 10 times 20 is 200. Then 7*3 is 21. Adding those together, 200 + 21 equals 221. Wait, so is the answer 221? Let me check if that makes sense.
+
+Alternatively, maybe I can use another method.

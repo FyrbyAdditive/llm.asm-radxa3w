@@ -1,0 +1,13 @@
+Let's break it down step by step:
+
+- Alice starts with **3 apples**.
+- Bob gives her **4 more apples**, so she now has:
+  $$
+  3 + 4 = 7 \text{ apples}
+  $$
+- Then she eats **2 apples**, so the final number of apples she has is:
+  $$
+  7 - 2 = 5
+  $$
+
+**Answer:** Alice has **5 apples**.
