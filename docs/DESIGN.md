@@ -1,0 +1,452 @@
+# llm.asm-pi design
+
+Status: **draft for review (M1)**. No assembly beyond `tests/hello.s` exists yet, and none is written until a person has reviewed this document.
+
+This document fixes how the image is built before any of it is written: the rules, the conventions every file follows, the memory map, which routines are ported and from where, the serial protocol's bytes, and a size budget per file. [PLAN.md](PLAN.md) says what is built and in what order; this says how.
+
+References were read from clones at `alesha-pro/llm.asm@31ec3af` ("upstream") and `jpr5/llm.asm@251f38d` ("jpr5").
+
+## 1. Decisions that need a reviewer
+
+These are the places where this design departs from the plan, or where the plan left a choice open. Each has a recommendation; everything else in the document assumes the recommendation is accepted.
+
+| # | Question | Recommendation | Why |
+| --- | --- | --- | --- |
+| D1 | Which exception level does the image run at? The plan says "`boot.s` sets up EL2". | Enter at EL2 or EL1, and if at EL2, drop to EL1 at once. Everything after the first screen of `boot.s` runs at EL1. | M3 requires both entry levels to work. Running at EL2 needs a second set of system-register names for the same code (`TCR_EL2`, `SCTLR_EL2`, ...). Dropping costs about ten instructions and leaves one code path. Nothing we use needs EL2. |
+| D2 | Frame check: the plan says CRC-16. | CRC-32 (IEEE, the zlib polynomial), 4 bytes. | The Cortex-A76 has a `crc32b` instruction, and Python has `zlib.crc32`. That is one instruction per byte on the Pi and no code on the host, against a hand-written bit loop or table on both sides for CRC-16. |
+| D3 | Which arithmetic does the one shipped `sdot` kernel use? | Start with upstream's float order (jpr5 "variant 1"). Revisit only in M8, with measurements. | With weights in [-127, 127], which is all the exporter writes, this kernel is byte-identical to the exact kernel. The shipped image would then match the references too, not only the verification build. jpr5 measured the reordered variants at up to 20 % faster on an Apple core; whether that holds on an A76 is an M8 question. |
+| D4 | The pre-tokenizer. jpr5 splits text with a hand-coded regex and Unicode tables before BPE (7.7 KB of code and tables). Upstream has none. | Do not port it. | Upstream is the specification and does not have it. All five parity prompts tokenize identically with and without it (checked against the oracle with `--no-pretok`). It would be the largest single item in the image. |
+| D5 | Model header validation. Upstream's `model_check` has 18 separate error messages. | One check, one message: magic, version 2, flags, and declared size no larger than the bytes actually loaded. | One model format (rule 3). The check that matters on the Pi is "did the whole file arrive", which the size test covers. |
+| D6 | Upstream commands missing from the plan's list: `/more` (continue a reply cut at `max_tokens`), `/quit`, and Ctrl-R reboot polled once per token. | Leave all three out. | The plan lists the REPL commands explicitly, and rule 3 says no option without a user. Say so if any of them is wanted. |
+| D7 | How does the Linux test driver run 4 threads? | The spin-barrier pool in `smp.s` assembles into the test driver unchanged; `tests/` only supplies thread start through `clone`. | The pool that ships is then the pool that was tested for thread-count parity. The PSCI start routine is dead code in the test binary; there is no conditional assembly. |
+| D8 | QEMU 8.2.2 (Ubuntu 24.04) gives `virt` one PL011, even with two `-serial` options. | Use the plan's fallback in M4: assemble with the console and the LLM port swapped onto the single UART. | Building a newer QEMU would be a host dependency for one test path. |
+
+## 2. Rules
+
+The eight design rules, restated from the plan. They outrank convenience; when one conflicts with a shortcut, work stops and a person decides.
+
+1. **Pure assembly.** A64 only. Nothing third-party is linked in.
+2. **Size is a tracked number.** 40 KB stripped. Every milestone reports it per file.
+3. **One of everything.** One board (plus QEMU `virt` as a test double chosen at assemble time), one model format, one matmul kernel in the shipped image, no run-time feature selection.
+4. **Direct calls.** No syscall emulation, no interface structs, no adapter layers.
+5. **Upstream's machine model.** Identity map with large blocks, interrupts masked, everything polled, a bump arena, a spin-barrier thread pool.
+6. **One file per concern**, mirroring upstream.
+7. **Ported means rewritten**, credited in the file header and `NOTICE`.
+8. **Hard numerical verification.** Verification code lives in `tests/`, never in the image.
+
+## 3. Conventions
+
+### Toolchain
+
+- GAS syntax, plain `.s` files, no C preprocessor. Every file assembles with GNU `as` and with clang's integrated assembler, and both must produce the same bytes (checked by `make test`).
+- Every file starts with `.arch armv8.2-a+dotprod`. The Makefile passes `-march=armv8.2-a+dotprod` as well.
+- Allowed beyond base ARMv8.0: NEON `sdot` (dotprod), the `crc32b` instruction, and LSE atomics. All three are present on the Cortex-A76. Not allowed: SVE, i8mm, half-precision arithmetic (`fcvtl` half-to-single is base NEON and is allowed).
+
+### Registers
+
+Calls between files follow AAPCS64 exactly:
+
+| Registers | Use |
+| --- | --- |
+| x0-x7, v0-v7 | Arguments and results |
+| x8-x17, v16-v31 | Scratch; a callee may destroy them |
+| x18 | **Never used**, read or written |
+| x19-x28, the low halves of v8-v15 | Callee-saved |
+| x29, x30 | Frame pointer and link register; saved as a pair by any routine that calls another |
+| sp | 16-byte aligned at all times; registers are pushed in pairs |
+
+A routine that is called only from inside its own file may use a private contract (for example "preserves everything except x0 and v0-v3"). Such a routine is not `.global`, and its header comment states the contract.
+
+There is no per-core register. A core learns its number from the argument PSCI passes it and keeps it on its own stack.
+
+### Addressing
+
+The image is linked at address 0 and runs wherever it is loaded, so absolute addresses are forbidden:
+
+- Symbols are reached with `adr`, or `adrp` + `add` through the `adrl` macro.
+- No `ldr xN, =symbol` and no `.quad symbol`. Constant pools may hold numbers, never addresses.
+- Jump and string tables store offsets relative to the table.
+
+`make test` fails if the linked image contains any relocation.
+
+### Naming
+
+- Routines are `lower_snake_case`, prefixed by their file's concern: `uart_putc`, `fdt_find`, `smp_start`, `tok_encode`, `fb_putc`.
+- Names inherited from upstream lose their x86 suffixes: `rmsnorm_avx2` becomes `rmsnorm`, `fast_expf_avx2` becomes `expf8` (it handles eight lanes at a time).
+- Globals are `g_name`. Assemble-time constants are `UPPER_CASE`; struct offsets carry their struct's prefix (`HDR_DIM`, `CTX_BUF_X`), as upstream.
+- Local labels are numeric (`1:`, `2b`) for short jumps and `.Lname` for anything further than a screen.
+
+### File headers
+
+Every `.s` file opens with a comment block naming: what the file does, the routines it exports with C-style prototypes and register contracts, and where each ported routine came from (project, file, commit). `NOTICE` at the repository root repeats the credits with both MIT licence texts.
+
+### Macros
+
+Macros are kept few, and all live in `macros.inc`:
+
+| Macro | Expands to |
+| --- | --- |
+| `adrl reg, sym` | `adrp` + `add :lo12:` |
+| `fn name` / `lfn name` | Alignment, `.global` (for `fn`), the label |
+| `push2 a, b` / `pop2 a, b` | `stp a, b, [sp, #-16]!` / `ldp a, b, [sp], #16` |
+
+Not allowed: a macro that hides a branch, a call or a register the reader cannot see in the invocation. Repetition inside a kernel uses `.rept`.
+
+### Sections
+
+`.text.boot` (the Image header and entry, first in the image), `.text`, `.rodata`, `.bss`. There is no `.data`: nothing in the image is initialised and writable, so the flat binary ends where `.rodata` ends and `.bss` costs no bytes on the card.
+
+## 4. File map
+
+| File | Contents | Reference |
+| --- | --- | --- |
+| `boot.s` | Image header, entry at EL2 or EL1, drop to EL1, BSS clear, CPU feature check, page table, MMU and caches, exception vectors, call into `kernel_main` | Upstream `boot.asm`, written fresh |
+| `fdt.s` | Device-tree reader: `/memory`, `/reserved-memory` and the memory reservation block, `/chosen` bootargs and initrd range | None upstream (Multiboot); written fresh |
+| `drivers.s` | PL011 for two ports, generic timer, mailbox property call, PSCI reset and power-off, `con_*` console output and line input | Upstream `drivers.asm`, written fresh |
+| `fbcon.s`, `font8x8.inc` | 80x25 text console on the mailbox framebuffer (M7) | Upstream `fbcon.asm` |
+| `runtime.s` | Arena, model binding, bootargs parsing, number parsing and printing | Upstream `runtime.asm` |
+| `smp.s` | PSCI core start, spin-barrier pool, `par_matmul`, `par_attn` | Upstream `smp.asm` |
+| `kernel.s` | Banner, REPL, slash commands, chat loop, generation loop shared by both ports | Upstream `kernel.asm` |
+| `serial.s` | LLM port: COBS, CRC, frame receive and send, request handling | Ours; no reference |
+| `sd.s` | Polled SDHCI and read-only FAT32 (only if gate G1 requires it) | Ours; facts from the SD specification |
+| `board.inc` | Assemble-time constants for `BOARD=rpi5` or `BOARD=virt` | Ours |
+| `macros.inc` | The macros above | Ours |
+| `engine/constants.inc` | `.asmbin` header, tokenizer and context struct offsets | Upstream `shared/constants.inc` |
+| `engine/math.s`, `matmul.s`, `tokenizer.s`, `transformer.s` | The inference engine | Upstream `shared/*.asm` as specification; jpr5 `aarch64/*.s` as the A64 form |
+| `tests/` | Linux test driver, kernel vector runner, QEMU and hardware tests | Ours |
+
+### What the engine needs from outside
+
+Rule 4 forbids a syscall-shaped shim. Upstream's bare-metal build keeps one (`sys_mmap_anon`, `sys_write_all`, `sys_clock_ns` in `runtime.asm`); we do not. The engine has exactly three imports, all plain functions:
+
+| Import | Provided by | Purpose |
+| --- | --- | --- |
+| `arena_alloc(size) -> ptr` | `runtime.s` | 64-byte-aligned, zeroed memory; never freed |
+| `par_matmul(W, x, out, M, K)` | `smp.s` | Quantise `x` once, then run `matmul_range` over all rows on all cores |
+| `par_attn(...)` | `smp.s` | Run `attn_range` over all heads on all cores |
+
+The engine never prints and never reads the clock. `tok_bytes(id)` returns a pointer and a length, and the caller writes them to whichever port asked. Timing is taken in `kernel.s`.
+
+The Linux test driver in `tests/` links `engine/*.o` and `smp.o`, and supplies `arena_alloc` (one `mmap`), thread start (`clone`), file mapping and output. No syscall appears in `engine/` or `smp.s`.
+
+## 5. Boot and memory
+
+### Entry
+
+The image begins with the 64-byte arm64 Linux Image header, flags `0xa` (little-endian, 4 KiB pages, load anywhere). The Pi firmware and QEMU `-kernel` both recognise it and enter with the device-tree pointer in x0. `tests/hello.s` already proves this path on QEMU.
+
+`boot.s`, in order:
+
+1. Mask interrupts. Save x0. Read `CurrentEL`.
+2. If at EL2: set `HCR_EL2.RW`, enable FP/SIMD for lower levels, give EL1 the physical counter, and `eret` to EL1. Record that PSCI calls use `smc`. If entered at EL1, PSCI calls use `hvc`. With `BOARD=rpi5` the conduit is `smc`, a constant.
+3. Set the stack, clear BSS, enable FP/SIMD (`CPACR_EL1`).
+4. Check `ID_AA64ISAR0_EL1` for dotprod and CRC32. If either is missing, print one line on the console UART and halt.
+5. Fill the page table, set `MAIR`, `TCR`, `TTBR0`, then enable the MMU and both caches.
+6. Install the vector table. Every exception prints its syndrome, return address and fault address, then halts. Interrupts stay masked for the life of the image.
+7. Call `kernel_main` with the device-tree pointer.
+
+Secondary cores enter at a second label in `boot.s` and run steps 2, 3 (stack and FP only), and 5 (register loads only; the table is shared), then jump into the pool's worker loop.
+
+### Address space
+
+One translation table does the whole job. With 4 KiB pages and a 39-bit address space (`T0SZ` = 25), translation starts at level 1, where each of the 512 entries maps a 1 GiB block. The table is a single 4 KiB page in BSS. 39 bits reach 512 GiB, which covers the Pi's RP1 at `0x1F_0000_0000`.
+
+| `BOARD` | Normal memory (cached, write-back) | Device memory | Unmapped |
+| --- | --- | --- | --- |
+| `rpi5` | Entries 0-63: everything below `0x10_0000_0000` | Entries 64-127: `0x10_0000_0000` to `0x1F_FFFF_FFFF` | The rest |
+| `virt` | Entries 1-511: RAM starts at `0x4000_0000` | Entry 0: UART at `0x0900_0000` and the other devices | None |
+
+The split is a pair of constants in `board.inc`; the fill loop has no run-time decisions. Device memory is mapped execute-never.
+
+Unverified, to confirm in M5: that every byte of Pi 5 RAM, on every memory size, lies below `0x10_0000_0000`. If the device tree says otherwise, the split moves.
+
+### RAM and the arena
+
+`fdt.s` produces a list of usable RAM ranges: `/memory` minus the memory reservation block, minus `/reserved-memory` regions, minus the device tree itself, minus the image (through the end of BSS), minus the initrd. `runtime.s` then takes the **largest** remaining range as the arena, as upstream does.
+
+Allocation is a bump pointer. Nothing is ever freed. In order:
+
+1. **Model** (Pi with `sd.s` only): 614 MiB read from the card into the bottom of the arena. With an initrd (QEMU, or the Pi if gate G1 option A works) the model is used where the loader put it and takes no arena space.
+2. **Engine buffers**: scratch vectors, RoPE tables, logits, and the KV cache. Upstream reports 449 MiB at the default context of 2,048.
+
+Total for the Pi with `sd.s`: about 1.07 GiB, as the plan estimates. A 2 GB board has two usable ranges in practice (firmware reserves memory near the top of the first gigabyte); if neither is large enough alone, the model and the buffers go in different ranges. That is the one case where the arena needs a second range, and it is decided in M5 from the real device tree.
+
+### Stacks and BSS
+
+| Item | Size |
+| --- | --- |
+| Translation table | 4 KiB |
+| Stacks | 4 x 16 KiB |
+| Quantised activation buffer (`q8_xq`, `q8_xs`) | 16 KiB + 2 KiB |
+| Context struct, option values, line buffer, frame buffers | about 12 KiB |
+| Framebuffer shadow cells (M7) | 4 KiB |
+
+About 100 KiB of BSS, none of it stored in the image file.
+
+## 6. Parallelism
+
+The pool follows upstream `smp.asm`: lock-free, spinning, no sleep.
+
+- **Start.** `smp_start` issues PSCI `CPU_ON` for cores 1 to 3 (target `core << 8` on the Pi, `core` on `virt`; a constant shift in `board.inc`), each with its own stack, and waits until each has reported in. The count that came up is printed in the banner; `threads=N` in bootargs limits how many take work.
+- **Dispatch.** The caller writes the job (function, arguments, row range) into a shared block, then increments a generation counter with `ldaddal`. Workers spin on the counter with `ldar`, run their share when it changes, and store their own done flag with `stlr`. The caller runs share 0 itself and then spins until all done flags are set.
+- **Partition.** Static: core `t` of `n` takes rows `[t*M/n, (t+1)*M/n)`. Upstream does the same.
+- **Layout.** The generation counter and each done flag sit on separate 64-byte lines.
+
+Every row's result depends only on that row and the shared input, so output is identical at every thread count. That property is tested, not assumed (M2 acceptance).
+
+## 7. Engine port
+
+### Order
+
+Routines are ported in dependency order, and each must pass its kernel vectors before the next is started: `math.s` leaf routines, then `matmul.s`, then `tokenizer.s`, then `transformer.s`. The vectors are in `tests/expected/kernels/` (27 kernels, recorded from jpr5's exact build), keyed by upstream's routine names; the runner maps them to ours.
+
+### Inventory
+
+Every routine exported by upstream `shared/`, with its fate. "A64 form" names the jpr5 file whose translation is the starting point for the rewrite.
+
+**`math.asm`**
+
+| Upstream routine | Fate | Our name | A64 form |
+| --- | --- | --- | --- |
+| `fast_expf_avx2` | Keep | `expf8` | `math.s` |
+| `fast_expf_scalar` | Keep | `expf1` | `math.s` |
+| `fast_sincos_f64` | Keep (RoPE tables) | `sincos64` | `math.s` |
+| `fast_sincosf` | **Drop**: no caller anywhere in upstream | | |
+| `log_f64`, `exp_f64` | Keep (RoPE frequencies) | `log64`, `exp64` | `math.s` |
+| `init_rope_freqs` | Keep | `rope_init` | `math.s` |
+| `compute_rope_cs` | Keep | `rope_cs` | `math.s` |
+| `rope_apply_avx2` | Keep | `rope_apply` | `math.s` |
+| `rmsnorm_avx2` | Keep | `rmsnorm` | `math.s` |
+| `softmax_avx2` | Keep | `softmax` | `math.s` |
+| `silu_mul_avx2` | Keep | `silu_mul` | `math.s` |
+| `vec_add_avx2` | Keep | `vec_add` | `math.s` |
+| `argmax_f32` | Keep | `argmax` | `math.s` |
+| `sample_top_p` | Keep (`temp=`, `topp=`, `seed=`, GENERATE fields) | `sample_top_p` | `math.s` |
+
+**`matmul.asm`**
+
+| Upstream routine | Fate | Our name | A64 form |
+| --- | --- | --- | --- |
+| `matmul_set_fp16` | **Drop**: one format, FP16 scales always | | |
+| `quantize_x_q8_0` | Keep | `quant_x` | `matmul.s` |
+| `dequant_row_q8_0` | Keep, FP16 scales only | `dequant_row` | `matmul.s` |
+| `matmul_q8_0_range`, `FAST_Q8=1`, v2 scales | Keep, in two bodies: exact (verification build) and `sdot` (shipped) | `matmul_range` | `matmul.s`: the `A64_EXACT=1` body and the variant-1 body |
+| `matmul_q8_0_range`, v1 FP32 scales | **Drop** | | |
+| `matmul_q8_0_range`, `FAST_Q8=0` | **Drop**; jpr5 never ported it either | | |
+| `dot_f32_avx2` | Keep | `dot_f32` | `matmul.s` |
+| `saxpy_f32_avx2` | Keep | `saxpy_f32` | `matmul.s` |
+| `matmul_sse2.asm`, `sse2_compat.inc`, `isa.inc` | **Drop**: x86 instruction-set fallbacks | | |
+
+The exact body is selected by one assemble-time symbol, `EXACT=1`, and is the only conditional in `engine/`. It exists because acceptance for M2, M3 and M6 is defined against it. If D3 holds up on real weights (the two bodies give the same bytes on the full model at every thread count), the exact body is deleted and with it the conditional.
+
+**`tokenizer.asm`**
+
+| Upstream routine | Fate | Our name | A64 form |
+| --- | --- | --- | --- |
+| `tok_encode_bpe` | Keep | `tok_encode` | `tokenizer.s`, without the `g_tok_pretok` branch |
+| `tok_build_chat_prompt` | Keep | `tok_chat` | `tokenizer.s` |
+| `tok_write_stdout` | Replace: returns bytes instead of writing them | `tok_bytes` | `tokenizer.s` |
+
+**`transformer.asm`**
+
+| Upstream routine | Fate | Our name | A64 form |
+| --- | --- | --- | --- |
+| `model_init`, bare-metal signature `(base, size, max_seq)` | Keep | `model_init` | `transformer.s` |
+| `model_init`, Linux path (open, fstat, mmap) | **Drop** | | |
+| `model_check` | Reduce to one check (D5) | inside `model_init` | |
+| `model_free` | **Drop**: no caller on bare metal | | |
+| `transformer_forward` | Keep | `forward` | `transformer.s` |
+| `gqa_attn_range` | Keep | `attn_range` | `transformer.s` |
+
+**`threads.asm`, `syscalls.asm`**
+
+| Upstream routine | Fate |
+| --- | --- |
+| `tp_init`, `tp_shutdown`, `tp_matmul_q8_0`, `tp_gqa_attn` (futex pool) | **Drop**. Upstream's bare-metal build replaces them with `smp.asm`; ours with `smp.s`. |
+| `sys_*` | **Drop** (rule 4). |
+| `str_len`, `str_eq`, `parse_u64`, `parse_f32`, `write_cstr`, `write_u64`, `write_f64_2dp` | Keep, in `runtime.s`, writing to the console instead of a file descriptor. |
+
+**Left behind from jpr5**, as the plan lists, plus what this inventory found: run-time kernel selection (`q8sel.inc`), interleaved layouts (`q8il.inc`), the i8mm kernel, NUMA copies, Q4 (`q4.inc`, `q4il.inc`), Qwen3.5 and `.asmbin` v3 (`sigmoid_mul`, `scale_f32`, `conv4_step`, `deltanet_head`, `deltanet_heads_range`), the streaming loader and GGUF reader (`loader.s`, `gguf.s`), the pre-tokenizer (`pretok.s`, `unicode.inc`), the futex pool and its tuning knobs (`threads.s`), worker mode, the CLI (`main.s`), and the bare-metal UEFI platform.
+
+### Exactness
+
+The exact body must reproduce upstream's floating-point order instruction for instruction. The rules that matter, taken as facts from jpr5's design notes:
+
+- Each x86 256-bit register maps to a fixed pair of 128-bit registers; lane positions are preserved.
+- Fused stays fused (`vfmadd231ps` to `fmla`), separate stays separate (`vmulps` + `vaddps` to `fmul` + `fadd`).
+- Reductions add in upstream's order: accumulators pairwise, then within each half, then low half plus high half.
+- x86 `min`/`max` return the second operand on NaN or equal zeros; where that can matter, compare and select instead of `fmax`/`fmin`.
+- `FPCR` stays at its reset value: round to nearest, no flush-to-zero.
+
+## 8. Console and REPL
+
+The console is the debug UART for input and output, mirrored to the framebuffer from M7. `con_putc` writes to both; nothing above `drivers.s` knows how many sinks there are.
+
+REPL commands, as the plan lists them: `/clear`, `/new`, `/reset` (all three reset the conversation), `/think`, `/nothink`, `/bench`, `/help`, `/reboot`, `/halt`.
+
+Bootargs, as the plan lists them: `prompt=`, `max_tokens=`, `ctx=`, `threads=`, `think=`, `raw=`, `single_turn=`, `temp=`, `topp=`, `seed=`, `print_tokens=`, `shutdown=`, plus ours: `llm_port=frames|text|off` and `llm_baud=N`.
+
+Behaviour follows upstream: multi-turn chat on a persistent KV cache; each assistant turn closed with `<|im_end|>\n`; a stats line after each reply with prefill and decode rates and `ctx=X/N`; an automatic reset when `pos + n_prompt + 64 >= ctx`, announced on the console.
+
+One generation loop serves both ports. It takes a prompt, sampling settings, and an output routine (console or frame), and between tokens it calls a poll routine that reports whether to stop.
+
+## 9. Serial protocol
+
+This section fixes the bytes. `tools/llmserial.py` and `serial.s` are both written from it.
+
+### Link
+
+UART, 115200 8N1 by default, no flow control until M8. All multi-byte integers are little-endian. Floats are IEEE-754 single precision.
+
+### Frame
+
+```
+wire  = COBS( type | body | crc ) 0x00
+type  : 1 byte
+body  : 0 to 2,043 bytes
+crc   : 4 bytes, CRC-32 (IEEE 802.3, as zlib.crc32) over type and body
+```
+
+- COBS is the standard encoding: the encoded bytes contain no zero, and a zero byte ends every frame. Runs of 254 non-zero bytes use code `0xFF`.
+- The largest decoded frame is 2,048 bytes; its encoding is at most 2,058 bytes.
+- **Resynchronisation.** A receiver that sees a zero byte treats what it has collected as one frame. If the frame fails COBS decoding, is shorter than 5 bytes, is too long, or fails the CRC, the receiver drops it and starts again after the zero. An empty frame (two zeros in a row) is ignored silently, so a host may send a zero to flush the line.
+
+### Messages
+
+Host to Pi:
+
+| Type | Name | Body |
+| --- | --- | --- |
+| `0x01` | GENERATE | 16-byte header, then the user text in UTF-8 (1 to 2,027 bytes) |
+| `0x02` | CANCEL | Empty |
+| `0x03` | PING | Empty |
+
+GENERATE header:
+
+| Offset | Size | Field | Meaning |
+| --- | --- | --- | --- |
+| 0 | 1 | flags | Bit 0: reset the conversation first. Bit 1: think mode. Other bits must be zero. |
+| 1 | 1 | reserved | Must be zero |
+| 2 | 2 | max_tokens | 0 means the boot default |
+| 4 | 4 | temperature | float; 0.0 means greedy |
+| 8 | 4 | top_p | float; ignored when temperature is 0.0 |
+| 12 | 4 | seed | Sampler seed; ignored when temperature is 0.0 |
+
+The Pi applies the Qwen3 chat template. The host sends plain text.
+
+Pi to host:
+
+| Type | Name | Body |
+| --- | --- | --- |
+| `0x81` | READY | 4 bytes: protocol version (1), threads, context length (2 bytes) |
+| `0x82` | TOKEN | The raw bytes of one token, 1 or more. A token may end in the middle of a UTF-8 character; the host joins bytes before decoding. |
+| `0x83` | DONE | 24 bytes, below |
+| `0x84` | ERROR | 1 byte: error code |
+
+DONE body:
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| 0 | 1 | Stop reason: 0 end of turn, 1 `max_tokens` reached, 2 cancelled, 3 context full |
+| 1 | 1 | Reserved, zero |
+| 2 | 2 | Prompt tokens prefilled for this request |
+| 4 | 2 | Tokens generated |
+| 6 | 2 | Context position after this request |
+| 8 | 8 | Prefill time, nanoseconds |
+| 16 | 8 | Decode time, nanoseconds |
+
+Error codes:
+
+| Code | Name | When |
+| --- | --- | --- |
+| 1 | BAD_FRAME | COBS, length or CRC failure |
+| 2 | BAD_TYPE | Unknown message type |
+| 3 | BAD_BODY | Wrong body length, reserved bits set, or empty text |
+| 4 | BUSY | A frame other than CANCEL arrived during a generation, or the console is generating |
+| 5 | CONTEXT_FULL | The prompt does not fit in what is left of the context and the reset flag is not set |
+
+### Sequence
+
+```
+power-on            Pi: READY
+PING                Pi: READY
+GENERATE            Pi: TOKEN* DONE              or  Pi: ERROR
+GENERATE, CANCEL    Pi: TOKEN* DONE(cancelled)
+CANCEL while idle   ignored
+```
+
+- Every GENERATE is answered by exactly one DONE or one ERROR. A host that has seen neither is still owed one.
+- **Context.** The console auto-resets when the context fills. The LLM port does not, because a program should not lose its conversation silently: it gets CONTEXT_FULL and resends with the reset flag.
+- **Ownership.** The engine holds one KV cache. When a request comes from the other port than the last one, the cache is reset first and the console prints one line saying so. DONE's context position lets a host notice.
+- **Receive rule.** While a generation runs, the port is polled once per token and the PL011 FIFO holds 32 bytes. The host therefore sends nothing but CANCEL (6 bytes on the wire) until it has DONE. When idle, the loop polls continuously and frames of any length arrive intact.
+
+### Text mode
+
+`llm_port=text` runs the same REPL as the console on the header UART, with no framing. `llm_port=off` leaves the port untouched.
+
+## 10. Board differences
+
+Everything that differs between the two targets is a constant in `board.inc`, selected by `--defsym BOARD_RPI5=1` or `BOARD_VIRT=1`:
+
+| Constant | `rpi5` | `virt` |
+| --- | --- | --- |
+| Console UART base | `0x10_7D00_1000` | `0x0900_0000` |
+| LLM UART base | `0x1F_0003_0000` | none in QEMU 8.2.2 (D8) |
+| First device entry, first RAM entry of the translation table | 64, 0 | 0, 1 |
+| PSCI conduit | `smc` | `smc` if entered at EL2, else `hvc` |
+| `CPU_ON` target for core n | `n << 8` | `n` |
+| Core count | 4 | 4 (`-smp 4`) |
+| Mailbox base | `0x10_7C01_3880` (to confirm) | none |
+| SD controller base | `0x10_00FF_F000` (to confirm) | none |
+| Model source | Gate G1 | initrd |
+
+The Pi addresses are the plan's claims, not yet confirmed on hardware. M5 confirms or corrects each from the device tree and records the result in `docs/RPI5.md`.
+
+Code that exists only for the Pi (mailbox, framebuffer, `sd.s`, the second UART) is assembled out of the `virt` image with `.if BOARD_RPI5` at the call site and the file level. These are the only uses of conditional assembly outside `EXACT`.
+
+## 11. Size budget
+
+Stripped bytes of `.text` plus `.rodata`. The estimates come from the sizes of the equivalent upstream and jpr5 objects, less what is dropped.
+
+| File | Budget | Basis |
+| --- | --- | --- |
+| `boot.s` | 1,500 | |
+| `fdt.s` | 700 | |
+| `drivers.s` | 1,600 | |
+| `fbcon.s` + font | 2,100 | Font is 96 glyphs x 8 bytes |
+| `runtime.s` | 1,800 | jpr5's string and number helpers are 880 |
+| `smp.s` | 900 | |
+| `kernel.s` | 6,000 | Upstream's largest file; mostly strings and option parsing |
+| `serial.s` | 1,400 | |
+| `sd.s` | 2,800 | Only if gate G1 requires it |
+| `engine/math.s` | 3,400 | jpr5: 4,360 including the Qwen3.5 routines |
+| `engine/matmul.s` | 1,400 | jpr5 exact build: 4,116 including Q4 |
+| `engine/tokenizer.s` | 800 | jpr5: 764 |
+| `engine/transformer.s` | 4,500 | jpr5: 7,076 including v3 and Qwen3.5 |
+| **Total** | **28,900** | |
+| **Budget** | **40,000** | 11,100 in reserve |
+
+For scale: upstream's x86 image is 27,164 bytes, and jpr5's Linux engine alone is 53,680. A file that exceeds its line reports why at the milestone review; the 40,000 total moves only by a person's decision.
+
+## 12. Tests
+
+All test code is in `tests/` and none of it is linked into the image.
+
+| Test | What it proves | From |
+| --- | --- | --- |
+| Kernel vectors | Each engine routine matches the oracle byte for byte | M2 |
+| Engine parity | The five prompts match `tests/expected/parity/` at 1 and 4 threads, natively and under `qemu-aarch64 -cpu cortex-a76` | M2 |
+| Image checks | No relocations; GNU `as` and clang produce the same image; nothing from the dropped list; no syscall in `engine/` or `smp.s` | M2 |
+| QEMU boot | A scripted session matches the references at 1 and 4 cores, entered at EL1 and EL2 | M3 |
+| Protocol | Every message, every error code, corrupted frames, resynchronisation, fuzz, 1,000-request soak | M4 |
+| Hardware | The same scripts over real serial ports, with logs saved under `tests/logs/` | M5 onward |
+
+The full 614 MiB model runs natively and under KVM. Under TCG it is too slow to be a routine test, so `-cpu cortex-a76` runs use a synthetic model small enough to finish in seconds, generated by a script in `tests/` and checked against the oracle in the same way.
+
+## 13. Not yet known
+
+- Whether the firmware will load a 614 MiB initramfs (gate G1; expected not).
+- The real RAM layout on 2 GB, 4 GB and 8 GB boards, and whether the arena needs two ranges.
+- The mailbox and SD controller addresses, and both UART clock rates.
+- Whether the framebuffer needs a cache flush or a different memory type to show writes promptly (M7).
+- Decode speed. No figure is assumed anywhere in this design.
