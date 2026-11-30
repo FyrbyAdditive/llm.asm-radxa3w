@@ -1,0 +1,42 @@
+llm.asm-pi
+==========
+
+A bare-metal image for the Raspberry Pi 5 that runs Qwen3-0.6B, written in
+A64 assembly. This file credits the work it is built on.
+
+The platform is written after alesha-pro/llm.asm, 02-baremetal-os. The
+inference engine in engine/ is a port of alesha-pro/llm.asm shared/*.asm,
+using the A64 translation in jpr5/llm.asm aarch64/*.s as its starting point.
+Each ported file names its sources and what was changed in its header.
+No file was copied; every routine was rewritten to docs/DESIGN.md.
+
+  engine/math.s     alesha-pro/llm.asm shared/math.asm
+                    jpr5/llm.asm aarch64/math.s @251f38d
+  engine/matmul.s   alesha-pro/llm.asm shared/matmul.asm
+                    jpr5/llm.asm aarch64/matmul.s @251f38d
+  tests/kt.s        record format of jpr5/llm.asm aarch64/tests (test-time only)
+
+Both projects are distributed under the MIT licence below.
+
+------------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2026 Alexey Fateev (alesha-pro)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

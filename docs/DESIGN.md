@@ -56,7 +56,7 @@ Calls between files follow AAPCS64 exactly:
 | x29, x30 | Frame pointer and link register; saved as a pair by any routine that calls another |
 | sp | 16-byte aligned at all times; registers are pushed in pairs |
 
-A routine that is called only from inside its own file may use a private contract (for example "preserves everything except x0 and v0-v3"). Such a routine is not `.global`, and its header comment states the contract.
+A routine that is called only from inside its own file may use a private contract (for example "preserves everything except x0 and v0-v3"). Such a routine is not `.global`, and its header comment states the contract. The kernel test driver reaches these routines by making their symbols global in a copy of the object (`objcopy --globalize-symbol`); the source stays private.
 
 There is no per-core register. A core learns its number from the argument PSCI passes it and keeps it on its own stack.
 
@@ -83,15 +83,15 @@ Every `.s` file opens with a comment block naming: what the file does, the routi
 
 ### Macros
 
-Macros are kept few, and all live in `macros.inc`:
+Macros are kept few. Those shared between files live in `macros.inc`:
 
 | Macro | Expands to |
 | --- | --- |
-| `adrl reg, sym` | `adrp` + `add :lo12:` |
-| `fn name` / `lfn name` | Alignment, `.global` (for `fn`), the label |
+| `fn name` | `.global` and the label of an exported routine |
+| `adrl reg, sym` | `adrp` + `add :lo12:`, for symbols in `.bss`; `.text` and `.rodata` are within reach of a plain `adr` or a literal `ldr` |
 | `push2 a, b` / `pop2 a, b` | `stp a, b, [sp, #-16]!` / `ldp a, b, [sp], #16` |
 
-Not allowed: a macro that hides a branch, a call or a register the reader cannot see in the invocation. Repetition inside a kernel uses `.rept`.
+A file may define a macro of its own for a kernel body that is repeated with different registers (the 32-byte block of `matmul.s` is one). Its comment names every register it touches that is not an argument. Not allowed anywhere: a macro that hides a branch or a call. Plain repetition uses `.rept` or `.irp`.
 
 ### Sections
 
