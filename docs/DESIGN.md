@@ -72,7 +72,7 @@ The image is linked at address 0 and runs wherever it is loaded, so absolute add
 
 ### Naming
 
-- Routines are `lower_snake_case`, prefixed by their file's concern: `uart_putc`, `fdt_find`, `smp_start`, `tok_encode`, `fb_putc`.
+- Routines are `lower_snake_case`, prefixed by their file's concern: `uart_putc`, `fdt_find`, `smp_init`, `tok_encode`, `fb_putc`.
 - Names inherited from upstream lose their x86 suffixes: `rmsnorm_avx2` becomes `rmsnorm`, `fast_expf_avx2` becomes `expf8` (it handles eight lanes at a time).
 - Globals are `g_name`. Assemble-time constants are `UPPER_CASE`; struct offsets carry their struct's prefix (`HDR_DIM`, `CTX_BUF_X`), as upstream.
 - Local labels are numeric (`1:`, `2b`) for short jumps and `.Lname` for anything further than a screen.
