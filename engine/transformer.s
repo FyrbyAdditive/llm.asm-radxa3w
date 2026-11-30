@@ -1,0 +1,489 @@
+// ============================================================================
+// engine/transformer.s -- Qwen3 forward pass on an .asmbin v2 model.
+//
+// Exported (AAPCS64):
+//   u64  model_init(const void *model, u64 bytes, u64 max_seq)
+//                  bind the model where it lies and allocate every buffer.
+//                  max_seq 0 takes the model's own limit. Returns 0, or 1 if
+//                  this is not a complete .asmbin v2 Qwen3 Q8_0 model.
+//   void forward(u64 token, u64 pos, u64 want_logits)
+//                  run one token at position pos through every layer, adding
+//                  it to the KV cache; with want_logits, fill CTX_LOGITS.
+//   void attn_range(u64 kv_base, u64 pos, u64 h0, u64 h1)
+//                  attention for heads h0 <= h < h1 of the current layer.
+//                  Called through par_attn, on any core.
+//   g_ctx          the context struct (engine/constants.inc)
+//
+// Imports, all plain functions (docs/DESIGN.md, section 4):
+//   void *arena_alloc(u64 bytes)          64-byte aligned, never freed
+//   void  par_matmul(const void *W, const float *x, float *out, u64 M, u64 K)
+//   void  par_attn(u64 kv_base, u64 pos, u64 n_heads)
+//
+// One layer, as upstream:
+//   xb = rmsnorm(x)                 q|k|v = W_qkv xb         (one matmul)
+//   rmsnorm each head of q and k    rotate q and k by position
+//   append k, v to the cache        att = attention over the cache
+//   x += W_o att                    xb = rmsnorm(x)
+//   gate|up = W_gu xb               x += W_down (silu(gate) * up)
+//
+// A layer in the file is four norm vectors (input [dim], q [head_dim],
+// k [head_dim], post [dim]) and then, each starting on a 64-byte boundary,
+// the matrices q, k, v, o, gate, up, down. q|k|v and gate|up are adjacent in
+// the file and in the buffers, so each group is one matmul.
+//
+// The cache is [layer][kv head][position][head_dim] floats, K and V apart.
+//
+// Origin: alesha-pro/llm.asm shared/transformer.asm (FAST_Q8=1, bare-metal
+// model_init), MIT, with jpr5/llm.asm aarch64/transformer.s @251f38d
+// consulted for the A64 forms. Rewritten here for one model format: the
+// layer is walked with a cursor instead of a pointer table, the header check
+// is one test, buffers come from arena_alloc, and the scale and group ratio
+// of attention are derived where they are used. See NOTICE.
+// ============================================================================
+
+        .arch   armv8.2-a+dotprod
+        .include "macros.inc"
+        .include "engine/constants.inc"
+
+        .text
+
+// ----------------------------------------------------------------------------
+// u64 model_init(const void *model, u64 bytes, u64 max_seq)
+// ----------------------------------------------------------------------------
+fn model_init
+        push2   x29, x30
+        push2   x19, x20
+        push2   x21, x22
+        mov     x19, x0
+        mov     x21, x2
+        mov     x0, #1
+        cmp     x1, #ASMBIN_HEADER
+        b.lo    9f
+        ldp     w9, w10, [x19, #HDR_MAGIC]
+        ldr     w11, k_magic
+        cmp     w9, w11
+        ccmp    w10, #ASMBIN_VERSION, #0, eq
+        ldr     w9, [x19, #HDR_FLAGS]
+        ccmp    w9, #ASMBIN_FLAGS, #0, eq
+        ldr     x9, [x19, #HDR_FILE_SIZE]
+        ccmp    x9, x1, #2, eq                  // all of it must be here
+        b.hi    9f
+        ldr     w9, [x19, #HDR_HT_MASK]
+        mov     w10, #HT_MASK
+        ldr     x11, [x19, #HDR_OFF_LM_HEAD]
+        cmp     w9, w10
+        ccmp    x11, #0, #0, eq
+        b.ne    9f
+
+        adrl    x20, g_ctx
+        add     x11, x19, #HDR_DIM
+        mov     x9, #0
+1:      ldr     w10, [x11, x9, lsl #2]          // the eight shape fields
+        str     x10, [x20, x9, lsl #3]
+        add     x9, x9, #1
+        cmp     x9, #8
+        b.lo    1b
+        cbz     x21, 2f                         // context limit
+        cmp     x21, x10
+        csel    x10, x21, x10, lo
+        str     x10, [x20, #CTX_MAX_SEQ]
+2:      ldp     x9, x10, [x20, #CTX_N_HEADS]
+        ldr     x11, [x20, #CTX_HEAD_DIM]
+        mul     x9, x9, x11
+        mul     x10, x10, x11
+        stp     x9, x10, [x20, #CTX_Q_DIM]
+        ldp     w9, w10, [x19, #HDR_EOS_1]
+        stp     x9, x10, [x20, #CTX_EOS_1]
+        ldr     x9, [x19, #HDR_RMS_EPS]         // eps and theta together
+        str     x9, [x20, #CTX_RMS_EPS]
+        ldr     x9, [x19, #HDR_LAYER_STRIDE]
+        str     x9, [x20, #CTX_LAYER_STRIDE]
+
+        ldr     x9, [x19, #HDR_OFF_TOKENIZER]
+        add     x9, x9, x19
+        add     x11, x20, #CTX_B2T
+        mov     x12, #0
+3:      ldr     x10, [x9, x12, lsl #3]          // the four tokenizer tables
+        add     x10, x10, x9
+        str     x10, [x11, x12, lsl #3]
+        add     x12, x12, #1
+        cmp     x12, #4
+        b.lo    3b
+        ldp     x9, x10, [x19, #HDR_OFF_EMBED]
+        add     x9, x9, x19
+        add     x10, x10, x19
+        stp     x9, x10, [x20, #CTX_EMB]
+        ldr     x9, [x19, #HDR_OFF_FINAL_NORM]
+        add     x9, x9, x19
+        str     x9, [x20, #CTX_FINAL_NORM]
+
+        // Buffers, in the order of the CTX_ slots. x22 walks the slots.
+        add     x22, x20, #CTX_X
+        ldr     x19, [x20, #CTX_DIM]
+        lsl     x0, x19, #2
+        bl      alloc                           // x
+        lsl     x0, x19, #2
+        bl      alloc                           // xb
+        ldp     x19, x21, [x20, #CTX_Q_DIM]     // q_dim, kv_dim
+        add     x0, x19, x21, lsl #1
+        lsl     x0, x0, #2
+        bl      alloc                           // q, with k and v behind it
+        add     x0, x0, x19, lsl #2
+        add     x9, x0, x21, lsl #2
+        stp     x0, x9, [x22], #16
+        lsl     x0, x19, #2
+        bl      alloc                           // att_out
+        ldr     x9, [x20, #CTX_N_HEADS]
+        ldr     x21, [x20, #CTX_MAX_SEQ]
+        mul     x0, x9, x21
+        lsl     x0, x0, #2
+        bl      alloc                           // att_scr
+        ldr     x19, [x20, #CTX_HIDDEN]
+        lsl     x0, x19, #3
+        bl      alloc                           // gate, with up behind it
+        add     x0, x0, x19, lsl #2
+        str     x0, [x22], #8
+        ldr     x19, [x20, #CTX_VOCAB]
+        lsl     x0, x19, #2
+        bl      alloc                           // logits
+        lsl     x0, x19, #2
+        bl      alloc                           // probs
+        ldr     x19, [x20, #CTX_HEAD_DIM]
+        lsl     x0, x19, #2
+        bl      alloc                           // inv_freq
+        lsl     x0, x19, #1
+        bl      alloc                           // cos
+        lsl     x0, x19, #1
+        bl      alloc                           // sin
+        mov     x0, #MAX_TOKENS * 4
+        bl      alloc                           // prompt
+        mov     x0, #MAX_TOKENS * 4
+        bl      alloc                           // gen
+        ldr     x9, [x20, #CTX_N_LAYERS]
+        ldr     x10, [x20, #CTX_KV_DIM]
+        mul     x19, x9, x21
+        mul     x19, x19, x10
+        lsl     x19, x19, #2
+        mov     x0, x19
+        bl      alloc                           // k cache
+        mov     x0, x19
+        bl      alloc                           // v cache
+
+        ldr     x0, [x20, #CTX_INV_FREQ]
+        ldr     x1, [x20, #CTX_HEAD_DIM]
+        ldr     s0, [x20, #CTX_ROPE_THETA]
+        bl      rope_init
+        mov     x0, #0
+9:      pop2    x21, x22
+        pop2    x19, x20
+        pop2    x29, x30
+        ret
+
+// alloc: x0 = bytes. Stores the buffer in the slot at x22 and steps x22 on;
+// returns the buffer in x0.
+alloc:  push2   x29, x30
+        bl      arena_alloc
+        str     x0, [x22], #8
+        pop2    x29, x30
+        ret
+
+// ----------------------------------------------------------------------------
+// void forward(u64 token, u64 pos, u64 want_logits)
+// x19 ctx, x20 pos, x21 want_logits, x22 layer, x23 the layer's norms,
+// x24 cursor through its matrices, x25 dim, x26 bytes in a head.
+// ----------------------------------------------------------------------------
+fn forward
+        stp     x29, x30, [sp, #-96]!
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        stp     x25, x26, [sp, #64]
+        stp     x27, x28, [sp, #80]
+        adrl    x19, g_ctx
+        mov     x20, x1
+        mov     x21, x2
+        ldr     x25, [x19, #CTX_DIM]
+        ldr     x26, [x19, #CTX_HEAD_DIM]
+        lsl     x26, x26, #2
+
+        add     x9, x25, x25, lsr #4            // x = the token's embedding row
+        ldr     x10, [x19, #CTX_EMB]
+        madd    x0, x0, x9, x10
+        ldr     x1, [x19, #CTX_X]
+        mov     x2, x25
+        bl      dequant_row
+        ldp     x0, x1, [x19, #CTX_COS]         // rotation for this position
+        ldr     x2, [x19, #CTX_INV_FREQ]
+        lsr     x3, x26, #3
+        mov     x4, x20
+        bl      rope_cs
+
+        mov     x22, #0
+1:      ldr     x9, [x19, #CTX_N_LAYERS]
+        cmp     x22, x9
+        b.hs    4f
+        ldr     x9, [x19, #CTX_LAYER_STRIDE]
+        ldr     x10, [x19, #CTX_LAYERS]
+        madd    x23, x22, x9, x10
+        add     x24, x23, x25, lsl #3           // matrices follow the four norms
+        add     x24, x24, x26, lsl #1
+        add     x24, x24, #63
+        and     x24, x24, #~63
+
+        mov     x2, x23                         // xb = rmsnorm(x, input norm)
+        bl      norm_x
+        ldr     x1, [x19, #CTX_XB]              // q|k|v = W xb
+        ldr     x2, [x19, #CTX_Q]
+        ldp     x3, x9, [x19, #CTX_Q_DIM]
+        add     x3, x3, x9, lsl #1
+        mov     x4, x25
+        bl      matmul
+
+        add     x0, x23, x25, lsl #2            // norm each head of q, then of k
+        ldr     x27, [x19, #CTX_Q]
+        ldr     x28, [x19, #CTX_N_HEADS]
+        bl      norm_heads
+        add     x0, x23, x25, lsl #2
+        add     x0, x0, x26
+        ldr     x28, [x19, #CTX_N_KV_HEADS]
+        bl      norm_heads
+
+        ldr     x0, [x19, #CTX_Q]               // rotate q and k: they are adjacent
+        ldp     x1, x2, [x19, #CTX_COS]
+        ldp     x3, x9, [x19, #CTX_N_HEADS]
+        add     x3, x3, x9
+        lsr     x4, x26, #2
+        bl      rope_apply
+
+        ldr     x9, [x19, #CTX_MAX_SEQ]         // append k and v to the cache
+        ldr     x10, [x19, #CTX_KV_DIM]
+        mul     x27, x22, x9
+        mul     x27, x27, x10
+        lsl     x27, x27, #2                    // this layer's part of the cache
+        mul     x11, x9, x26                    // bytes between kv heads
+        madd    x12, x20, x26, x27
+        ldp     x0, x1, [x19, #CTX_K_CACHE]
+        add     x0, x0, x12
+        add     x1, x1, x12
+        ldp     x2, x3, [x19, #CTX_K]
+        ldr     x4, [x19, #CTX_N_KV_HEADS]
+2:      mov     x5, #0
+3:      ldr     q0, [x2, x5]
+        ldr     q1, [x3, x5]
+        str     q0, [x0, x5]
+        str     q1, [x1, x5]
+        add     x5, x5, #16
+        cmp     x5, x26
+        b.lo    3b
+        add     x2, x2, x26
+        add     x3, x3, x26
+        add     x0, x0, x11
+        add     x1, x1, x11
+        subs    x4, x4, #1
+        b.ne    2b
+
+        mov     x0, x27                         // att_out = attention
+        mov     x1, x20
+        ldr     x2, [x19, #CTX_N_HEADS]
+        bl      par_attn
+        ldr     x1, [x19, #CTX_ATT_OUT]         // x += W_o att_out
+        ldr     x3, [x19, #CTX_DIM]
+        ldr     x4, [x19, #CTX_Q_DIM]
+        bl      matmul_add
+
+        add     x2, x23, x25, lsl #2            // xb = rmsnorm(x, post norm)
+        add     x2, x2, x26, lsl #1
+        bl      norm_x
+        ldr     x1, [x19, #CTX_XB]              // gate|up = W xb
+        ldr     x2, [x19, #CTX_GATE]
+        ldr     x3, [x19, #CTX_HIDDEN]
+        lsl     x3, x3, #1
+        mov     x4, x25
+        bl      matmul
+        ldp     x0, x1, [x19, #CTX_GATE]        // gate = silu(gate) * up
+        ldr     x2, [x19, #CTX_HIDDEN]
+        bl      silu_mul
+        ldr     x1, [x19, #CTX_GATE]            // x += W_down gate
+        mov     x3, x25
+        ldr     x4, [x19, #CTX_HIDDEN]
+        bl      matmul_add
+        add     x22, x22, #1
+        b       1b
+
+4:      cbz     x21, 5f
+        ldr     x0, [x19, #CTX_X]               // logits = E rmsnorm(x, final norm)
+        mov     x1, x0
+        ldr     x2, [x19, #CTX_FINAL_NORM]
+        mov     x3, x25
+        ldr     s0, [x19, #CTX_RMS_EPS]
+        bl      rmsnorm
+        ldr     x0, [x19, #CTX_EMB]
+        ldr     x1, [x19, #CTX_X]
+        ldr     x2, [x19, #CTX_LOGITS]
+        ldr     x3, [x19, #CTX_VOCAB]
+        mov     x4, x25
+        bl      par_matmul
+5:      ldp     x27, x28, [sp, #80]
+        ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #96
+        ret
+
+// The helpers below belong to forward and use its registers.
+
+// norm_x: xb = rmsnorm(x, weights x2).
+norm_x: ldp     x1, x0, [x19, #CTX_X]
+        mov     x3, x25
+        ldr     s0, [x19, #CTX_RMS_EPS]
+        b       rmsnorm
+
+// matmul: out x2 = W x1, W the M x K matrix (x3, x4) at the cursor x24, which
+// moves on to the next matrix. Uses x27, x28.
+matmul: push2   x29, x30
+        mov     x0, x24
+        mov     x27, x3
+        mov     x28, x4
+        bl      par_matmul
+        add     x9, x28, x28, lsr #4
+        madd    x24, x27, x9, x24
+        add     x24, x24, #63
+        and     x24, x24, #~63
+        pop2    x29, x30
+        ret
+
+// matmul_add: x += W x1, through xb. Arguments as matmul, without x2.
+matmul_add:
+        push2   x29, x30
+        ldr     x2, [x19, #CTX_XB]
+        bl      matmul
+        ldp     x0, x1, [x19, #CTX_X]
+        mov     x2, x25
+        bl      vec_add
+        pop2    x29, x30
+        ret
+
+// norm_heads: rmsnorm in place, weights x0, each of x28 heads starting at
+// x27, which is left after the last one.
+norm_heads:
+        stp     x29, x30, [sp, #-32]!
+        str     x0, [sp, #16]
+1:      mov     x0, x27
+        mov     x1, x27
+        ldr     x2, [sp, #16]
+        lsr     x3, x26, #2
+        ldr     s0, [x19, #CTX_RMS_EPS]
+        bl      rmsnorm
+        add     x27, x27, x26
+        subs    x28, x28, #1
+        b.ne    1b
+        ldp     x29, x30, [sp], #32
+        ret
+
+// ----------------------------------------------------------------------------
+// void attn_range(u64 kv_base, u64 pos, u64 h0, u64 h1)
+// For each head: scores over positions 0..pos = q . k / sqrt(head_dim),
+// softmax, then the output is the score-weighted sum of v. Query head h reads
+// kv head h / (n_heads / n_kv_heads). Each head has its own row of the score
+// buffer and its own part of att_out, so heads can run on different cores.
+// x19 ctx, x20 kv_base, x21 pos, x22 head, x23 h1, x24 bytes in a head,
+// x25 the head's q, then its output, x26 cache cursor, x27 scores, x28 t,
+// s8 scale.
+// ----------------------------------------------------------------------------
+fn attn_range
+        stp     x29, x30, [sp, #-112]!
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        stp     x25, x26, [sp, #64]
+        stp     x27, x28, [sp, #80]
+        str     d8, [sp, #96]
+        adrl    x19, g_ctx
+        mov     x20, x0
+        mov     x21, x1
+        mov     x22, x2
+        mov     x23, x3
+        ldr     x24, [x19, #CTX_HEAD_DIM]
+        scvtf   s8, x24
+        fsqrt   s8, s8
+        fmov    s0, #1.0
+        fdiv    s8, s0, s8
+        lsl     x24, x24, #2
+1:      cmp     x22, x23
+        b.hs    6f
+        mul     x9, x22, x24
+        ldr     x25, [x19, #CTX_Q]
+        add     x25, x25, x9
+        ldr     x10, [x19, #CTX_MAX_SEQ]
+        mul     x10, x22, x10
+        ldr     x27, [x19, #CTX_ATT_SCR]
+        add     x27, x27, x10, lsl #2
+        ldr     x0, [x19, #CTX_K_CACHE]
+        bl      kv_head
+        mov     x28, #0
+2:      mov     x0, x25
+        mov     x1, x26
+        lsr     x2, x24, #2
+        bl      dot_f32
+        fmul    s0, s0, s8
+        str     s0, [x27, x28, lsl #2]
+        add     x26, x26, x24
+        add     x28, x28, #1
+        cmp     x28, x21
+        b.ls    2b
+        mov     x0, x27
+        add     x1, x21, #1
+        bl      softmax
+
+        mul     x9, x22, x24
+        ldr     x25, [x19, #CTX_ATT_OUT]
+        add     x25, x25, x9
+        movi    v0.2d, #0
+        mov     x9, #0
+3:      str     q0, [x25, x9]
+        add     x9, x9, #16
+        cmp     x9, x24
+        b.lo    3b
+        ldr     x0, [x19, #CTX_V_CACHE]
+        bl      kv_head
+        mov     x28, #0
+4:      ldr     s0, [x27, x28, lsl #2]
+        mov     x0, x25
+        mov     x1, x26
+        lsr     x2, x24, #2
+        bl      saxpy_f32
+        add     x26, x26, x24
+        add     x28, x28, #1
+        cmp     x28, x21
+        b.ls    4b
+        add     x22, x22, #1
+        b       1b
+6:      ldr     d8, [sp, #96]
+        ldp     x27, x28, [sp, #80]
+        ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #112
+        ret
+
+// kv_head: x26 = position 0 of head x22's kv head in the cache x0.
+kv_head:
+        ldp     x9, x10, [x19, #CTX_N_HEADS]
+        udiv    x9, x9, x10                     // query heads per kv head
+        udiv    x9, x22, x9
+        ldr     x10, [x19, #CTX_MAX_SEQ]
+        mul     x10, x10, x24
+        madd    x9, x9, x10, x20
+        add     x26, x0, x9
+        ret
+
+        .section .rodata
+        .balign 4
+k_magic:        .word   ASMBIN_MAGIC
+
+        .bss
+        .balign 64
+        .global g_ctx
+g_ctx:  .space  CTX_SIZE

@@ -14,6 +14,12 @@ No file was copied; every routine was rewritten to docs/DESIGN.md.
                     jpr5/llm.asm aarch64/math.s @251f38d
   engine/matmul.s   alesha-pro/llm.asm shared/matmul.asm
                     jpr5/llm.asm aarch64/matmul.s @251f38d
+  engine/tokenizer.s    alesha-pro/llm.asm shared/tokenizer.asm
+                        jpr5/llm.asm aarch64/tokenizer.s @251f38d
+  engine/transformer.s  alesha-pro/llm.asm shared/transformer.asm
+                        jpr5/llm.asm aarch64/transformer.s @251f38d
+  engine/constants.inc  alesha-pro/llm.asm shared/constants.inc
+  smp.s                 alesha-pro/llm.asm 02-baremetal-os/smp.asm
   tests/kt.s        record format of jpr5/llm.asm aarch64/tests (test-time only)
 
 Both projects are distributed under the MIT licence below.
