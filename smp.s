@@ -10,8 +10,22 @@
 //   void smp_worker(u64 thread)      a core's loop; does not return
 //   void smp_stop(void)              every worker leaves through cpu_off
 //
+// Bring-up (section .text.init; left out of the test driver's link):
+//   u64  smp_init(u64 max_threads)   wake the other cores; 0 means all of
+//                                    them. Returns how many are online.
+//   smp_enter                        where boot.s sends a woken core
+//   g_online                         u32, cores in the pool
+//
 // Imports: quant_x, matmul_range, attn_range (engine), cpu_off (the caller's
-// way to end a core: PSCI CPU_OFF in the image).
+// way to end a core: PSCI CPU_OFF in the image); for bring-up psci, timer_ns,
+// secondary_entry and g_cpus.
+//
+// Bring-up follows upstream's sequence on ARM's interfaces. The cores are the
+// /cpus nodes of the device tree (upstream: the ACPI MADT); the one whose
+// affinity is ours is skipped; each other is woken with PSCI CPU_ON
+// (upstream: INIT-SIPI-SIPI) on a stack of its own, takes the next thread
+// number as it arrives, and joins the pool. The boot core waits until all
+// have arrived, or 150 ms.
 //
 // The pool is upstream's: no locks and no sleeping. The boot core writes the
 // job, then bumps a generation counter. Each worker spins on the counter,
@@ -27,8 +41,7 @@
 
         .arch   armv8.2-a+dotprod
         .include "macros.inc"
-
-        .equ    MAX_CPUS, 64
+        .include "board.inc"
 
 // g_pool: the job and its generation, on one 64-byte line
         .equ    POOL_GEN, 0                     // u32, bumped to publish a job
@@ -164,7 +177,77 @@ fn smp_stop
         ldaddal w10, w10, [x9]
         ret
 
+// ----------------------------------------------------------------------------
+// u64 smp_init(u64 max_threads)
+// x19 limit, x21 our affinity, x22 cursor in g_cpus, x23 cores left to look
+// at, x24 cores that should be online once all have arrived.
+// ----------------------------------------------------------------------------
+        .section .text.init, "ax"
+fn smp_init
+        stp     x29, x30, [sp, #-64]!
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        mov     x19, x0
+        adrl    x20, g_online
+        mov     w24, #1
+        str     w24, [x20]
+        cmp     x19, #1
+        b.eq    4f                              // one thread asked for: wake nobody
+        mrs     x21, mpidr_el1
+        and     x21, x21, #0xffffff
+        adrl    x22, g_cpus
+        ldr     x23, [x22], #8
+1:      cbz     x23, 2f
+        cmp     x24, #MAX_CPUS
+        ccmp    x24, x19, #4, lo                // stop at the limit, if there is one
+        b.eq    2f
+        ldr     x1, [x22], #8
+        sub     x23, x23, #1
+        cmp     x1, x21
+        b.eq    1b                              // that is us
+        mov     w0, #3                          // CPU_ON(affinity, entry, stack number)
+        movk    w0, #0xc400, lsl #16
+        adr     x2, secondary_entry
+        mov     x3, x24
+        bl      psci
+        cbnz    x0, 1b
+        add     x24, x24, #1
+        b       1b
+2:      bl      timer_ns
+        mov     x23, x0
+3:      ldar    w9, [x20]
+        cmp     x9, x24
+        b.hs    4f
+        bl      timer_ns
+        sub     x0, x0, x23
+        ldr     x9, k_wait
+        cmp     x0, x9
+        b.lo    3b
+4:      ldar    w0, [x20]
+        adrl    x9, g_pool
+        str     x0, [x9, #POOL_THREADS]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #64
+        ret
+
+// smp_enter: a woken core, on its own stack, MMU on. Takes the next thread
+// number and becomes a worker.
+fn smp_enter
+        adrl    x9, g_online
+        mov     w0, #1
+        ldaddal w0, w0, [x9]
+        b       smp_worker
+
+        .balign 8
+k_wait: .quad   150000000                       // ns
+
         .bss
         .balign 64
+        .global g_online
+g_online:
+        .space  64
 g_pool: .space  64
 g_done: .space  MAX_CPUS * 64                   // one line per thread

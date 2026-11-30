@@ -95,7 +95,7 @@ A file may define a macro of its own for a kernel body that is repeated with dif
 
 ### Sections
 
-`.text.boot` (the Image header and entry, first in the image), `.text`, `.rodata`, `.bss`. There is no `.data`: nothing in the image is initialised and writable, so the flat binary ends where `.rodata` ends and `.bss` costs no bytes on the card.
+`.text.boot` (the Image header and entry, first in the image), `.text`, `.text.init` (core bring-up in `smp.s`: the Linux test driver links with `--gc-sections`, which drops it and with it the pool's only references to the platform), `.rodata`, `.bss`. There is no `.data`: nothing in the image is initialised and writable, so the flat binary ends where `.rodata` ends and `.bss` costs no bytes on the card.
 
 ## 4. File map
 
@@ -143,8 +143,10 @@ The image begins with the 64-byte arm64 Linux Image header, flags `0xa` (little-
 3. Set the stack, clear BSS, enable FP/SIMD (`CPACR_EL1`).
 4. Check `ID_AA64ISAR0_EL1` for dotprod and CRC32. If either is missing, print one line on the console UART and halt.
 5. Fill the page table, set `MAIR`, `TCR`, `TTBR0`, then enable the MMU and both caches.
-6. Install the vector table. Every exception prints its syndrome, return address and fault address, then halts. Interrupts stay masked for the life of the image.
+6. Point `VBAR_EL1` at the image's own first byte. Every exception prints its syndrome, return address and fault address, then halts. Interrupts stay masked for the life of the image.
 7. Call `kernel_main` with the device-tree pointer.
+
+**The vector table costs no bytes.** A vector table is 2 KiB, almost all of it padding, and must sit on a 2 KiB boundary. Both loaders place the image on a 2 MiB boundary, so the image's first 2 KiB serve as the table. With interrupts masked and nothing running below EL1, the only vectors that can be taken are the four "current level, own stack" slots at offsets `0x200` to `0x380`; `boot.s` places a branch at each with `.org` and fills the space between them with its own code and strings. Slot 0 is the Image header's branch to `_start`, which is never taken as a vector.
 
 Secondary cores enter at a second label in `boot.s` and run steps 2, 3 (stack and FP only), and 5 (register loads only; the table is shared), then jump into the pool's worker loop. Every core therefore has the same FP, cache and translation state as the boot core, as upstream ensures for its APs.
 
@@ -317,7 +319,7 @@ REPL commands, as the plan lists them: `/clear`, `/new`, `/reset` (all three res
 
 Bootargs, as the plan lists them: `prompt=`, `max_tokens=`, `ctx=`, `threads=`, `think=`, `raw=`, `single_turn=`, `temp=`, `topp=`, `seed=`, `print_tokens=`, `shutdown=`, plus ours: `llm_port=frames|text|off` and `llm_baud=N`.
 
-Behaviour follows upstream: multi-turn chat on a persistent KV cache; each assistant turn closed with `<|im_end|>\n`; a stats line after each reply with prefill and decode rates and `ctx=X/N`; an automatic reset when `pos + n_prompt + 64 >= ctx`, announced on the console.
+Behaviour follows upstream: multi-turn chat on a persistent KV cache; each assistant turn closed with `<|im_end|>\n` (a reply cut at `max_tokens` has its last token fed first, then is closed the same way, since there is no `/more` to continue it); a stats line after each reply with prefill and decode rates and `ctx=X/N`; an automatic reset when `pos + n_prompt + 64 >= ctx`, announced on the console.
 
 One generation loop serves both ports. It takes a prompt, sampling settings, and an output routine (console or frame), and between tokens it calls a poll routine that reports whether to stop.
 
@@ -465,7 +467,7 @@ All test code is in `tests/` and none of it is linked into the image.
 | Kernel vectors | Each engine routine matches the oracle byte for byte | M2 |
 | Engine parity | The five prompts match `tests/expected/parity/` at 1 and 4 threads, natively and under `qemu-aarch64 -cpu cortex-a76` | M2 |
 | Image checks | No relocations; GNU `as` and clang produce the same image; nothing from the dropped list; no syscall in `engine/` or `smp.s` | M2 |
-| QEMU boot | A scripted session matches the references at 1 and 4 cores, entered at EL1 and EL2 | M3 |
+| QEMU boot (`make test-qemu`, `make test-qemu-a76`) | Under KVM at 1, 4 and 7 cores: the five prompts as batch boots, and a console session typed at the prompt (two reference prompts, `/clear`, `/think`, `/nothink`, a follow-up turn, `/halt`); boots that must stop with a message. Under an emulated Cortex-A76 entered at EL1 and at EL2, 1 and 4 cores: batch boots | M3 |
 | Protocol | Every message, every error code, corrupted frames, resynchronisation, fuzz, 1,000-request soak | M4 |
 | Hardware | The same scripts over real serial ports, with logs saved under `tests/logs/` | M5 onward |
 

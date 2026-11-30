@@ -20,6 +20,9 @@ No file was copied; every routine was rewritten to docs/DESIGN.md.
                         jpr5/llm.asm aarch64/transformer.s @251f38d
   engine/constants.inc  alesha-pro/llm.asm shared/constants.inc
   smp.s                 alesha-pro/llm.asm 02-baremetal-os/smp.asm
+  boot.s, drivers.s, runtime.s, kernel.s
+                        written after the files of the same names in
+                        alesha-pro/llm.asm 02-baremetal-os
   tests/kt.s        record format of jpr5/llm.asm aarch64/tests (test-time only)
 
 Both projects are distributed under the MIT licence below.
