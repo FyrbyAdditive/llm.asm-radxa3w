@@ -1,6 +1,6 @@
 # llm.asm-pi design
 
-Status: **draft for review (M1)**. No assembly beyond `tests/hello.s` exists yet, and none is written until a person has reviewed this document.
+Status: **reviewed 30 Nov 2026**. D1 to D8 were accepted as recommended, with one change from the review: SMP follows upstream properly (D9, section 6): cores are discovered from firmware tables, not assumed.
 
 This document fixes how the image is built before any of it is written: the rules, the conventions every file follows, the memory map, which routines are ported and from where, the serial protocol's bytes, and a size budget per file. [PLAN.md](PLAN.md) says what is built and in what order; this says how.
 
@@ -19,6 +19,7 @@ These are the places where this design departs from the plan, or where the plan 
 | D5 | Model header validation. Upstream's `model_check` has 18 separate error messages. | One check, one message: magic, version 2, flags, and declared size no larger than the bytes actually loaded. | One model format (rule 3). The check that matters on the Pi is "did the whole file arrive", which the size test covers. |
 | D6 | Upstream commands missing from the plan's list: `/more` (continue a reply cut at `max_tokens`), `/quit`, and Ctrl-R reboot polled once per token. | Leave all three out. | The plan lists the REPL commands explicitly, and rule 3 says no option without a user. Say so if any of them is wanted. |
 | D7 | How does the Linux test driver run 4 threads? | The spin-barrier pool in `smp.s` assembles into the test driver unchanged; `tests/` only supplies thread start through `clone`. | The pool that ships is then the pool that was tested for thread-count parity. The PSCI start routine is dead code in the test binary; there is no conditional assembly. |
+| D9 | How many cores are there, and how are they started? (Added in review.) | Discover them, as upstream does from the ACPI MADT: read every `/cpus` node and the `/psci` method from the device tree. Up to 64 cores; no core count, `CPU_ON` target or PSCI conduit is assembled in. | Upstream's SMP works on whatever machine it boots on and reports detected and online cores separately. The same image then runs on the Pi's 4 cores and on QEMU at any `-smp`. |
 | D8 | QEMU 8.2.2 (Ubuntu 24.04) gives `virt` one PL011, even with two `-serial` options. | Use the plan's fallback in M4: assemble with the console and the LLM port swapped onto the single UART. | Building a newer QEMU would be a host dependency for one test path. |
 
 ## 2. Rules
@@ -101,11 +102,11 @@ Not allowed: a macro that hides a branch, a call or a register the reader cannot
 | File | Contents | Reference |
 | --- | --- | --- |
 | `boot.s` | Image header, entry at EL2 or EL1, drop to EL1, BSS clear, CPU feature check, page table, MMU and caches, exception vectors, call into `kernel_main` | Upstream `boot.asm`, written fresh |
-| `fdt.s` | Device-tree reader: `/memory`, `/reserved-memory` and the memory reservation block, `/chosen` bootargs and initrd range | None upstream (Multiboot); written fresh |
+| `fdt.s` | Device-tree reader: `/memory`, `/reserved-memory` and the memory reservation block, `/chosen` bootargs and initrd range, `/cpus` core list, `/psci` method | None upstream (Multiboot); written fresh |
 | `drivers.s` | PL011 for two ports, generic timer, mailbox property call, PSCI reset and power-off, `con_*` console output and line input | Upstream `drivers.asm`, written fresh |
 | `fbcon.s`, `font8x8.inc` | 80x25 text console on the mailbox framebuffer (M7) | Upstream `fbcon.asm` |
 | `runtime.s` | Arena, model binding, bootargs parsing, number parsing and printing | Upstream `runtime.asm` |
-| `smp.s` | PSCI core start, spin-barrier pool, `par_matmul`, `par_attn` | Upstream `smp.asm` |
+| `smp.s` | Core discovery and PSCI start, spin-barrier pool, `par_matmul`, `par_attn`, `smp_stop` | Upstream `smp.asm` |
 | `kernel.s` | Banner, REPL, slash commands, chat loop, generation loop shared by both ports | Upstream `kernel.asm` |
 | `serial.s` | LLM port: COBS, CRC, frame receive and send, request handling | Ours; no reference |
 | `sd.s` | Polled SDHCI and read-only FAT32 (only if gate G1 requires it) | Ours; facts from the SD specification |
@@ -127,7 +128,7 @@ Rule 4 forbids a syscall-shaped shim. Upstream's bare-metal build keeps one (`sy
 
 The engine never prints and never reads the clock. `tok_bytes(id)` returns a pointer and a length, and the caller writes them to whichever port asked. Timing is taken in `kernel.s`.
 
-The Linux test driver in `tests/` links `engine/*.o` and `smp.o`, and supplies `arena_alloc` (one `mmap`), thread start (`clone`), file mapping and output. No syscall appears in `engine/` or `smp.s`.
+The Linux test driver in `tests/` links `engine/*.o` and `smp.o`, and supplies `arena_alloc` (one `mmap`), file mapping and output. In place of `smp_init` it starts threads with `clone`, each entering the same worker loop. No syscall appears in `engine/` or `smp.s`.
 
 ## 5. Boot and memory
 
@@ -138,14 +139,14 @@ The image begins with the 64-byte arm64 Linux Image header, flags `0xa` (little-
 `boot.s`, in order:
 
 1. Mask interrupts. Save x0. Read `CurrentEL`.
-2. If at EL2: set `HCR_EL2.RW`, enable FP/SIMD for lower levels, give EL1 the physical counter, and `eret` to EL1. Record that PSCI calls use `smc`. If entered at EL1, PSCI calls use `hvc`. With `BOARD=rpi5` the conduit is `smc`, a constant.
+2. If at EL2: set `HCR_EL2.RW`, enable FP/SIMD for lower levels, give EL1 the physical counter, and `eret` to EL1.
 3. Set the stack, clear BSS, enable FP/SIMD (`CPACR_EL1`).
 4. Check `ID_AA64ISAR0_EL1` for dotprod and CRC32. If either is missing, print one line on the console UART and halt.
 5. Fill the page table, set `MAIR`, `TCR`, `TTBR0`, then enable the MMU and both caches.
 6. Install the vector table. Every exception prints its syndrome, return address and fault address, then halts. Interrupts stay masked for the life of the image.
 7. Call `kernel_main` with the device-tree pointer.
 
-Secondary cores enter at a second label in `boot.s` and run steps 2, 3 (stack and FP only), and 5 (register loads only; the table is shared), then jump into the pool's worker loop.
+Secondary cores enter at a second label in `boot.s` and run steps 2, 3 (stack and FP only), and 5 (register loads only; the table is shared), then jump into the pool's worker loop. Every core therefore has the same FP, cache and translation state as the boot core, as upstream ensures for its APs.
 
 ### Address space
 
@@ -176,23 +177,53 @@ Total for the Pi with `sd.s`: about 1.07 GiB, as the plan estimates. A 2 GB boar
 | Item | Size |
 | --- | --- |
 | Translation table | 4 KiB |
-| Stacks | 4 x 16 KiB |
+| Stacks | 64 x 16 KiB |
+| Per-core done flags | 64 x 64 bytes |
 | Quantised activation buffer (`q8_xq`, `q8_xs`) | 16 KiB + 2 KiB |
 | Context struct, option values, line buffer, frame buffers | about 12 KiB |
 | Framebuffer shadow cells (M7) | 4 KiB |
 
-About 100 KiB of BSS, none of it stored in the image file.
+About 1.1 MiB of BSS, none of it stored in the image file. (Upstream's is 2.1 MiB, for the same reason: stacks for 64 cores.)
 
 ## 6. Parallelism
 
-The pool follows upstream `smp.asm`: lock-free, spinning, no sleep.
+`smp.s` is upstream's `smp.asm` on ARM firmware interfaces: the same discovery-then-wake sequence, the same pool, the same partition. What changes is only where the facts come from (device tree instead of ACPI) and how a core is woken (PSCI instead of INIT-SIPI-SIPI).
 
-- **Start.** `smp_start` issues PSCI `CPU_ON` for cores 1 to 3 (target `core << 8` on the Pi, `core` on `virt`; a constant shift in `board.inc`), each with its own stack, and waits until each has reported in. The count that came up is printed in the banner; `threads=N` in bootargs limits how many take work.
-- **Dispatch.** The caller writes the job (function, arguments, row range) into a shared block, then increments a generation counter with `ldaddal`. Workers spin on the counter with `ldar`, run their share when it changes, and store their own done flag with `stlr`. The caller runs share 0 itself and then spins until all done flags are set.
-- **Partition.** Static: core `t` of `n` takes rows `[t*M/n, (t+1)*M/n)`. Upstream does the same.
-- **Layout.** The generation counter and each done flag sit on separate 64-byte lines.
+| Step | Upstream `smp.asm` | Ours |
+| --- | --- | --- |
+| Discover cores | ACPI MADT: one Local APIC entry per core | Device tree: one `/cpus/cpu@N` node per core; its `reg` is the core's MPIDR affinity |
+| Identify the boot core | Local APIC ID register | `MPIDR_EL1` |
+| Wake a core | INIT, SIPI, SIPI through the Local APIC, into a real-mode trampoline | PSCI `CPU_ON(reg, entry, tid)` through the conduit named by `/psci` `method` (`smc` or `hvc`); the core arrives in 64-bit mode at our entry point |
+| Per-core setup | Trampoline to long mode, then the boot core's FPU and paging state | `boot.s` secondary entry: EL1, FP, the shared translation table, caches |
+| Wait for cores | Until all report in, or 150 ms | The same |
+| Limits | 64 cores, `threads=N` | The same |
 
-Every row's result depends only on that row and the shared input, so output is identical at every thread count. That property is tested, not assumed (M2 acceptance).
+### Bring-up
+
+`smp_init(max_threads)`, called once from `kernel_main`:
+
+1. Walk `/cpus`. Record up to 64 affinity values; the one equal to this core's `MPIDR_EL1` is thread 0. The number found is `g_smp_total`.
+2. If `threads=1` was given, wake nothing. Otherwise wake `min(total, threads) - 1` cores with `CPU_ON`, passing each its thread number, and giving each its own 16 KiB stack.
+3. Each woken core runs the secondary entry in `boot.s`, increments `g_smp_online` atomically, and enters the worker loop.
+4. Wait until `g_smp_online` reaches the target or 150 ms pass. The pool then uses the cores that are online; a core that failed to start is reported, not fatal.
+
+The banner prints online and detected cores, as upstream's does. Nothing about core count or numbering is assembled into the image: the Pi's `reg` values (`0x000`, `0x100`, `0x200`, `0x300`) and QEMU's (`0`, `1`, `2`, ...) are both just what the device tree says.
+
+### Pool
+
+The pool is upstream's, statement for statement: lock-free, spinning, no sleep, the boot core working alongside the others.
+
+- **Job block.** One shared record: weights, input, output, row count `M`, width `K`, on its own 64-byte line with the generation counter. `K = 0` marks an attention job, where `M` is the head count.
+- **Publish.** The caller fills the job block and increments the generation with `ldaddal` (upstream: `lock xadd`).
+- **Worker.** Spins reading the generation with `ldar` (upstream: plain load, sufficient under x86 ordering). On a change it checks the stop flag, runs its slice if its thread number is below the active count, and writes the generation it served to its own done flag with `stlr`. Each done flag has a 64-byte line to itself.
+- **Boot core.** Runs slice 0, then spins on each worker's done flag in turn until it equals the new generation.
+- **Partition.** Upstream's balanced split, unchanged: thread `t` of `n` takes rows `[ceil(t*M/n), ceil((t+1)*M/n))`, and the last thread ends at `M`.
+- **One thread.** With one active thread, `par_matmul` and `par_attn` tail-call the range routine directly and the pool is not touched.
+- **Stop.** `smp_stop` sets the stop flag and bumps the generation; each worker then calls PSCI `CPU_OFF`. It is called before power-off and reboot.
+
+`par_matmul` quantises the input vector once, on the boot core, before publishing, as upstream's `tp_matmul_q8_0` does.
+
+Every row's result depends only on that row and the shared input, so output is identical at every thread count. That property is tested, not assumed: M2 checks 1 and 4 threads against the references, and M3 repeats it on QEMU at several `-smp` values.
 
 ## 7. Engine port
 
@@ -386,16 +417,13 @@ CANCEL while idle   ignored
 
 ## 10. Board differences
 
-Everything that differs between the two targets is a constant in `board.inc`, selected by `--defsym BOARD_RPI5=1` or `BOARD_VIRT=1`:
+Everything that differs between the two targets and is not in the device tree is a constant in `board.inc`, selected by `--defsym BOARD_RPI5=1` or `BOARD_VIRT=1`:
 
 | Constant | `rpi5` | `virt` |
 | --- | --- | --- |
 | Console UART base | `0x10_7D00_1000` | `0x0900_0000` |
 | LLM UART base | `0x1F_0003_0000` | none in QEMU 8.2.2 (D8) |
 | First device entry, first RAM entry of the translation table | 64, 0 | 0, 1 |
-| PSCI conduit | `smc` | `smc` if entered at EL2, else `hvc` |
-| `CPU_ON` target for core n | `n << 8` | `n` |
-| Core count | 4 | 4 (`-smp 4`) |
 | Mailbox base | `0x10_7C01_3880` (to confirm) | none |
 | SD controller base | `0x10_00FF_F000` (to confirm) | none |
 | Model source | Gate G1 | initrd |
@@ -411,11 +439,11 @@ Stripped bytes of `.text` plus `.rodata`. The estimates come from the sizes of t
 | File | Budget | Basis |
 | --- | --- | --- |
 | `boot.s` | 1,500 | |
-| `fdt.s` | 700 | |
+| `fdt.s` | 900 | |
 | `drivers.s` | 1,600 | |
 | `fbcon.s` + font | 2,100 | Font is 96 glyphs x 8 bytes |
 | `runtime.s` | 1,800 | jpr5's string and number helpers are 880 |
-| `smp.s` | 900 | |
+| `smp.s` | 1,100 | |
 | `kernel.s` | 6,000 | Upstream's largest file; mostly strings and option parsing |
 | `serial.s` | 1,400 | |
 | `sd.s` | 2,800 | Only if gate G1 requires it |
@@ -423,8 +451,8 @@ Stripped bytes of `.text` plus `.rodata`. The estimates come from the sizes of t
 | `engine/matmul.s` | 1,400 | jpr5 exact build: 4,116 including Q4 |
 | `engine/tokenizer.s` | 800 | jpr5: 764 |
 | `engine/transformer.s` | 4,500 | jpr5: 7,076 including v3 and Qwen3.5 |
-| **Total** | **28,900** | |
-| **Budget** | **40,000** | 11,100 in reserve |
+| **Total** | **29,300** | |
+| **Budget** | **40,000** | 10,700 in reserve |
 
 For scale: upstream's x86 image is 27,164 bytes, and jpr5's Linux engine alone is 53,680. A file that exceeds its line reports why at the milestone review; the 40,000 total moves only by a person's decision.
 
