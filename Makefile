@@ -88,7 +88,7 @@ test: $(T)/kt $(T)/kt-exact $(T)/run $(T)/run-exact
 # five minutes, so not part of `make test`.
 test-a76: $(T)/run $(T)/run-exact
 	python3 tests/parity.py --run $(T)/run --model $(MODEL) --threads 4 --prefix "$(A76)"
-	python3 tests/parity.py --run $(T)/run-exact --model $(MODEL) --threads 1 --prefix "$(A76)"
+	python3 tests/parity.py --run $(T)/run-exact --model $(MODEL) --threads 4 --prefix "$(A76)"
 
 size: $(ENGINE_O)
 	@size $(ENGINE_O) | awk 'NR>1 {printf "%6d  %s\n", $$1, $$6; t += $$1} END {printf "%6d  total (text + rodata)\n", t}'
