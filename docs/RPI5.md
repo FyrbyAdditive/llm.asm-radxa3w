@@ -11,8 +11,8 @@ Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM
 | M0 | Workstation, repository, oracle | Done |
 | M1 | Design document | Reviewed 30 Nov 2026 |
 | M2 | Engine port | Done |
-| M3 | Bare metal on QEMU `virt` | Done, awaiting review |
-| M4 | LLM serial port in QEMU | Not started |
+| M3 | Bare metal on QEMU `virt` | Done |
+| M4 | LLM serial port in QEMU | Done, awaiting review |
 | M5 to M9 | On the Pi | Need the bench |
 
 ## Verified
@@ -30,33 +30,43 @@ All comparisons are byte for byte against the oracle: jpr5/llm.asm@251f38d, exac
 | Image under an emulated Cortex-A76 (`-cpu cortex-a76`), entered at EL1 and at EL2 | Five prompts at 4 cores at each level; one prompt at 1 core at each level; the console session at EL2 | Match |
 | Sampling (`temp=0.7 topp=0.9 seed=7`) | Image under KVM against the oracle, 40 tokens | Same tokens |
 | Failure paths | No model; 1 GiB of RAM | Stops with a message |
+| LLM port, five parity prompts through `tools/llmserial.py` | `virt-llm` image under KVM, 4 cores | TOKEN bytes and DONE counts match the oracle |
+| LLM port protocol | READY and PING; follow-up turn, reset flag, default `max_tokens`, seeded sampling; CANCEL in decode and in prefill; 5 kinds of bad frame, 6 bad types, 6 bad bodies, BUSY, CONTEXT_FULL, stop reason 3; the port taking the model from the console | Pass |
+| The same protocol checks on an emulated Cortex-A76 | Shorter fuzz (40 + 40 rounds) and soak (20 requests) | Pass |
+| LLM port resynchronisation | Zeros, garbage, a cut frame, each of the 280 single-bit flips of a GENERATE frame | Only BAD_FRAME comes back; the next frame is served |
+| LLM port fuzz | 400 rounds of random bytes; 400 random well-formed frames checked against a model of the protocol, including wild sampler settings | Pass |
+| LLM port soak | 1,000 requests on the real model, 156 s | No framing error in either direction; replies repeat exactly |
+| `llm_port=text`, `llm_port=off` | `virt-llm` image | The console REPL on the port matches the oracle; off sends nothing |
 
 ## Not verified
 
 - Anything on a Raspberry Pi 5. Every Pi address in `board.inc` is still the plan's claim.
 - More than 7 cores, and a core that fails to start.
-- The exception handler's output (no test raises an exception).
+- The exception handler's output in a test (it printed correctly once, for a bug during M4).
+- Two UARTs at once: QEMU 8.2.2 has one, so the console and the LLM port have only run in separate images. `llm_baud=` sets divisors that QEMU ignores. The Pi's LLM UART (RP1) will also need its pins and clock set up in M5.
+- Serial bytes lost on a real wire: QEMU never drops one.
 - `raw=1` and `single_turn=1` beyond a smoke run.
 
 ## Size
 
-Bytes of code and constants per file in the `BOARD=virt` image, after M3.
+Bytes of code and constants per file in the `BOARD=virt` image, after M4.
 
 | File | Bytes | Budget |
 | --- | --- | --- |
 | `boot.s` | 900 | 1,500 |
 | `fdt.s` | 1,053 | 900 |
-| `drivers.s` | 428 | 1,600 |
+| `drivers.s` | 596 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
 | `smp.s` | 644 | 1,100 |
-| `kernel.s` | 2,649 | 6,000 |
+| `kernel.s` | 3,142 | 6,000 |
+| `serial.s` | 828 | 1,400 |
 | `engine/math.s` | 2,168 | 3,400 |
 | `engine/matmul.s` | 956 | 1,400 |
 | `engine/tokenizer.s` | 436 | 800 |
 | `engine/transformer.s` | 1,508 | 4,500 |
-| **Image** | **11,452** | 40,000 |
+| **Image** | **12,948** | 40,000 |
 
-`fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. Still to come: `serial.s`, `fbcon.s` and font, the Pi's second UART and mailbox in `drivers.s`, and `sd.s` if gate G1 requires it.
+`fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. Still to come: `fbcon.s` and font, the mailbox in `drivers.s`, and `sd.s` if gate G1 requires it.
 
 ## Speed
 
@@ -71,3 +81,5 @@ Not a result for the Pi. For orientation only, the image under KVM on the develo
 **M2.** Engine ported: `math.s`, `matmul.s`, `tokenizer.s`, `transformer.s`, and the pool half of `smp.s`. The shipped `sdot` kernel gives the same bytes as the verification kernel on the real model.
 
 **M3.** Platform written: `boot.s`, `fdt.s`, `drivers.s`, `runtime.s`, bring-up in `smp.s`, `kernel.s`. First boot under KVM came up with 4 of 4 cores and the oracle's tokens.
+
+**M4.** `serial.s` and `tools/llmserial.py` written; the chat turn in `kernel.s` became `generate`, one loop for both ports. The protocol suite (`make test-serial`) passed on its first full run. Two things were settled beyond the design as reviewed: an ERROR can arrive in the middle of a TOKEN stream (for a frame the host should not have sent), and a request cancelled during prefill leaves the conversation untouched. The soak ran on the real model, not a synthetic one: 1,000 requests take under three minutes.

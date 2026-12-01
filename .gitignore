@@ -3,3 +3,4 @@ build/
 # kernel vectors are regenerated from the oracle; MANIFEST.json carries their hashes
 tests/expected/kernels/*.in
 tests/expected/kernels/*.out
+__pycache__/

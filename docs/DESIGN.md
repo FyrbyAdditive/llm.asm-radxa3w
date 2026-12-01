@@ -321,7 +321,7 @@ Bootargs, as the plan lists them: `prompt=`, `max_tokens=`, `ctx=`, `threads=`, 
 
 Behaviour follows upstream: multi-turn chat on a persistent KV cache; each assistant turn closed with `<|im_end|>\n` (a reply cut at `max_tokens` has its last token fed first, then is closed the same way, since there is no `/more` to continue it); a stats line after each reply with prefill and decode rates and `ctx=X/N`; an automatic reset when `pos + n_prompt + 64 >= ctx`, announced on the console.
 
-One generation loop serves both ports. It takes a prompt, sampling settings, and an output routine (console or frame), and between tokens it calls a poll routine that reports whether to stop.
+One generation loop, `generate` in `kernel.s`, serves both ports. It takes the text, the sampling settings, an output routine (console write or TOKEN frame) and a poll routine, which it calls before every forward pass and which stops the turn by returning non-zero. It fills in a 24-byte record of what happened; the console prints its statistics from the record, and the LLM port sends the same bytes as DONE's body. `raw=` and `single_turn=` are properties of the engine as booted and apply to both ports.
 
 ## 9. Serial protocol
 
@@ -411,11 +411,13 @@ CANCEL while idle   ignored
 - Every GENERATE is answered by exactly one DONE or one ERROR. A host that has seen neither is still owed one.
 - **Context.** The console auto-resets when the context fills. The LLM port does not, because a program should not lose its conversation silently: it gets CONTEXT_FULL and resends with the reset flag.
 - **Ownership.** The engine holds one KV cache. When a request comes from the other port than the last one, the cache is reset first and the console prints one line saying so. DONE's context position lets a host notice.
-- **Receive rule.** While a generation runs, the port is polled once per token and the PL011 FIFO holds 32 bytes. The host therefore sends nothing but CANCEL (6 bytes on the wire) until it has DONE. When idle, the loop polls continuously and frames of any length arrive intact.
+- **Receive rule.** While a generation runs, the port is polled once per forward pass and the PL011 FIFO holds 32 bytes. The host therefore sends nothing but CANCEL (7 bytes on the wire) until it has DONE. When idle, the loop polls continuously and frames of any length arrive intact.
+- **Errors during a generation.** A frame that arrives while a generation runs and is not a valid CANCEL is answered at once with ERROR (BUSY, or BAD_FRAME if it was damaged), in the middle of the TOKEN stream, and the generation goes on to its DONE. A host that keeps the receive rule can only meet this when its CANCEL was damaged on the wire; it sends CANCEL again.
+- **Cancel.** A reply cancelled during decode is closed in the cache like one cut at `max_tokens`, so the conversation can go on. A request cancelled during prefill leaves the conversation as it was before the request: DONE reports zero tokens generated, the number of prompt tokens that had gone in, and the old context position.
 
 ### Text mode
 
-`llm_port=text` runs the same REPL as the console on the header UART, with no framing. `llm_port=off` leaves the port untouched.
+`llm_port=text` makes the header UART a second console, with no framing: everything the console prints goes to both UARTs, and a line may be typed on either. `llm_port=off` leaves the port untouched.
 
 ## 10. Board differences
 
@@ -424,7 +426,7 @@ Everything that differs between the two targets and is not in the device tree is
 | Constant | `rpi5` | `virt` |
 | --- | --- | --- |
 | Console UART base | `0x10_7D00_1000` | `0x0900_0000` |
-| LLM UART base | `0x1F_0003_0000` | none in QEMU 8.2.2 (D8) |
+| LLM UART base and clock | `0x1F_0003_0000`, 48 MHz (to confirm) | none in QEMU 8.2.2 (D8) |
 | First device entry, first RAM entry of the translation table | 64, 0 | 0, 1 |
 | Mailbox base | `0x10_7C01_3880` (to confirm) | none |
 | SD controller base | `0x10_00FF_F000` (to confirm) | none |
@@ -432,7 +434,9 @@ Everything that differs between the two targets and is not in the device tree is
 
 The Pi addresses are the plan's claims, not yet confirmed on hardware. M5 confirms or corrects each from the device tree and records the result in `docs/RPI5.md`.
 
-Code that exists only for the Pi (mailbox, framebuffer, `sd.s`, the second UART) is assembled out of the `virt` image with `.if BOARD_RPI5` at the call site and the file level. These are the only uses of conditional assembly outside `EXACT`.
+A UART whose base is 0 is absent: `drivers.s` drops writes to it and reads nothing from it, with one test at run time and no conditional assembly. This is also how D8 is met. `BOARD=virt-llm` is the `virt` image with the two bases swapped, so that QEMU's one UART is the LLM port and there is no console; the protocol tests run on that image.
+
+Code that exists only for the Pi (mailbox, framebuffer, `sd.s`) is assembled out of the `virt` image with `.if BOARD_RPI5` at the call site and the file level. These are the only uses of conditional assembly outside `EXACT`.
 
 ## 11. Size budget
 
@@ -468,7 +472,7 @@ All test code is in `tests/` and none of it is linked into the image.
 | Engine parity | The five prompts match `tests/expected/parity/` at 1 and 4 threads, natively and under `qemu-aarch64 -cpu cortex-a76` | M2 |
 | Image checks | No relocations; GNU `as` and clang produce the same image; nothing from the dropped list; no syscall in `engine/` or `smp.s` | M2 |
 | QEMU boot (`make test-qemu`, `make test-qemu-a76`) | Under KVM at 1, 4 and 7 cores: the five prompts as batch boots, and a console session typed at the prompt (two reference prompts, `/clear`, `/think`, `/nothink`, a follow-up turn, `/halt`); boots that must stop with a message. Under an emulated Cortex-A76 entered at EL1 and at EL2, 1 and 4 cores: batch boots | M3 |
-| Protocol | Every message, every error code, corrupted frames, resynchronisation, fuzz, 1,000-request soak | M4 |
+| Protocol (`make test-serial`, `make test-serial-a76`) | On the `virt-llm` image through `tools/llmserial.py`: every message, every error code, cancel in prefill and decode, corrupted frames and resynchronisation, every single-bit flip of a frame, fuzz, a 1,000-request soak on the real model, `llm_port=text` and `off` | M4 |
 | Hardware | The same scripts over real serial ports, with logs saved under `tests/logs/` | M5 onward |
 
 The full 614 MiB model runs natively in `make test`. Under `qemu-aarch64 -cpu cortex-a76` the five prompts take about five minutes at 4 threads, so that run is its own target, `make test-a76`, and no synthetic model is needed.

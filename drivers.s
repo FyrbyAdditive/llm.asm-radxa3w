@@ -1,19 +1,25 @@
 // ============================================================================
-// drivers.s -- console UART, timer, PSCI. Everything is polled.
+// drivers.s -- the two UARTs, timer, PSCI. Everything is polled.
 //
-//   void uart_init(void)
+//   void uart_init(void)                the console UART
 //   void con_putc(u8 c)                 newline is sent as CR LF
 //   void con_write(const u8 *p, u64 n)
 //   void con_puts(const char *s)
 //   s64  con_line(void)                 poll the console once: -1 until a line
 //                                       is complete, then its length; the
 //                                       text is in g_line, NUL-terminated
+//   void llm_init(u64 baud, u64 text)   the LLM port's UART; with text set it
+//                                       becomes a second console: con_putc
+//                                       writes to both and con_line reads both
+//   void llm_putc(u8 c)                 one raw byte to the LLM port
+//   s64  llm_getc(void)                 one byte from it, or -1 if none waits
 //   u64  timer_ns(void)                 nanoseconds since the counter started
 //   u64  psci(u32 fn, u64 a, u64 b, u64 c)
 //   void cpu_off(void), cpu_halt(void), sys_off(void), sys_reset(void)
 //
-// The PL011 keeps the baud rate the firmware set; uart_init only sets 8N1
-// with FIFOs and enables it.
+// A UART whose address in board.inc is 0 is absent: writes to it are dropped
+// and nothing is ever read from it. The console PL011 keeps the baud rate the
+// firmware set; the LLM port's is set here.
 //
 // Origin: written fresh, after alesha-pro/llm.asm 02-baremetal-os/drivers.asm
 // (MIT) in its interface: polled serial, console write, line input, a
@@ -26,35 +32,83 @@
 
         .equ    UART_DR, 0x00
         .equ    UART_FR, 0x18                   // bit 4 receive empty, bit 5 transmit full
+        .equ    UART_IBRD, 0x24
+        .equ    UART_FBRD, 0x28
         .equ    UART_LCRH, 0x2c
         .equ    UART_CR, 0x30
         .equ    LINE_MAX, 1024
 
         .text
 
+// void llm_init(u64 baud, u64 text)
+fn llm_init
+        ldr     x9, k_llm
+        cbz     x9, 2f
+        cbz     x1, 1f
+        adrl    x10, g_text
+        str     x9, [x10]
+1:      str     wzr, [x9, #UART_CR]
+        ldr     x10, k_clk8                     // divisor in 64ths, rounded:
+        udiv    x10, x10, x0                    // (8 clock / baud + 1) / 2
+        add     x10, x10, #1
+        lsr     x11, x10, #7
+        str     w11, [x9, #UART_IBRD]
+        ubfx    x11, x10, #1, #6
+        str     w11, [x9, #UART_FBRD]
+        b       on
+
 fn uart_init
         ldr     x9, k_con
+        cbz     x9, 2f
         str     wzr, [x9, #UART_CR]
-        mov     w10, #0x70                      // 8 bits, FIFOs
+on:     mov     w10, #0x70                      // 8 bits, FIFOs
         str     w10, [x9, #UART_LCRH]
         mov     w10, #0x301                     // enable, transmit, receive
         str     w10, [x9, #UART_CR]
-        ret
+2:      ret
 
-// void con_putc(u8 c)                          Uses x9-x12 only.
+// void llm_putc(u8 c)                          Uses x9, x10, x12 only.
+fn llm_putc
+        ldr     x9, k_llm
+        mov     w10, w0
+        // falls through
+// tx: send w10 on the UART at x9, if there is one. Uses x12.
+tx:     cbz     x9, 2f
+1:      ldr     w12, [x9, #UART_FR]
+        tbnz    w12, #5, 1b
+        str     w10, [x9, #UART_DR]
+2:      ret
+
+// s64 llm_getc(void)                           Uses x9, x10 only.
+fn llm_getc
+        ldr     x9, k_llm
+        // falls through
+// rx: x0 = a byte from the UART at x9, or -1. Uses x10.
+rx:     mov     x0, #-1
+        cbz     x9, 1f
+        ldr     w10, [x9, #UART_FR]
+        tbnz    w10, #4, 1f
+        ldr     w0, [x9, #UART_DR]
+        and     x0, x0, #0xff
+1:      ret
+
+// void con_putc(u8 c)                          Uses x9-x12, x16, x17 only.
 fn con_putc
-        ldr     x9, k_con
+        mov     x11, x30
         cmp     w0, #'\n'
         b.ne    1f
         mov     w10, #'\r'
-        mov     x11, x30
         bl      2f
-        mov     x30, x11
 1:      mov     w10, w0
-2:      ldr     w12, [x9, #UART_FR]
-        tbnz    w12, #5, 2b
-        str     w10, [x9, #UART_DR]
-        ret
+        bl      2f
+        ret     x11
+2:      mov     x16, x30                        // to every console there is
+        ldr     x9, k_con
+        bl      tx
+        adrl    x9, g_text
+        ldr     x9, [x9]
+        bl      tx
+        ret     x16
 
 fn con_puts
         mov     x1, #-1                         // up to the NUL
@@ -76,14 +130,16 @@ fn con_write
 
 // s64 con_line(void)
 fn con_line
-        ldr     x9, k_con
-        ldr     w10, [x9, #UART_FR]
-        mov     x0, #-1
-        tbnz    w10, #4, 9f                     // nothing received
-        ldr     w1, [x9, #UART_DR]
-        and     w1, w1, #0xff
         push2   x29, x30
         push2   x19, x20
+        ldr     x9, k_con
+        bl      rx
+        tbz     x0, #63, 1f
+        adrl    x9, g_text
+        ldr     x9, [x9]
+        bl      rx
+        tbnz    x0, #63, 8f                     // nothing received
+1:      mov     w1, w0
         adrl    x19, g_line
         ldr     x20, [x19, #LINE_MAX]           // length so far
         cmp     w1, #'\r'
@@ -116,7 +172,7 @@ fn con_line
         mov     x0, #-1
 8:      pop2    x19, x20
         pop2    x29, x30
-9:      ret
+        ret
 
 // u64 timer_ns(void)
 fn timer_ns
@@ -159,6 +215,8 @@ fn cpu_halt
         .section .rodata
         .balign 8
 k_con:          .quad   UART_CON
+k_llm:          .quad   UART_LLM
+k_clk8:         .quad   UART_LLM_CLK * 8
 k_1e9:          .quad   1000000000
 s_erase:        .asciz  "\b \b"
 
@@ -167,3 +225,4 @@ s_erase:        .asciz  "\b \b"
         .global g_line
 g_line: .space  LINE_MAX                        // the line being typed
         .space  8                               // and its length
+g_text: .space  8                               // the LLM port's UART when it is a console

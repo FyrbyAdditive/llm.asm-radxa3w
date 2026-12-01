@@ -1,9 +1,10 @@
 # llm.asm-pi -- see docs/PLAN.md and docs/DESIGN.md.
 #
-#   make            the image for BOARD=virt (default) or BOARD=rpi5; EXACT=1 for
+#   make            the image for BOARD=virt (default), virt-llm or rpi5; EXACT=1 for
 #                   the verification kernel
 #   make run        chat with it in QEMU; ARGS='prompt="..." max_tokens=64' for bootargs
 #   make test-qemu  boot it in QEMU and compare with the oracle
+#   make test-serial  the LLM port's protocol, in QEMU (BOARD=virt-llm image)
 #   make test       kernel vectors (native and emulated Cortex-A76), source checks,
 #                   and whole-engine parity with the oracle on the real model
 #   make test-a76   whole-engine parity under an emulated Cortex-A76 (slow)
@@ -97,9 +98,9 @@ test-a76: $(T)/run $(T)/run-exact
 # kernel. Every platform file is also assembled with clang and compared.
 BOARD    ?= virt
 EXACT    ?= 0
-PLATFORM := boot fdt drivers runtime smp kernel
+PLATFORM := boot fdt drivers runtime smp kernel serial
 I        := $(BUILD)/$(BOARD)$(if $(filter 1,$(EXACT)),-exact)
-BOARDSYM := $(if $(filter rpi5,$(BOARD)),BOARD_RPI5,BOARD_VIRT)
+BOARDSYM := $(if $(filter rpi5,$(BOARD)),BOARD_RPI5,$(if $(filter virt-llm,$(BOARD)),BOARD_VIRT_LLM,BOARD_VIRT))
 IMAGE_O  := $(PLATFORM:%=$(I)/%.o) $(ENGINE:%=$(I)/%.o)
 
 $(I)/%.o: %.s macros.inc board.inc engine/constants.inc
@@ -132,6 +133,17 @@ test-qemu: $(I)/image.img
 test-qemu-a76: $(I)/image.img
 	python3 tests/qemu.py --image $< --model $(MODEL) --config a76-el2-4,a76-el1-4,a76-el2-1,a76-el1-1
 
+# The LLM port's protocol, on the image whose one UART is that port (about
+# four minutes under KVM). test-serial-a76: a shorter pass on an emulated
+# Cortex-A76.
+test-serial:
+	@$(MAKE) --no-print-directory BOARD=virt-llm image
+	python3 tests/protocol.py --image $(BUILD)/virt-llm/image.img --model $(MODEL)
+
+test-serial-a76:
+	@$(MAKE) --no-print-directory BOARD=virt-llm image
+	python3 tests/protocol.py --image $(BUILD)/virt-llm/image.img --model $(MODEL) --a76
+
 # Bytes per file in the image (.text and .rodata), and the image itself.
 size: $(I)/image.img
 	@size $(IMAGE_O) | awk 'NR>1 {printf "%6d  %s\n", $$1, $$6}'
@@ -145,4 +157,5 @@ run: $(I)/image.img
 clean:
 	rm -rf $(BUILD)/engine $(BUILD)/clang $(BUILD)/test $(BUILD)/virt* $(BUILD)/rpi5*
 
-.PHONY: all test test-a76 test-qemu test-qemu-a76 size run clean image
+.DELETE_ON_ERROR:
+.PHONY: all test test-a76 test-qemu test-qemu-a76 test-serial test-serial-a76 size run clean image

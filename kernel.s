@@ -5,10 +5,17 @@
 //
 // Bootargs (key=value, space separated; a value may be "quoted", with \" and
 // \\ inside): prompt max_tokens ctx threads think raw single_turn temp topp
-// seed print_tokens shutdown. Unknown keys are ignored.
+// seed print_tokens shutdown llm_port llm_baud. Unknown keys are ignored.
+// raw and single_turn apply to both ports.
 //
 // Console commands: /clear /new /reset  /think /nothink  /bench  /help
 // /reboot  /halt. Any other line is a chat turn.
+//
+// One generation loop, generate, serves the console and the LLM port
+// (serial.s).
+//
+//   s64 generate(text, len, max_tokens, flags, rng, out, poll, record,
+//                temp, topp)                contract at the routine
 //
 // A chat turn, as upstream: the prompt's tokens are appended to the KV cache
 // at g_pos (the conversation so far stays in the cache), the reply is decoded
@@ -39,10 +46,30 @@
         .equ    O_PROMPT, 88                    // length of g_prompt, 0: none
         .equ    O_POS, 96                       // tokens in the KV cache
         .equ    O_CORES, 104
-        .equ    O_SIZE, 112
+        .equ    O_OWNER, 112                    // 4 if the last turn was the LLM port's
+        .equ    O_LLM, 120                      // llm_port's first letter: f, t or o
+        .equ    O_BAUD, 128
+        .equ    O_POLL, 136                     // serial_busy when the port carries frames
+        .equ    O_SIZE, 144
         .equ    TEXT_MAX, 1024
 
-// key "name", kind, offset: one bootargs key. kind 0 number, 1 float, 2 text.
+// generate's record, and its frame
+        .equ    R_WHY, 0                        // u8: 0 end of turn, 1 limit, 2 stopped, 3 context full
+        .equ    R_PROMPT, 2                     // u16: prompt tokens prefilled
+        .equ    R_GEN, 4                        // u16: tokens generated
+        .equ    R_POS, 6                        // u16: tokens in the KV cache afterwards
+        .equ    R_PREFILL, 8                    // u64: ns
+        .equ    R_DECODE, 16                    // u64: ns
+        .equ    F_FLAGS, 96
+        .equ    F_RNG, 104
+        .equ    F_OUT, 112
+        .equ    F_POLL, 120
+        .equ    F_RECORD, 128
+        .equ    F_TEMP, 136
+        .equ    F_TOPP, 140
+
+// key "name", kind, offset: one bootargs key. kind 0 number, 1 float, 2 the
+// prompt's text, 3 a word, kept as its first letter.
 .macro  key name, kind, offset
         .asciz  "\name"
         .byte   \kind, \offset
@@ -75,6 +102,10 @@ fn kernel_main
         str     x9, [x25, #O_SEED]
         ldr     w9, k_topp
         str     w9, [x25, #O_TOPP]
+        mov     x9, #'f'
+        mov     x10, #0xc200                    // 115200
+        movk    x10, #1, lsl #16
+        stp     x9, x10, [x25, #O_LLM]
         bl      options
 
         ldr     x0, [x25, #O_THREADS]
@@ -93,7 +124,23 @@ fn kernel_main
         bl      fatal
 2:      bl      banner
 
-        ldr     x1, [x25, #O_PROMPT]            // a prompt from bootargs runs first
+        ldp     x9, x0, [x25, #O_LLM]           // the LLM port: frames, text or off
+        cmp     x9, #'o'
+        b.eq    4f
+        cmp     x9, #'t'
+        cset    x1, eq
+        bl      llm_init
+        ldr     x9, [x25, #O_LLM]
+        cmp     x9, #'t'
+        b.eq    4f
+        adr     x9, serial_busy
+        str     x9, [x25, #O_POLL]
+        ldr     x0, [x25, #O_CORES]
+        adrl    x9, g_ctx
+        ldr     x1, [x9, #CTX_MAX_SEQ]
+        bl      serial_init
+
+4:      ldr     x1, [x25, #O_PROMPT]            // a prompt from bootargs runs first
         cbz     x1, repl
         adrl    x0, g_prompt
         bl      turn
@@ -102,17 +149,20 @@ fn kernel_main
 
 repl:   adr     x0, s_prompt
         bl      con_puts
-1:      bl      con_line
+1:      ldr     x9, [x25, #O_POLL]              // wait for a line, serving the
+        cbz     x9, 2f                          // LLM port meanwhile
+        bl      serial_idle
+2:      bl      con_line
         tbnz    x0, #63, 1b
         cbz     x0, repl
         mov     x1, x0
         adrl    x0, g_line
         ldrb    w9, [x0]
         cmp     w9, #'/'
-        b.eq    2f
+        b.eq    21f
         bl      turn
         b       repl
-2:      adr     x1, t_cmd                       // a command: find it
+21:     adr     x1, t_cmd                       // a command: find it
 3:      ldrb    w9, [x1]
         cbz     w9, help
         mov     x2, x0
@@ -208,9 +258,12 @@ options:
         bl      value
         ldrb    w9, [x20]
         ldrb    w10, [x20, #1]
-        cmp     w9, #2
+        cmp     w9, #3
         b.hi    1b                              // not ours
-        b.ne    7f
+        b.lo    61f
+        ldrb    w1, [x11]                       // a word: keep its first letter
+61:     cmp     w9, #2
+        b.lo    7f
         str     x1, [x25, x10]                  // text: keep its length
         b       1b
 7:      mov     x0, x11
@@ -258,52 +311,162 @@ value:  mov     x1, #0
         ret
 
 // ----------------------------------------------------------------------------
-// turn: one chat turn on the text x0, length x1.
-// x19 ctx, x20 prompt tokens, x21 position, x22 counter, x23 token,
-// x24 token limit, x26 set if the reply was cut at the limit,
-// x27, x28 prefill and decode time in ns.
+// turn: one chat turn from the console on the text x0, length x1: the reply
+// as it comes, then the statistics.
 // ----------------------------------------------------------------------------
-turn:   stp     x29, x30, [sp, #-96]!
+turn:   stp     x29, x30, [sp, #-48]!
+        str     x19, [sp, #16]
+        mov     x2, #0
+        ldr     x3, [x25, #O_THINK]
+        cmp     x3, #0
+        cset    x3, ne
+        lsl     x3, x3, #1
+        add     x4, x25, #O_SEED
+        adr     x5, con_write
+        ldr     x6, [x25, #O_POLL]
+        ldr     s0, [x25, #O_TEMP]
+        ldr     s1, [x25, #O_TOPP]
+        add     x7, sp, #24
+        bl      generate
+        mov     w0, #'\n'
+        bl      con_putc
+        adrl    x19, g_ctx
+        adr     x0, s_gtok
+        ldr     x1, [x19, #CTX_GEN]
+        ldrh    w2, [sp, #24 + R_GEN]
+        bl      tokens
+
+        adr     x0, s_prefill
+        ldrh    w1, [sp, #24 + R_PROMPT]
+        ldr     x2, [sp, #24 + R_PREFILL]
+        mov     x3, x1
+        bl      rate
+        adr     x0, s_tps
+        bl      con_puts
+        adr     x0, s_decode
+        ldrh    w1, [sp, #24 + R_GEN]
+        ldr     x2, [sp, #24 + R_DECODE]
+        subs    x3, x1, #1                      // forward passes timed: one fewer
+        csinc   x3, x3, xzr, hi
+        cmp     x1, #0
+        csel    x3, x3, xzr, ne
+        bl      rate
+        adr     x0, s_cores
+        bl      con_puts
+        ldr     x0, [x25, #O_CORES]
+        bl      put_u64
+        adr     x0, s_ctx
+        bl      con_puts
+        ldrh    w0, [sp, #24 + R_POS]
+        bl      put_u64
+        mov     w0, #'/'
+        bl      con_putc
+        ldr     x0, [x19, #CTX_MAX_SEQ]
+        bl      put_u64
+        mov     w0, #'\n'
+        bl      con_putc
+        ldr     x19, [sp, #16]
+        ldp     x29, x30, [sp], #48
+        ret
+
+// ----------------------------------------------------------------------------
+// s64 generate(const u8 *text, u64 len, u64 max_tokens, u64 flags, u64 *rng,
+//              void (*out)(const u8 *, u64), u64 (*poll)(void), void *record,
+//              float temp, float topp)
+//
+// One turn of the conversation, for either port. max_tokens 0 is the boot
+// default. flags: bit 0 start a new conversation first, bit 1 think mode,
+// bit 2 the request is the LLM port's. Each token's bytes go to out as they
+// are decoded. poll, unless 0, is called before every forward pass and stops
+// the turn by returning non-zero. The record (R_*) is filled in, and its
+// first byte returned: why the turn ended.
+//
+// The engine has one KV cache: a turn from the other port than the last one
+// starts a new conversation. When the prompt does not leave 64 positions
+// free, the console's conversation starts over, and the LLM port's request
+// is refused instead: nothing is done and -1 returned.
+//
+// x19 ctx, x20 prompt tokens, x21 position, x22 counter, x23 token,
+// x24 token limit, x26 why it ended, x27, x28 prefill and decode time in ns.
+// ----------------------------------------------------------------------------
+fn generate
+        stp     x29, x30, [sp, #-144]!
+        mov     x29, sp
         stp     x19, x20, [sp, #16]
         stp     x21, x22, [sp, #32]
         stp     x23, x24, [sp, #48]
         stp     x27, x28, [sp, #64]
         str     x26, [sp, #80]
+        stp     x3, x4, [sp, #F_FLAGS]
+        stp     x5, x6, [sp, #F_OUT]
+        str     x7, [sp, #F_RECORD]
+        stp     s0, s1, [sp, #F_TEMP]
+        ldr     x24, [x25, #O_MAX]
+        cmp     x2, #0
+        csel    x24, x24, x2, eq
+        mov     x20, x0
+        mov     x21, x1
         adrl    x19, g_ctx
+
+        and     x9, x3, #4                      // whose turn was the last one?
+        ldr     x10, [x25, #O_OWNER]
+        str     x9, [x25, #O_OWNER]
+        ldr     x11, [x25, #O_POS]
+        cmp     x9, x10
+        ccmp    x11, #0, #4, ne
+        b.eq    1f
+        adr     x0, s_owner                     // the other port's: it is gone
+        bl      con_puts
+        b       2f
+1:      ldr     x9, [sp, #F_FLAGS]
+        tbz     x9, #0, 3f
+2:      str     xzr, [x25, #O_POS]
+
+3:      mov     x0, x20
+        mov     x1, x21
         ldr     x2, [x19, #CTX_PROMPT]
         mov     x3, #MAX_TOKENS
         ldr     x9, [x25, #O_RAW]
-        cbz     x9, 1f
+        cbz     x9, 4f
         bl      tok_encode
-        b       2f
-1:      ldr     x4, [x25, #O_THINK]
+        b       5f
+4:      ldr     x4, [sp, #F_FLAGS]
+        ubfx    x4, x4, #1, #1
         bl      tok_chat
-2:      mov     x20, x0
-        cbz     x20, 19f
+5:      mov     x20, x0
         ldr     x21, [x25, #O_POS]
         ldr     x10, [x19, #CTX_MAX_SEQ]
+        ldr     x11, [sp, #F_FLAGS]
         ldr     x9, [x25, #O_SINGLE]
-        cbnz    x9, 3f
-        cbz     x21, 4f
+        cbnz    x9, 6f
+        cbz     x21, 7f
         add     x9, x21, x20
         add     x9, x9, #64
         cmp     x9, x10
-        b.lo    4f
-        adr     x0, s_full                      // no room: start over
+        b.lo    7f
+        mov     x0, #-1                         // no room
+        tbnz    x11, #2, 19f
+        adr     x0, s_full
         bl      con_puts
-3:      mov     x21, #0
-4:      ldr     x10, [x19, #CTX_MAX_SEQ]
+6:      mov     x21, #0
+7:      ldr     x10, [x19, #CTX_MAX_SEQ]
         cmp     x20, x10
         csel    x20, x20, x10, ls
+        ldr     x11, [sp, #F_FLAGS]
+        tbnz    x11, #2, 8f
         adr     x0, s_ptok
         ldr     x1, [x19, #CTX_PROMPT]
         mov     x2, x20
         bl      tokens
 
-        bl      timer_ns                        // prefill
+8:      bl      timer_ns                        // prefill
         mov     x27, x0
         mov     x22, #0
-5:      ldr     x9, [x19, #CTX_PROMPT]
+        mov     x26, #2
+        cbz     x20, 10f
+9:      bl      poll
+        cbnz    x0, 10f
+        ldr     x9, [x19, #CTX_PROMPT]
         ldr     w0, [x9, x22, lsl #2]
         mov     x1, x21
         add     x22, x22, #1
@@ -312,60 +475,71 @@ turn:   stp     x29, x30, [sp, #-96]!
         bl      forward
         add     x21, x21, #1
         cmp     x22, x20
-        b.lo    5b
-        bl      timer_ns
+        b.lo    9b
+        mov     x26, #0
+10:     bl      timer_ns
         sub     x27, x0, x27
         mov     x28, x0
+        cbz     x26, 11f
+        mov     x20, x22                        // stopped in the prompt: the turn
+        mov     x22, #0                         // is as if never begun
+        mov     x28, #0
+        ldr     x21, [x25, #O_POS]
+        b       18f
 
-        ldr     x24, [x25, #O_MAX]              // decode
-        mov     x22, #0
-        mov     x26, #0
-6:      bl      pick
+11:     mov     x22, #0                         // decode
+12:     bl      pick
         mov     x23, x0
         ldp     x9, x10, [x19, #CTX_EOS_1]
         cmp     x22, x24
         ccmp    x23, x9, #4, lo
         ccmp    x23, x10, #4, ne
-        b.eq    8f                              // enough, or end of turn
+        b.eq    13f                             // enough, or end of turn
         ldr     x9, [x19, #CTX_GEN]
         str     w23, [x9, x22, lsl #2]
         add     x22, x22, #1
         mov     x0, x23
         bl      tok_bytes
-        bl      con_write
+        ldr     x9, [sp, #F_OUT]
+        blr     x9
+        mov     x26, #3
         ldr     x9, [x19, #CTX_MAX_SEQ]
         cmp     x21, x9
-        b.hs    8f                              // context full
+        b.hs    13f                             // context full
+        mov     x26, #1
         cmp     x22, x24
-        cset    x26, hs
-        b.hs    8f                              // at the limit: cut here
+        b.hs    13f                             // at the limit: cut here
+        mov     x26, #2
+        bl      poll
+        cbnz    x0, 13f                         // stopped: cut here
+        mov     x26, #0
         mov     x0, x23
         mov     x1, x21
         mov     x2, #1
         bl      forward
         add     x21, x21, #1
-        b       6b
-8:      bl      timer_ns
+        b       12b
+13:     bl      timer_ns
         sub     x28, x0, x28
-        mov     w0, #'\n'
-        bl      con_putc
 
         ldr     x9, [x25, #O_SINGLE]            // close the turn in the cache
-        cbz     x9, 9f
+        cbz     x9, 14f
         mov     x21, #0
-        b       10f
-9:      cbz     x26, 91f                        // a cut reply: its last token first
+        b       17f
+14:     sub     x9, x26, #1                     // a cut reply: its last token first
+        cmp     x9, #1
+        b.hi    15f
         mov     x0, x23
         mov     x1, x21
         mov     x2, #0
         bl      forward
         add     x21, x21, #1
-91:     ldr     x9, [x25, #O_RAW]
+15:     ldr     x9, [x25, #O_RAW]
         ldr     x10, [x19, #CTX_MAX_SEQ]
         add     x11, x21, #2
         cmp     x11, x10
-        ccmp    x9, #0, #0, lo
-        b.ne    10f
+        ccmp    x9, #0, #0, ls
+        b.ne    17f
         tok     w0, TOK_IM_END
         mov     x1, x21
         mov     x2, #0
@@ -375,60 +549,40 @@ turn:   stp     x29, x30, [sp, #-96]!
         mov     x2, #0
         bl      forward
         add     x21, x21, #2
-10:     str     x21, [x25, #O_POS]
-        adr     x0, s_gtok
-        ldr     x1, [x19, #CTX_GEN]
-        mov     x2, x22
-        bl      tokens
-
-        adr     x0, s_prefill                   // statistics
-        mov     x1, x20
-        mov     x2, x27
-        mov     x3, x20
-        bl      rate
-        adr     x0, s_tps
-        bl      con_puts
-        adr     x0, s_decode
-        mov     x1, x22
-        mov     x2, x28
-        subs    x3, x22, #1                     // forward passes timed: one fewer
-        csinc   x3, x3, xzr, hi
-        cmp     x22, #0
-        csel    x3, x3, xzr, ne
-        bl      rate
-        adr     x0, s_cores
-        bl      con_puts
-        ldr     x0, [x25, #O_CORES]
-        bl      put_u64
-        adr     x0, s_ctx
-        bl      con_puts
-        mov     x0, x21
-        bl      put_u64
-        mov     w0, #'/'
-        bl      con_putc
-        ldr     x0, [x19, #CTX_MAX_SEQ]
-        bl      put_u64
-        mov     w0, #'\n'
-        bl      con_putc
+17:     str     x21, [x25, #O_POS]
+18:     ldr     x9, [sp, #F_RECORD]
+        strh    w26, [x9, #R_WHY]
+        strh    w20, [x9, #R_PROMPT]
+        strh    w22, [x9, #R_GEN]
+        strh    w21, [x9, #R_POS]
+        stp     x27, x28, [x9, #R_PREFILL]
+        mov     x0, x26
 19:     ldr     x26, [sp, #80]
         ldp     x27, x28, [sp, #64]
         ldp     x23, x24, [sp, #48]
         ldp     x21, x22, [sp, #32]
         ldp     x19, x20, [sp, #16]
-        ldp     x29, x30, [sp], #96
+        ldp     x29, x30, [sp], #144
         ret
+
+// poll: x0 = non-zero if the turn's poll routine says to stop.
+poll:   ldr     x9, [x29, #F_POLL]
+        mov     x0, #0
+        cbz     x9, 1f
+        br      x9
+1:      ret
 
 // pick: x0 = the next token, greedy unless temp > 0.
 pick:   ldr     x0, [x19, #CTX_LOGITS]
-        ldr     s0, [x25, #O_TEMP]
+        ldr     s0, [x29, #F_TEMP]
         fcmp    s0, #0.0
         b.gt    1f
         ldr     x1, [x19, #CTX_VOCAB]
         b       argmax
 1:      ldr     x1, [x19, #CTX_PROBS]
         ldr     x2, [x19, #CTX_VOCAB]
-        ldr     s1, [x25, #O_TOPP]
-        add     x3, x25, #O_SEED
+        ldr     s1, [x29, #F_TOPP]
+        ldr     x3, [x29, #F_RNG]
         b       sample_top_p
 
 // tokens: with print_tokens=1, the label x0, then x2 token ids from x1.
@@ -542,8 +696,10 @@ t_keys:         key     prompt, 2, O_PROMPT
                 key     seed, 0, O_SEED
                 key     print_tokens, 0, O_PRINT
                 key     shutdown, 0, O_SHUTDOWN
+                key     llm_port, 3, O_LLM
+                key     llm_baud, 0, O_BAUD
                 .byte   0
-t_none:         .byte   3, 0                    // an unknown key: unpack and drop
+t_none:         .byte   4, 0                    // an unknown key: unpack and drop
 
 // command names, each followed by its index in t_jump
 t_cmd:          .asciz  "/clear"
@@ -579,6 +735,7 @@ s_cleared:      .asciz  "[chat] history cleared\n"
 s_think:        .asciz  "[mode] think=1\n"
 s_nothink:      .asciz  "[mode] think=0\n"
 s_full:         .asciz  "[chat] context full, starting over\n"
+s_owner:        .asciz  "[chat] the other port took the model, history cleared\n"
 s_ptok:         .asciz  "PROMPT_TOKENS:"
 s_gtok:         .asciz  "GEN_TOKENS:"
 s_prefill:      .asciz  "[prefill] "
