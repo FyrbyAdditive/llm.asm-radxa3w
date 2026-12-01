@@ -27,7 +27,7 @@ All comparisons are byte for byte against the oracle: jpr5/llm.asm@251f38d, exac
 | Image in QEMU under KVM, five prompts from bootargs | 1 and 4 cores; one prompt at 7 cores | Match |
 | Image in QEMU under KVM, console session | Two reference prompts with `/clear` and `/think` between, a follow-up turn, `/halt` | Match; conversation continues |
 | Image with the verification kernel, under KVM | Five prompts and the session, 4 cores | Match |
-| Image under an emulated Cortex-A76, entered at EL1 and at EL2 | 1 and 4 cores | See the M3 entry below |
+| Image under an emulated Cortex-A76 (`-cpu cortex-a76`), entered at EL1 and at EL2 | Five prompts at 4 cores at each level; one prompt at 1 core at each level; the console session at EL2 | Match |
 | Sampling (`temp=0.7 topp=0.9 seed=7`) | Image under KVM against the oracle, 40 tokens | Same tokens |
 | Failure paths | No model; 1 GiB of RAM | Stops with a message |
 
