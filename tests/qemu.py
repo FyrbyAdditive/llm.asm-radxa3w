@@ -25,16 +25,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EXPECTED = os.path.join(HERE, "expected", "parity")
 
 KVM = ["-accel", "kvm", "-cpu", "host"]
-TCG = ["-accel", "tcg,thread=multi", "-cpu", "cortex-a76"]
+TCG = ["-accel", "tcg,thread=multi", "-cpu", "cortex-a55"]
 # name: (machine, accelerator, cores, checks, prompts for batch or None for all)
 CONFIGS = {
     "kvm-el1-1":  ("virt", KVM, 1, ["batch"], None),
     "kvm-el1-4":  ("virt", KVM, 4, ["batch", "session", "errors"], None),
     "kvm-el1-7":  ("virt", KVM, 7, ["batch"], ["en-concise-64"]),
-    "a76-el1-4":  ("virt", TCG, 4, ["batch"], None),
-    "a76-el2-4":  ("virt,virtualization=on", TCG, 4, ["batch", "session"], None),
-    "a76-el2-1":  ("virt,virtualization=on", TCG, 1, ["batch"], ["en-concise-64"]),
-    "a76-el1-1":  ("virt", TCG, 1, ["batch"], ["en-concise-64"]),
+    "a55-el1-4":  ("virt", TCG, 4, ["batch"], None),
+    "a55-el2-4":  ("virt,virtualization=on", TCG, 4, ["batch", "session"], None),
+    "a55-el2-1":  ("virt,virtualization=on", TCG, 1, ["batch"], ["en-concise-64"]),
+    "a55-el1-1":  ("virt", TCG, 1, ["batch"], ["en-concise-64"]),
 }
 DEFAULT = ["kvm-el1-1", "kvm-el1-4", "kvm-el1-7"]
 PROMPT = b"asm-llm> "

@@ -20,7 +20,7 @@ Unix socket, driven by tools/llmserial.py. Checks, by name:
              llm_port=off leaves it silent
 
 Usage: protocol.py --image build/virt-llm/image.img --model models/....asmbin
-                   [--only name[,name]] [--a76] [--soak N]
+                   [--only name[,name]] [--a55] [--soak N]
 """
 import argparse
 import json
@@ -47,7 +47,7 @@ class Machine:
     def __init__(self, args, bootargs):
         self.dir = tempfile.mkdtemp(prefix="llm-")
         path = os.path.join(self.dir, "s")
-        accel = qemu.TCG if args.a76 else qemu.KVM
+        accel = qemu.TCG if args.a55 else qemu.KVM
         self.q = subprocess.Popen(
             ["qemu-system-aarch64", "-M", "virt", *accel, "-smp", "4", "-m", "2G",
              "-display", "none", "-monitor", "none",
@@ -58,7 +58,7 @@ class Machine:
             if os.path.exists(path):
                 break
             time.sleep(0.05)
-        self.llm = L.LLM("unix:" + path, timeout=600 if args.a76 else 120)
+        self.llm = L.LLM("unix:" + path, timeout=600 if args.a55 else 120)
 
     def __enter__(self):
         return self.llm
@@ -114,7 +114,7 @@ def check_ready(llm, args, first):
 
 def check_parity(llm, args):
     prompts = json.load(open(os.path.join(qemu.EXPECTED, "MANIFEST.json")))["prompts"]
-    if args.a76:
+    if args.a55:
         prompts = prompts[1:2]
     for p in prompts:
         want = qemu.expected(p["name"])
@@ -165,7 +165,7 @@ def check_cancel(llm, args):
     need(r.prompt_tokens < 100, f"prefill: {r.prompt_tokens} tokens went in before the cancel")
     at_once = r.prompt_tokens
     llm.send(L.GENERATE, generate_body(text, flags=0))
-    time.sleep(3.0 if args.a76 else 0.5)    # some of the prompt goes in first
+    time.sleep(3.0 if args.a55 else 0.5)    # some of the prompt goes in first
     llm.cancel()
     r = llm.collect()
     need(r.reason == 2 and r.gen_tokens == 0 and r.text == b"", f"prefill: reason {r.reason}, {r.gen_tokens} tokens")
@@ -252,7 +252,7 @@ def check_resync(llm, args):
 
 def check_fuzz(llm, args):
     rng = random.Random(20261201)
-    rounds = 40 if args.a76 else 400
+    rounds = 40 if args.a55 else 400
     for i in range(rounds):             # bytes: nothing but BAD_FRAME may come back
         n = rng.choice((1, 3, 8, 40, 300, 2500))
         junk = bytes(rng.choice((0, 0xff, 1, 2)) if rng.random() < 0.1 else rng.randrange(256)
@@ -299,7 +299,7 @@ def check_fuzz(llm, args):
 def check_soak(llm, args):
     prompts = ["Hi.", "What is a byte?", "Name a colour.", "2 + 2 =", "Say yes.", "Привет!", "Define RAM.", "Why is the sky blue?"]
     first = {}
-    n = 20 if args.a76 else args.soak
+    n = 20 if args.a55 else args.soak
     t = time.time()
     for i in range(n):
         p = prompts[i % len(prompts)]
@@ -311,7 +311,7 @@ def check_soak(llm, args):
         if i % 50 == 49:
             need(llm.ping()[0] == 1, f"request {i}: PING")
     need(settle(llm) == [], "frames left over")
-    need(llm.framing_errors == 0, f"{llm.framing_errors} bad frames from the Pi")
+    need(llm.framing_errors == 0, f"{llm.framing_errors} bad frames from the board")
     return f"{n} requests in {time.time() - t:.0f} s, no framing error"
 
 
@@ -352,7 +352,7 @@ def check_context(args):
 
 def check_modes(args):
     p = json.load(open(os.path.join(qemu.EXPECTED, "MANIFEST.json")))["prompts"][1]
-    accel = qemu.TCG if args.a76 else qemu.KVM
+    accel = qemu.TCG if args.a55 else qemu.KVM
     out, _ = qemu.boot(args, "virt", accel, 4, "llm_port=text print_tokens=1",
                        lines=[p["prompt"], "/halt"])
     got = qemu.turns(out)
@@ -372,7 +372,7 @@ def main():
     ap.add_argument("--image", required=True)
     ap.add_argument("--model", required=True)
     ap.add_argument("--only", default="")
-    ap.add_argument("--a76", action="store_true", help="emulated Cortex-A76 instead of KVM; shorter fuzz and soak")
+    ap.add_argument("--a55", action="store_true", help="emulated Cortex-A55 instead of KVM; shorter fuzz and soak")
     ap.add_argument("--soak", type=int, default=1000)
     args = ap.parse_args()
     only = set(args.only.split(",")) - {""}

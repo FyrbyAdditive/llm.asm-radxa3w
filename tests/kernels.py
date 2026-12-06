@@ -7,7 +7,7 @@ stdout with <chunk>.out, case by case. Kernels on the dropped list are named
 as skipped; a kernel that is neither ported nor dropped is an error, so a new
 vector set cannot go unnoticed.
 
-Usage: kernels.py --driver build/test/kt [--run "qemu-aarch64 -cpu cortex-a76"]
+Usage: kernels.py --driver build/test/kt [--run "qemu-aarch64 -cpu cortex-a55"]
                   [--kernel name[,name]] [--todo name[,name]]
 """
 import argparse
@@ -81,7 +81,7 @@ def records(blob):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--driver", required=True)
-    ap.add_argument("--run", default="", help="command prefix, e.g. qemu-aarch64 -cpu cortex-a76")
+    ap.add_argument("--run", default="", help="command prefix, e.g. qemu-aarch64 -cpu cortex-a55")
     ap.add_argument("--vectors", default=os.path.join(HERE, "expected", "kernels"))
     ap.add_argument("--kernel", default="", help="only these oracle kernel names")
     ap.add_argument("--sdot", action="store_true",

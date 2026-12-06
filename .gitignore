@@ -1,4 +1,4 @@
-models/
+models
 build/
 # kernel vectors are regenerated from the oracle; MANIFEST.json carries their hashes
 tests/expected/kernels/*.in

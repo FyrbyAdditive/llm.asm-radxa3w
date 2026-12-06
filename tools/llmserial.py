@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Talk to llm.asm-pi over its LLM serial port (docs/DESIGN.md, section 9).
+"""Talk to llm.asm-radxa3w over its LLM serial port (docs/DESIGN.md, section 9).
 
     llmserial.py PORT ping
     llmserial.py PORT ask "What is a cache?"
@@ -78,7 +78,7 @@ def decode_frame(wire):
 
 
 class ProtocolError(Exception):
-    """The Pi answered with ERROR."""
+    """The board answered with ERROR."""
 
     def __init__(self, code):
         super().__init__(ERRORS.get(code, f"error {code}"))
@@ -174,7 +174,7 @@ class LLM:
                 self.framing_errors += 1
             left = end - time.monotonic()
             if left <= 0:
-                raise TimeoutError("no frame from the Pi")
+                raise TimeoutError("no frame from the board")
             self.buf += self.link.read(left)
 
     def ready(self, timeout=None):
@@ -197,7 +197,7 @@ class LLM:
                  think=False, reset=False, on_token=None):
         """Send one GENERATE and collect its reply. `on_token` gets each
         token's bytes as they arrive, and may call cancel(). Returns a Result;
-        raises ProtocolError if the Pi refuses the request."""
+        raises ProtocolError if the board refuses the request."""
         if isinstance(text, str):
             text = text.encode()
         if not 1 <= len(text) <= TEXT_MAX:
@@ -254,12 +254,12 @@ def ask(llm, args, text, reset):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Client for the llm.asm-pi LLM serial port")
+    ap = argparse.ArgumentParser(description="Client for the llm.asm-radxa3w LLM serial port")
     ap.add_argument("port", help="serial device, or unix:PATH")
     ap.add_argument("command", choices=["ping", "ask", "chat", "bench"])
     ap.add_argument("text", nargs="?")
     ap.add_argument("--baud", type=int, default=115200)
-    ap.add_argument("--max-tokens", type=int, default=0, help="0: the Pi's boot default")
+    ap.add_argument("--max-tokens", type=int, default=0, help="0: the board's boot default")
     ap.add_argument("--temp", type=float, default=0.0, help="0: greedy")
     ap.add_argument("--top-p", type=float, default=0.95)
     ap.add_argument("--seed", type=int, default=42)

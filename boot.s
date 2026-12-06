@@ -1,12 +1,13 @@
 // ============================================================================
 // boot.s -- from the loader's jump to kernel_main.
 //
-// The image starts with the arm64 Linux Image header, which the Raspberry Pi
-// firmware and QEMU -kernel both recognise. Either enters at _start with the
+// The image starts with the arm64 Linux Image header, which U-Boot's
+// booti and QEMU -kernel both recognise. Either enters at _start with the
 // MMU off and the device tree in x0, at EL2 or EL1.
 //
 // The first 2 KiB of the image are also the exception vector table: both
-// loaders place the image on a 2 MiB boundary, so _start is a valid VBAR.
+// loaders place the image on a 2 MiB boundary (U-Boot because the header's
+// flags say it may stay where it was loaded), so _start is a valid VBAR.
 // Interrupts stay masked for the life of the image and nothing runs below
 // EL1, so only "current level, own stack" vectors can be taken: the four
 // slots at 0x200 to 0x380. Boot code and strings fill the space between.
@@ -51,10 +52,10 @@ boot:   msr     daifset, #0xf
         cmp     x10, #0
         ccmp    x11, #0, #4, ne
         b.eq    2f
-        adrl    x9, g_ttb                       // the map: one entry per GiB
+        adrl    x9, g_ttb                       // the map: one entry per GiB; the
         mov     x10, #MAP_RAM_LO
         mov     x11, #MAP_RAM_HI
-        mov     x12, #0x701                     // block, normal memory, shared, accessed
+        mov     x12, #0x701                     // device entries overwrite RAM's
         bl      map
         mov     x10, #MAP_DEV_LO
         mov     x11, #MAP_DEV_HI

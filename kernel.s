@@ -29,6 +29,7 @@
 
         .arch   armv8.2-a+dotprod
         .include "macros.inc"
+        .include "board.inc"
         .include "engine/constants.inc"
 
 // g_opt: one u64 per option unless noted
@@ -91,6 +92,9 @@ fn kernel_main
         adrl    x9, g_initrd
         ldp     x0, x1, [x9]
         sub     x1, x1, x0
+        bl      mem_exclude
+        mov     x0, #MAP_DEV_LO << 30           // nor is RAM mapped as devices
+        mov     x1, #(MAP_DEV_HI - MAP_DEV_LO) << 30
         bl      mem_exclude
         bl      arena_init
 
@@ -722,7 +726,7 @@ t_cmd:          .asciz  "/clear"
                 .byte   6
                 .byte   0
 
-s_ban1:         .asciz  "\n==============================================================\n  llm.asm-pi | Qwen3 on bare metal, pure A64 assembly\n  cores : "
+s_ban1:         .asciz  "\n==============================================================\n  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly\n  cores : "
 s_ban2:         .asciz  " online of "
 s_ban3:         .asciz  "\n  arena : "
 s_ban4:         .asciz  " MiB\n  model : "

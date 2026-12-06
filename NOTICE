@@ -1,7 +1,7 @@
-llm.asm-pi
-==========
+llm.asm-radxa3w
+===============
 
-A bare-metal image for the Raspberry Pi 5 that runs Qwen3-0.6B, written in
+A bare-metal image for the Radxa ZERO 3W that runs Qwen3-0.6B, written in
 A64 assembly. This file credits the work it is built on.
 
 The platform is written after alesha-pro/llm.asm, 02-baremetal-os. The

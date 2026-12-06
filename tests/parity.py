@@ -4,7 +4,7 @@ reply bytes and both token lists with the oracle's recordings in
 tests/expected/parity, at each thread count.
 
 Usage: parity.py --run build/test/run --model models/qwen3-0.6b-q8_0.asmbin
-                 [--threads 1,4] [--prefix "qemu-aarch64 -cpu cortex-a76"]
+                 [--threads 1,4] [--prefix "qemu-aarch64 -cpu cortex-a55"]
 """
 import argparse
 import json

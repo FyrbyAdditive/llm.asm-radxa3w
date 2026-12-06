@@ -1,6 +1,6 @@
-# llm.asm-pi design
+# llm.asm-radxa3w design
 
-Status: **reviewed 30 Nov 2026**. D1 to D8 were accepted as recommended, with one change from the review: SMP follows upstream properly (D9, section 6): cores are discovered from firmware tables, not assumed.
+Status: **reviewed 30 Nov 2026** as the design of `llm.asm-pi`; **reworked 6 Dec 2026** for the Radxa ZERO 3W, and the reworked parts (sections 4, 5, 10, 11 and the board's UART) have not been reviewed. The open decisions R1 to R4 are in [PLAN.md](PLAN.md). D1 to D8 were accepted as recommended, with one change from the review: SMP follows upstream properly (D9, section 6): cores are discovered from firmware tables, not assumed.
 
 This document fixes how the image is built before any of it is written: the rules, the conventions every file follows, the memory map, which routines are ported and from where, the serial protocol's bytes, and a size budget per file. [PLAN.md](PLAN.md) says what is built and in what order; this says how.
 
@@ -13,13 +13,13 @@ These are the places where this design departs from the plan, or where the plan 
 | # | Question | Recommendation | Why |
 | --- | --- | --- | --- |
 | D1 | Which exception level does the image run at? The plan says "`boot.s` sets up EL2". | Enter at EL2 or EL1, and if at EL2, drop to EL1 at once. Everything after the first screen of `boot.s` runs at EL1. | M3 requires both entry levels to work. Running at EL2 needs a second set of system-register names for the same code (`TCR_EL2`, `SCTLR_EL2`, ...). Dropping costs about ten instructions and leaves one code path. Nothing we use needs EL2. |
-| D2 | Frame check: the plan says CRC-16. | CRC-32 (IEEE, the zlib polynomial), 4 bytes. | The Cortex-A76 has a `crc32b` instruction, and Python has `zlib.crc32`. That is one instruction per byte on the Pi and no code on the host, against a hand-written bit loop or table on both sides for CRC-16. |
+| D2 | Frame check: the plan says CRC-16. | CRC-32 (IEEE, the zlib polynomial), 4 bytes. | The CPU has a `crc32b` instruction, and Python has `zlib.crc32`. That is one instruction per byte on the board and no code on the host, against a hand-written bit loop or table on both sides for CRC-16. |
 | D3 | Which arithmetic does the one shipped `sdot` kernel use? | Start with upstream's float order (jpr5 "variant 1"). Revisit only in M8, with measurements. | With weights in [-127, 127], which is all the exporter writes, this kernel is byte-identical to the exact kernel. The shipped image would then match the references too, not only the verification build. jpr5 measured the reordered variants at up to 20 % faster on an Apple core; whether that holds on an A76 is an M8 question. |
 | D4 | The pre-tokenizer. jpr5 splits text with a hand-coded regex and Unicode tables before BPE (7.7 KB of code and tables). Upstream has none. | Do not port it. | Upstream is the specification and does not have it. All five parity prompts tokenize identically with and without it (checked against the oracle with `--no-pretok`). It would be the largest single item in the image. |
-| D5 | Model header validation. Upstream's `model_check` has 18 separate error messages. | One check, one message: magic, version 2, flags, and declared size no larger than the bytes actually loaded. | One model format (rule 3). The check that matters on the Pi is "did the whole file arrive", which the size test covers. |
+| D5 | Model header validation. Upstream's `model_check` has 18 separate error messages. | One check, one message: magic, version 2, flags, and declared size no larger than the bytes actually loaded. | One model format (rule 3). The check that matters on the board is "did the whole file arrive", which the size test covers. |
 | D6 | Upstream commands missing from the plan's list: `/more` (continue a reply cut at `max_tokens`), `/quit`, and Ctrl-R reboot polled once per token. | Leave all three out. | The plan lists the REPL commands explicitly, and rule 3 says no option without a user. Say so if any of them is wanted. |
 | D7 | How does the Linux test driver run 4 threads? | The spin-barrier pool in `smp.s` assembles into the test driver unchanged; `tests/` only supplies thread start through `clone`. | The pool that ships is then the pool that was tested for thread-count parity. The PSCI start routine is dead code in the test binary; there is no conditional assembly. |
-| D9 | How many cores are there, and how are they started? (Added in review.) | Discover them, as upstream does from the ACPI MADT: read every `/cpus` node and the `/psci` method from the device tree. Up to 64 cores; no core count, `CPU_ON` target or PSCI conduit is assembled in. | Upstream's SMP works on whatever machine it boots on and reports detected and online cores separately. The same image then runs on the Pi's 4 cores and on QEMU at any `-smp`. |
+| D9 | How many cores are there, and how are they started? (Added in review.) | Discover them, as upstream does from the ACPI MADT: read every `/cpus` node and the `/psci` method from the device tree. Up to 64 cores; no core count, `CPU_ON` target or PSCI conduit is assembled in. | Upstream's SMP works on whatever machine it boots on and reports detected and online cores separately. The same image then runs on the board's 4 cores and on QEMU at any `-smp`. |
 | D8 | QEMU 8.2.2 (Ubuntu 24.04) gives `virt` one PL011, even with two `-serial` options. | Use the plan's fallback in M4: assemble with the console and the LLM port swapped onto the single UART. | Building a newer QEMU would be a host dependency for one test path. |
 
 ## 2. Rules
@@ -41,7 +41,7 @@ The eight design rules, restated from the plan. They outrank convenience; when o
 
 - GAS syntax, plain `.s` files, no C preprocessor. Every file assembles with GNU `as` and with clang's integrated assembler, and both must produce the same bytes (checked by `make test`).
 - Every file starts with `.arch armv8.2-a+dotprod`. The Makefile passes `-march=armv8.2-a+dotprod` as well.
-- Allowed beyond base ARMv8.0: NEON `sdot` (dotprod), the `crc32b` instruction, and LSE atomics. All three are present on the Cortex-A76. Not allowed: SVE, i8mm, half-precision arithmetic (`fcvtl` half-to-single is base NEON and is allowed).
+- Allowed beyond base ARMv8.0: NEON `sdot` (dotprod), the `crc32b` instruction, and LSE atomics. All three are present on the Cortex-A55. Not allowed: SVE, i8mm, half-precision arithmetic (`fcvtl` half-to-single is base NEON and is allowed).
 
 ### Registers
 
@@ -103,14 +103,12 @@ A file may define a macro of its own for a kernel body that is repeated with dif
 | --- | --- | --- |
 | `boot.s` | Image header, entry at EL2 or EL1, drop to EL1, BSS clear, CPU feature check, page table, MMU and caches, exception vectors, call into `kernel_main` | Upstream `boot.asm`, written fresh |
 | `fdt.s` | Device-tree reader: `/memory`, `/reserved-memory` and the memory reservation block, `/chosen` bootargs and initrd range, `/cpus` core list, `/psci` method | None upstream (Multiboot); written fresh |
-| `drivers.s` | PL011 for two ports, generic timer, mailbox property call, PSCI reset and power-off, `con_*` console output and line input | Upstream `drivers.asm`, written fresh |
-| `fbcon.s`, `font8x8.inc` | 80x25 text console on the mailbox framebuffer (M7) | Upstream `fbcon.asm` |
+| `drivers.s` | UART access for two ports (16550 on the board, PL011 on `virt`), generic timer, PSCI reset and power-off, `con_*` console output and line input | Upstream `drivers.asm`, written fresh |
 | `runtime.s` | Arena, model binding, bootargs parsing, number parsing and printing | Upstream `runtime.asm` |
 | `smp.s` | Core discovery and PSCI start, spin-barrier pool, `par_matmul`, `par_attn`, `smp_stop` | Upstream `smp.asm` |
 | `kernel.s` | Banner, REPL, slash commands, chat loop, generation loop shared by both ports | Upstream `kernel.asm` |
 | `serial.s` | LLM port: COBS, CRC, frame receive and send, request handling | Ours; no reference |
-| `sd.s` | Polled SDHCI and read-only FAT32 (only if gate G1 requires it) | Ours; facts from the SD specification |
-| `board.inc` | Assemble-time constants for `BOARD=rpi5` or `BOARD=virt` | Ours |
+| `board.inc` | Assemble-time constants for `BOARD=radxa3w` or `BOARD=virt` | Ours |
 | `macros.inc` | The macros above | Ours |
 | `engine/constants.inc` | `.asmbin` header, tokenizer and context struct offsets | Upstream `shared/constants.inc` |
 | `engine/math.s`, `matmul.s`, `tokenizer.s`, `transformer.s` | The inference engine | Upstream `shared/*.asm` as specification; jpr5 `aarch64/*.s` as the A64 form |
@@ -134,7 +132,7 @@ The Linux test driver in `tests/` links `engine/*.o` and `smp.o`, and supplies `
 
 ### Entry
 
-The image begins with the 64-byte arm64 Linux Image header, flags `0xa` (little-endian, 4 KiB pages, load anywhere). The Pi firmware and QEMU `-kernel` both recognise it and enter with the device-tree pointer in x0. `tests/hello.s` already proves this path on QEMU.
+The image begins with the 64-byte arm64 Linux Image header, flags `0xa` (little-endian, 4 KiB pages, load anywhere). U-Boot's `booti` and QEMU `-kernel` both recognise it and enter with the device-tree pointer in x0. Bit 3 of the flags matters on the board: without it `booti` moves the image to the base of RAM, address 0, which is the firmware's. `tests/hello.s` already proves this path on QEMU.
 
 `boot.s`, in order:
 
@@ -146,22 +144,22 @@ The image begins with the 64-byte arm64 Linux Image header, flags `0xa` (little-
 6. Point `VBAR_EL1` at the image's own first byte. Every exception prints its syndrome, return address and fault address, then halts. Interrupts stay masked for the life of the image.
 7. Call `kernel_main` with the device-tree pointer.
 
-**The vector table costs no bytes.** A vector table is 2 KiB, almost all of it padding, and must sit on a 2 KiB boundary. Both loaders place the image on a 2 MiB boundary, so the image's first 2 KiB serve as the table. With interrupts masked and nothing running below EL1, the only vectors that can be taken are the four "current level, own stack" slots at offsets `0x200` to `0x380`; `boot.s` places a branch at each with `.org` and fills the space between them with its own code and strings. Slot 0 is the Image header's branch to `_start`, which is never taken as a vector.
+**The vector table costs no bytes.** A vector table is 2 KiB, almost all of it padding, and must sit on a 2 KiB boundary. Both loaders place the image on a 2 MiB boundary (U-Boot loads it at `0x0200_0000`), so the image's first 2 KiB serve as the table. With interrupts masked and nothing running below EL1, the only vectors that can be taken are the four "current level, own stack" slots at offsets `0x200` to `0x380`; `boot.s` places a branch at each with `.org` and fills the space between them with its own code and strings. Slot 0 is the Image header's branch to `_start`, which is never taken as a vector.
 
 Secondary cores enter at a second label in `boot.s` and run steps 2, 3 (stack and FP only), and 5 (register loads only; the table is shared), then jump into the pool's worker loop. Every core therefore has the same FP, cache and translation state as the boot core, as upstream ensures for its APs.
 
 ### Address space
 
-One translation table does the whole job. With 4 KiB pages and a 39-bit address space (`T0SZ` = 25), translation starts at level 1, where each of the 512 entries maps a 1 GiB block. The table is a single 4 KiB page in BSS. 39 bits reach 512 GiB, which covers the Pi's RP1 at `0x1F_0000_0000`.
+One translation table does the whole job. With 4 KiB pages and a 39-bit address space (`T0SZ` = 25), translation starts at level 1, where each of the 512 entries maps a 1 GiB block. The table is a single 4 KiB page in BSS.
 
 | `BOARD` | Normal memory (cached, write-back) | Device memory | Unmapped |
 | --- | --- | --- | --- |
-| `rpi5` | Entries 0-63: everything below `0x10_0000_0000` | Entries 64-127: `0x10_0000_0000` to `0x1F_FFFF_FFFF` | The rest |
-| `virt` | Entries 1-511: RAM starts at `0x4000_0000` | Entry 0: UART at `0x0900_0000` and the other devices | None |
+| `radxa3w` | Entries 0-2 and 4-15: RAM from 0, up to 8 GiB of it | Entry 3: `0xC000_0000` to `0xFFFF_FFFF`, where the peripherals are from `0xFC00_0000` | The rest |
+| `virt` | Entries 1-255: RAM starts at `0x4000_0000` | Entry 0: UART at `0x0900_0000` and the other devices | The rest |
 
-The split is a pair of constants in `board.inc`; the fill loop has no run-time decisions. Device memory is mapped execute-never.
+The split is two pairs of constants in `board.inc`: the fill loop writes the normal entries, then the device entries over them, with no run-time decisions. Device memory is mapped execute-never.
 
-Unverified, to confirm in M5: that every byte of Pi 5 RAM, on every memory size, lies below `0x10_0000_0000`. If the device tree says otherwise, the split moves.
+On the board the fourth GiB holds peripherals and, on 4 GB and 8 GB boards, RAM up to `0xF000_0000`. A 1 GiB block cannot be both, so the block is device memory and `kernel_main` excludes it from the arena. That gives up to 768 MiB of RAM away, and saves a second table level.
 
 ### RAM and the arena
 
@@ -169,10 +167,10 @@ Unverified, to confirm in M5: that every byte of Pi 5 RAM, on every memory size,
 
 Allocation is a bump pointer. Nothing is ever freed. In order:
 
-1. **Model** (Pi with `sd.s` only): 614 MiB read from the card into the bottom of the arena. With an initrd (QEMU, or the Pi if gate G1 option A works) the model is used where the loader put it and takes no arena space.
+1. **Model**: none of the arena. The loader (U-Boot on the board, QEMU's `-initrd` in tests) puts the 614 MiB file in RAM and the device tree says where; it is used in place.
 2. **Engine buffers**: scratch vectors, RoPE tables, logits, and the KV cache. Upstream reports 449 MiB at the default context of 2,048.
 
-Total for the Pi with `sd.s`: about 1.07 GiB, as the plan estimates. A 2 GB board has two usable ranges in practice (firmware reserves memory near the top of the first gigabyte); if neither is large enough alone, the model and the buffers go in different ranges. That is the one case where the arena needs a second range, and it is decided in M5 from the real device tree.
+On the board U-Boot loads the model at `0x1218_0000`, so it ends near `0x3878_0000`, and the largest free range on a 2 GB board is from there to the top of RAM: about 1.1 GiB less whatever the firmware reserves. To confirm in M5 from the real device tree.
 
 ### Stacks and BSS
 
@@ -183,7 +181,6 @@ Total for the Pi with `sd.s`: about 1.07 GiB, as the plan estimates. A 2 GB boar
 | Per-core done flags | 64 x 64 bytes |
 | Quantised activation buffer (`q8_xq`, `q8_xs`) | 16 KiB + 2 KiB |
 | Context struct, option values, line buffer, frame buffers | about 12 KiB |
-| Framebuffer shadow cells (M7) | 4 KiB |
 
 About 1.1 MiB of BSS, none of it stored in the image file. (Upstream's is 2.1 MiB, for the same reason: stacks for 64 cores.)
 
@@ -209,7 +206,7 @@ About 1.1 MiB of BSS, none of it stored in the image file. (Upstream's is 2.1 Mi
 3. Each woken core runs the secondary entry in `boot.s`, increments `g_smp_online` atomically, and enters the worker loop.
 4. Wait until `g_smp_online` reaches the target or 150 ms pass. The pool then uses the cores that are online; a core that failed to start is reported, not fatal.
 
-The banner prints online and detected cores, as upstream's does. Nothing about core count or numbering is assembled into the image: the Pi's `reg` values (`0x000`, `0x100`, `0x200`, `0x300`) and QEMU's (`0`, `1`, `2`, ...) are both just what the device tree says.
+The banner prints online and detected cores, as upstream's does. Nothing about core count or numbering is assembled into the image: the board's `reg` values (`0x000`, `0x100`, `0x200`, `0x300`) and QEMU's (`0`, `1`, `2`, ...) are both just what the device tree says.
 
 ### Pool
 
@@ -313,7 +310,7 @@ The exact body must reproduce upstream's floating-point order instruction for in
 
 ## 8. Console and REPL
 
-The console is the debug UART for input and output, mirrored to the framebuffer from M7. `con_putc` writes to both; nothing above `drivers.s` knows how many sinks there are.
+The console is the debug UART for input and output. Nothing above `drivers.s` knows how many sinks `con_putc` has.
 
 REPL commands, as the plan lists them: `/clear`, `/new`, `/reset` (all three reset the conversation), `/think`, `/nothink`, `/bench`, `/help`, `/reboot`, `/halt`.
 
@@ -329,7 +326,7 @@ This section fixes the bytes. `tools/llmserial.py` and `serial.s` are both writt
 
 ### Link
 
-UART, 115200 8N1 by default, no flow control until M8. All multi-byte integers are little-endian. Floats are IEEE-754 single precision.
+UART, 115200 8N1 by default, no flow control until M8. (The console UART is separate and stays at U-Boot's 1,500,000 baud.) All multi-byte integers are little-endian. Floats are IEEE-754 single precision.
 
 ### Frame
 
@@ -346,7 +343,7 @@ crc   : 4 bytes, CRC-32 (IEEE 802.3, as zlib.crc32) over type and body
 
 ### Messages
 
-Host to Pi:
+Host to board:
 
 | Type | Name | Body |
 | --- | --- | --- |
@@ -365,9 +362,9 @@ GENERATE header:
 | 8 | 4 | top_p | float; ignored when temperature is 0.0 |
 | 12 | 4 | seed | Sampler seed; ignored when temperature is 0.0 |
 
-The Pi applies the Qwen3 chat template. The host sends plain text.
+The board applies the Qwen3 chat template. The host sends plain text.
 
-Pi to host:
+Board to host:
 
 | Type | Name | Body |
 | --- | --- | --- |
@@ -401,42 +398,44 @@ Error codes:
 ### Sequence
 
 ```
-power-on            Pi: READY
-PING                Pi: READY
-GENERATE            Pi: TOKEN* DONE              or  Pi: ERROR
-GENERATE, CANCEL    Pi: TOKEN* DONE(cancelled)
+power-on            board: READY
+PING                board: READY
+GENERATE            board: TOKEN* DONE              or  board: ERROR
+GENERATE, CANCEL    board: TOKEN* DONE(cancelled)
 CANCEL while idle   ignored
 ```
 
 - Every GENERATE is answered by exactly one DONE or one ERROR. A host that has seen neither is still owed one.
 - **Context.** The console auto-resets when the context fills. The LLM port does not, because a program should not lose its conversation silently: it gets CONTEXT_FULL and resends with the reset flag.
 - **Ownership.** The engine holds one KV cache. When a request comes from the other port than the last one, the cache is reset first and the console prints one line saying so. DONE's context position lets a host notice.
-- **Receive rule.** While a generation runs, the port is polled once per forward pass and the PL011 FIFO holds 32 bytes. The host therefore sends nothing but CANCEL (7 bytes on the wire) until it has DONE. When idle, the loop polls continuously and frames of any length arrive intact.
+- **Receive rule.** While a generation runs, the port is polled once per forward pass and the UART's receive FIFO is small (32 bytes on a PL011; the RK3566's depth is to be read in M5). The host therefore sends nothing but CANCEL (7 bytes on the wire) until it has DONE. When idle, the loop polls continuously and frames of any length arrive intact.
 - **Errors during a generation.** A frame that arrives while a generation runs and is not a valid CANCEL is answered at once with ERROR (BUSY, or BAD_FRAME if it was damaged), in the middle of the TOKEN stream, and the generation goes on to its DONE. A host that keeps the receive rule can only meet this when its CANCEL was damaged on the wire; it sends CANCEL again.
 - **Cancel.** A reply cancelled during decode is closed in the cache like one cut at `max_tokens`, so the conversation can go on. A request cancelled during prefill leaves the conversation as it was before the request: DONE reports zero tokens generated, the number of prompt tokens that had gone in, and the old context position.
 
 ### Text mode
 
-`llm_port=text` makes the header UART a second console, with no framing: everything the console prints goes to both UARTs, and a line may be typed on either. `llm_port=off` leaves the port untouched.
+`llm_port=text` makes the LLM port's UART a second console, with no framing: everything the console prints goes to both UARTs, and a line may be typed on either. `llm_port=off` leaves the port untouched.
 
 ## 10. Board differences
 
-Everything that differs between the two targets and is not in the device tree is a constant in `board.inc`, selected by `--defsym BOARD_RPI5=1` or `BOARD_VIRT=1`:
+Everything that differs between the two targets and is not in the device tree is a constant in `board.inc`, selected by `--defsym BOARD_RADXA3W=1` or `BOARD_VIRT=1`:
 
-| Constant | `rpi5` | `virt` |
+| Constant | `radxa3w` | `virt` |
 | --- | --- | --- |
-| Console UART base | `0x10_7D00_1000` | `0x0900_0000` |
-| LLM UART base and clock | `0x1F_0003_0000`, 48 MHz (to confirm) | none in QEMU 8.2.2 (D8) |
-| First device entry, first RAM entry of the translation table | 64, 0 | 0, 1 |
-| Mailbox base | `0x10_7C01_3880` (to confirm) | none |
-| SD controller base | `0x10_00FF_F000` (to confirm) | none |
-| Model source | Gate G1 | initrd |
+| UART kind | 16550 (Synopsys DesignWare), registers 4 bytes apart | PL011 |
+| Console UART base | `0xFE66_0000` (UART2), left at U-Boot's 1,500,000 baud | `0x0900_0000` |
+| LLM UART base and clock | `0xFE68_0000` (UART4), 24 MHz (to confirm) | none in QEMU 8.2.2 (D8) |
+| Device entries of the translation table | 3 | 0 |
+| Normal-memory entries | 0 to 15, less the device entry | 0 to 255, less the device entry |
+| Model source | initrd, loaded by U-Boot | initrd, loaded by QEMU |
 
-The Pi addresses are the plan's claims, not yet confirmed on hardware. M5 confirms or corrects each from the device tree and records the result in `docs/RPI5.md`.
+The board's values were read from Linux's and U-Boot's sources for it (listed in the plan), not yet confirmed on hardware. M5 confirms or corrects each and records the result in `docs/RADXA3W.md`.
 
 A UART whose base is 0 is absent: `drivers.s` drops writes to it and reads nothing from it, with one test at run time and no conditional assembly. This is also how D8 is met. `BOARD=virt-llm` is the `virt` image with the two bases swapped, so that QEMU's one UART is the LLM port and there is no console; the protocol tests run on that image.
 
-Code that exists only for the Pi (mailbox, framebuffer, `sd.s`) is assembled out of the `virt` image with `.if BOARD_RPI5` at the call site and the file level. These are the only uses of conditional assembly outside `EXACT`.
+**Two UART kinds.** The test double has PL011s and the board has 16550s, and QEMU's `virt` cannot be given a 16550. `drivers.s` therefore assembles its register access for one kind or the other with `.if UART_PL011`: the set-up routine, and the two status tests in the byte-out and byte-in routines. Everything above those few instructions is shared and tested in QEMU. The 16550 lines run for the first time in M5. Still missing for the board, and also M5: selecting UART4's pin function and ungating its clock before `llm_init` touches it.
+
+These, with `EXACT`, are the only uses of conditional assembly.
 
 ## 11. Size budget
 
@@ -447,18 +446,16 @@ Stripped bytes of `.text` plus `.rodata`. The estimates come from the sizes of t
 | `boot.s` | 1,500 | |
 | `fdt.s` | 900 | |
 | `drivers.s` | 1,600 | |
-| `fbcon.s` + font | 2,100 | Font is 96 glyphs x 8 bytes |
 | `runtime.s` | 1,800 | jpr5's string and number helpers are 880 |
 | `smp.s` | 1,100 | |
 | `kernel.s` | 6,000 | Upstream's largest file; mostly strings and option parsing |
 | `serial.s` | 1,400 | |
-| `sd.s` | 2,800 | Only if gate G1 requires it |
 | `engine/math.s` | 3,400 | jpr5: 4,360 including the Qwen3.5 routines |
 | `engine/matmul.s` | 1,400 | jpr5 exact build: 4,116 including Q4 |
 | `engine/tokenizer.s` | 800 | jpr5: 764 |
 | `engine/transformer.s` | 4,500 | jpr5: 7,076 including v3 and Qwen3.5 |
-| **Total** | **29,300** | |
-| **Budget** | **40,000** | 10,700 in reserve |
+| **Total** | **24,400** | Without the Pi design's framebuffer console and SD driver |
+| **Budget** | **40,000** | 15,600 in reserve |
 
 For scale: upstream's x86 image is 27,164 bytes, and jpr5's Linux engine alone is 53,680. A file that exceeds its line reports why at the milestone review; the 40,000 total moves only by a person's decision.
 
@@ -469,18 +466,17 @@ All test code is in `tests/` and none of it is linked into the image.
 | Test | What it proves | From |
 | --- | --- | --- |
 | Kernel vectors | Each engine routine matches the oracle byte for byte | M2 |
-| Engine parity | The five prompts match `tests/expected/parity/` at 1 and 4 threads, natively and under `qemu-aarch64 -cpu cortex-a76` | M2 |
+| Engine parity | The five prompts match `tests/expected/parity/` at 1 and 4 threads, natively and under `qemu-aarch64 -cpu cortex-a55` | M2 |
 | Image checks | No relocations; GNU `as` and clang produce the same image; nothing from the dropped list; no syscall in `engine/` or `smp.s` | M2 |
-| QEMU boot (`make test-qemu`, `make test-qemu-a76`) | Under KVM at 1, 4 and 7 cores: the five prompts as batch boots, and a console session typed at the prompt (two reference prompts, `/clear`, `/think`, `/nothink`, a follow-up turn, `/halt`); boots that must stop with a message. Under an emulated Cortex-A76 entered at EL1 and at EL2, 1 and 4 cores: batch boots | M3 |
-| Protocol (`make test-serial`, `make test-serial-a76`) | On the `virt-llm` image through `tools/llmserial.py`: every message, every error code, cancel in prefill and decode, corrupted frames and resynchronisation, every single-bit flip of a frame, fuzz, a 1,000-request soak on the real model, `llm_port=text` and `off` | M4 |
+| QEMU boot (`make test-qemu`, `make test-qemu-a55`) | Under KVM at 1, 4 and 7 cores: the five prompts as batch boots, and a console session typed at the prompt (two reference prompts, `/clear`, `/think`, `/nothink`, a follow-up turn, `/halt`); boots that must stop with a message. Under an emulated Cortex-A55 entered at EL1 and at EL2, 1 and 4 cores: batch boots | M3 |
+| Protocol (`make test-serial`, `make test-serial-a55`) | On the `virt-llm` image through `tools/llmserial.py`: every message, every error code, cancel in prefill and decode, corrupted frames and resynchronisation, every single-bit flip of a frame, fuzz, a 1,000-request soak on the real model, `llm_port=text` and `off` | M4 |
 | Hardware | The same scripts over real serial ports, with logs saved under `tests/logs/` | M5 onward |
 
-The full 614 MiB model runs natively in `make test`. Under `qemu-aarch64 -cpu cortex-a76` the five prompts take about five minutes at 4 threads, so that run is its own target, `make test-a76`, and no synthetic model is needed.
+The full 614 MiB model runs natively in `make test`. Under `qemu-aarch64 -cpu cortex-a55` the five prompts take about five minutes at 4 threads, so that run is its own target, `make test-a55`, and no synthetic model is needed.
 
 ## 13. Not yet known
 
-- Whether the firmware will load a 614 MiB initramfs (gate G1; expected not).
-- The real RAM layout on 2 GB, 4 GB and 8 GB boards, and whether the arena needs two ranges.
-- The mailbox and SD controller addresses, and both UART clock rates.
-- Whether the framebuffer needs a cache flush or a different memory type to show writes promptly (M7).
-- Decode speed. No figure is assumed anywhere in this design.
+- Whether the U-Boot on the board loads a 614 MiB initrd intact, and how long it takes (gate G1).
+- The real RAM layout and reservations on 2 GB, 4 GB and 8 GB boards.
+- UART4's pin and clock registers, its FIFO depth, and whether its clock is 24 MHz.
+- The CPU clock U-Boot leaves the cores at.

@@ -18,8 +18,12 @@
 //   void cpu_off(void), cpu_halt(void), sys_off(void), sys_reset(void)
 //
 // A UART whose address in board.inc is 0 is absent: writes to it are dropped
-// and nothing is ever read from it. The console PL011 keeps the baud rate the
+// and nothing is ever read from it. The console UART keeps the baud rate the
 // firmware set; the LLM port's is set here.
+//
+// The UARTs are PL011s on QEMU's virt machine and 16550s (Synopsys
+// DesignWare) on the RK3566; board.inc says which, and the register access
+// here is assembled for the one or the other.
 //
 // Origin: written fresh, after alesha-pro/llm.asm 02-baremetal-os/drivers.asm
 // (MIT) in its interface: polled serial, console write, line input, a
@@ -30,16 +34,25 @@
         .include "macros.inc"
         .include "board.inc"
 
+        .if     UART_PL011
         .equ    UART_DR, 0x00
         .equ    UART_FR, 0x18                   // bit 4 receive empty, bit 5 transmit full
         .equ    UART_IBRD, 0x24
         .equ    UART_FBRD, 0x28
         .equ    UART_LCRH, 0x2c
         .equ    UART_CR, 0x30
+        .else
+        .equ    UART_DR, 0x00                   // and the divisor's low byte
+        .equ    UART_DLH, 0x04                  // the divisor's high byte
+        .equ    UART_FCR, 0x08
+        .equ    UART_LCR, 0x0c
+        .equ    UART_LSR, 0x14                  // bit 0 byte received, bit 5 transmit free
+        .endif
         .equ    LINE_MAX, 1024
 
         .text
 
+        .if     UART_PL011
 // void llm_init(u64 baud, u64 text)
 fn llm_init
         ldr     x9, k_llm
@@ -48,8 +61,9 @@ fn llm_init
         adrl    x10, g_text
         str     x9, [x10]
 1:      str     wzr, [x9, #UART_CR]
-        ldr     x10, k_clk8                     // divisor in 64ths, rounded:
-        udiv    x10, x10, x0                    // (8 clock / baud + 1) / 2
+        ldr     x10, k_clk                      // divisor in 64ths, rounded:
+        lsl     x10, x10, #3                    // (8 clock / baud + 1) / 2
+        udiv    x10, x10, x0
         add     x10, x10, #1
         lsr     x11, x10, #7
         str     w11, [x9, #UART_IBRD]
@@ -66,6 +80,32 @@ on:     mov     w10, #0x70                      // 8 bits, FIFOs
         mov     w10, #0x301                     // enable, transmit, receive
         str     w10, [x9, #UART_CR]
 2:      ret
+        .else
+// void llm_init(u64 baud, u64 text)
+fn llm_init
+        ldr     x9, k_llm
+        cbz     x1, 1f
+        adrl    x10, g_text
+        str     x9, [x10]
+1:      ldr     x10, k_clk                      // divisor, rounded:
+        add     x10, x10, x0, lsl #3            // (clock + 8 baud) / 16 baud
+        lsl     x11, x0, #4
+        udiv    x10, x10, x11
+        mov     w11, #0x83                      // 8 bits, and open the divisor
+        str     w11, [x9, #UART_LCR]
+        and     w11, w10, #0xff
+        str     w11, [x9, #UART_DR]
+        lsr     w11, w10, #8
+        str     w11, [x9, #UART_DLH]
+        mov     w11, #0x03                      // 8 bits, no parity, 1 stop bit
+        str     w11, [x9, #UART_LCR]
+        mov     w11, #0x07                      // FIFOs on and empty
+        str     w11, [x9, #UART_FCR]
+        // falls through
+// The console UART is left as U-Boot set it: 1,500,000 baud, 8N1.
+fn uart_init
+        ret
+        .endif
 
 // void llm_putc(u8 c)                          Uses x9, x10, x12 only.
 fn llm_putc
@@ -74,8 +114,13 @@ fn llm_putc
         // falls through
 // tx: send w10 on the UART at x9, if there is one. Uses x12.
 tx:     cbz     x9, 2f
+        .if     UART_PL011
 1:      ldr     w12, [x9, #UART_FR]
         tbnz    w12, #5, 1b
+        .else
+1:      ldr     w12, [x9, #UART_LSR]
+        tbz     w12, #5, 1b
+        .endif
         str     w10, [x9, #UART_DR]
 2:      ret
 
@@ -86,8 +131,13 @@ fn llm_getc
 // rx: x0 = a byte from the UART at x9, or -1. Uses x10.
 rx:     mov     x0, #-1
         cbz     x9, 1f
+        .if     UART_PL011
         ldr     w10, [x9, #UART_FR]
         tbnz    w10, #4, 1f
+        .else
+        ldr     w10, [x9, #UART_LSR]
+        tbz     w10, #0, 1f
+        .endif
         ldr     w0, [x9, #UART_DR]
         and     x0, x0, #0xff
 1:      ret
@@ -216,7 +266,7 @@ fn cpu_halt
         .balign 8
 k_con:          .quad   UART_CON
 k_llm:          .quad   UART_LLM
-k_clk8:         .quad   UART_LLM_CLK * 8
+k_clk:          .quad   UART_LLM_CLK
 k_1e9:          .quad   1000000000
 s_erase:        .asciz  "\b \b"
 
