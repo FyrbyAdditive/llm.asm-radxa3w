@@ -64,16 +64,16 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | `fdt.s` | 1,065 | 900 |
 | `drivers.s` | 712 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
-| `smp.s` | 772 | 1,100 |
+| `smp.s` | 796 | 1,100 |
 | `kernel.s` | 3,159 | 6,000 |
 | `serial.s` | 828 | 1,400 |
 | `engine/math.s` | 2,168 | 3,400 |
-| `engine/matmul.s` | 1,384 | 1,400 |
+| `engine/matmul.s` | 1,608 | 1,400 |
 | `engine/tokenizer.s` | 436 | 800 |
 | `engine/transformer.s` | 1,968 | 4,500 |
-| **Image** | **14,100** | 40,000 |
+| **Image** | **14,348** | 40,000 |
 
-`fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
+`fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. `engine/matmul.s` is over its line by 208: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
 ## Speed
 
@@ -318,3 +318,56 @@ The 6.68 is from the counter build, whose counters cost under 1%. The image as b
 *Idle cores sleep.* A worker with no job now waits in `wfe` and the boot core's `sev` wakes it, where it used to spin, also at the idle prompt. `/bench` is unchanged by it (prefill 20.69 to 20.70 tok/s, decode 9.22, three runs) and the five parity prompts match. The boot core still polls the console.
 
 *Open.* A long reply is still a fifth slower than a short one: at position 1000 a token reads 229 MB of keys and values on top of 633 MB of weights, and attention's walk reaches about 4.6 GB/s where the row kernel reaches 6.3. `dot_f32` and `saxpy_f32` load 16 bytes at a time, which this core does slowly. The residual adds (0.6 ms a token) and the search for the largest logit are still on one core.
+
+**The memory's banks (7 Dec 2026, night).** Same log. 1416 / 1416 / 708 MHz at 1.000 V throughout; every run named here gave the reference tokens. The measurements below are from builds made for them (`STREAM`, `LAB` and `TL` lines in the log) and from words patched in RAM; none of that code is in the tree.
+
+*The prefetch, one instruction later.* The row kernel's `prfm` for the next row's weights is now inside `hi`, after the first of its eight loads, where it was before them. Prefill 20.69 to 20.97 tok/s, decode unchanged.
+
+*What memory gives.* A test read 32 MB per stream, one 8-byte load per 64-byte line, one stream per core, and timed it:
+
+| Streams | Software prefetch | GB/s in all |
+| --- | --- | --- |
+| 1 | none | 6.5 |
+| 1 | 16 lines ahead | 3.4 |
+| 2 | none | 6.5 to 6.7 |
+| 2 | 16 lines ahead | 4.6 to 6.4, by where the streams are |
+| 3 | 16 lines ahead | 6.4 to 7.2, by where the streams are |
+| 4 | none | 5.3 to 6.1 |
+| 4 | 16 lines ahead | 6.6, wherever they are |
+| 4 | 4, 8, 32, 64, 128 lines ahead | 5.9, 6.2, 6.5, 6.3, 6.1 |
+| 4 | 16 lines ahead, into L2 or L3 (`pldl2keep`, `pldl3keep`) | 4.5 |
+
+One core alone, left to its own prefetcher, takes all that memory gives. The ceiling is memory's, about 6.5 GB/s with the DDR at 1056 MHz, and a decoded token reads 633 MB of weights: no arrangement of the cores gets far past 10 tok/s at this memory clock. The matrix jobs were at 6.3.
+
+*Banks.* With two or three streams the rate depends on how far apart they are, with a period of 64 KiB: three streams 128 MiB apart plus 8 or 16 KiB each give 7.1 to 7.2 GB/s, plus 32 KiB 6.8, plus 64 KiB, or twice that and so on up to 8 MiB, 6.4 (two that do not fit: plus nothing 6.8, plus 16 MiB 7.1). That is the LPDDR4's eight banks, 8 KiB of addresses to a bank, the banks in turn: a bank has one row open, and two streams in different rows of one bank make it close and open a row at each turn.
+
+*Where a token's time goes*, from counters in the pool, per decode pass: the head 25.5 ms (6.49 GB/s), down 14.5 ms (6.45), gate and up 29.8 ms (6.29), q, k and v 20.3 ms (6.16), o 10.6 ms (5.88); attention 3.1 ms, SiLU 0.9 ms, quantising 0.4 ms. A worker starts 0.2 us after the job is published, and in the matrix jobs the cores that finish first wait for the last for under 2% of the job: the pool itself costs nothing to speak of. The matrices differ by where the four cores' quarters start. With the balanced split those are 0 bytes apart modulo 64 KiB for q, k and v, 32 KiB for o and for gate and up, 48 KiB for down and 38 KiB for the head: the two fast ones are the two whose cores start in four different banks. Claiming an output line with `dc zva` before writing it changed nothing (9.20).
+
+*Moving the quarters' starts* up to 63 rows, so that they are a chosen distance apart modulo 64 KiB:
+
+| Distance between one core's start and the next's | Decode (tok/s) |
+| --- | --- |
+| 0 | 9.09 |
+| 8, 16, 24 KiB | 9.22, 9.33, 9.25 |
+| 40, 44, 46 KiB | 9.26, 9.03, 9.22 |
+| 48 KiB | 9.38 |
+| 50, 52, 56 KiB | 9.26, 9.18, 9.19 |
+
+Two banks apart is best and a few KiB off loses it: the cores do not keep step, so streams that start apart drift into each other's banks. Prefill lost 3.5% to the uneven quarters. Not adopted.
+
+*By bank.* What is in the tree: for a matmul of one vector on four cores, thread `t` takes the rows whose weights start in quarter `t` of every 64 KiB of memory, two banks, about 15 rows at a time at 1088 bytes a row. No drift can bring two cores into one bank; only a row's end reaches into the next core's. From a run's last row the kernel asks for the first row of the core's next run, 48 KiB on. Matmuls of more than one vector (prefill) and other thread counts keep the balanced split.
+
+| Split of a decode step's rows | Decode (tok/s) |
+| --- | --- |
+| Balanced quarters (as it was) | 9.22 |
+| By 16 KiB: two banks a core (as built now) | 9.46 to 9.47 |
+| By 8 KiB: banks 0 and 4, 1 and 5, ... | 9.47 |
+| By 32 KiB: cores 0 and 2 in the same banks | 9.15 |
+| Three cores, banks 3 : 3 : 2 | 8.18, 8.32 |
+| Four cores, banks 3 : 3 : 1 : 1 | 7.81 |
+| Two cores, four banks each | 6.92 |
+| Balanced, `threads=3` and `threads=2` | 9.03, 7.06 |
+
+The image as built now, on the board: `/bench` 25 times in one boot, prefill 20.96 or 20.97 tok/s, decode 9.47 every time, all 25 replies the reference tokens; the five parity prompts match (64 of 64, 53 of 53, 64 of 64, 96 of 96, 192 of 192), prefill 20.96 to 21.51, decode 9.28 to 9.46. A 1000-token reply decodes at 7.78 tok/s (7.59 before) and is token for token the first 1000 of the 1785-token replies above.
+
+*Open.* The banks' layout is measured on this one board, with 8 GB; another memory part may map addresses otherwise, and then this split is merely no better than the balanced one. Four cores' streams stop at 6.6 GB/s where three reach 7.2, for a reason not found; three cores cannot use it, a core alone keeping up with about 2.2 GB/s of weights. The attention walk does not gain the same way: with each kv head's part of the cache 8 KiB further on than the one before, so that the four cores' walks are two banks apart, `/bench` gave 9.49 and a 1000-token reply 7.80 against 7.78, and that is not in. What is left for decode is the memory clock: a DDR set-up faster than 1056 MHz, which is in the SD card's boot loader and has not been tried.

@@ -20,6 +20,10 @@
 //                      u64 n, u64 stride)
 //                              out[r] for r0 <= r < r1, for vectors 0 .. n - 1;
 //                              vector v's out is v * stride bytes after out
+//   void  matmul_banks(const void *W, float *out, u64 K, u64 t, u64 M)
+//                              one vector: out[r] for the rows of all M whose
+//                              weights start in thread t's quarter of every
+//                              64 KiB of memory, t of four
 //   void  dequant_row(const void *row, float *out, u64 K)
 //   float dot_f32(const float *a, const float *b, u64 n)
 //   void  saxpy_f32(float *dst, const float *src, u64 n, float alpha)
@@ -235,7 +239,7 @@ fn quant_x
 // Reads g_xq. Rows are independent: any split of [0, M) into ranges gives
 // the same bytes.
 // x19 W, x20 out, x21 K, x22 first row of the chunk, x23 r1, x24 its end,
-// x25 n, x26 stride, x27 vector.
+// x25 n, x26 stride, x27 vector, x28 for rows: the next row follows.
 // ----------------------------------------------------------------------------
 fn matmul_range
         stp     x29, x30, [sp, #-96]!
@@ -243,7 +247,9 @@ fn matmul_range
         stp     x21, x22, [sp, #32]
         stp     x23, x24, [sp, #48]
         stp     x25, x26, [sp, #64]
-        str     x27, [sp, #80]
+        stp     x27, x28, [sp, #80]
+        add     x28, x2, x2, lsr #4
+        sub     x28, x28, #64
         mov     x19, x0
         mov     x20, x1
         mov     x21, x2
@@ -274,7 +280,75 @@ fn matmul_range
         b.lo    2b
         mov     x22, x24
         b       1b
-3:      ldr     x27, [sp, #80]
+3:      ldp     x27, x28, [sp, #80]
+        ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #96
+        ret
+
+// ----------------------------------------------------------------------------
+// void matmul_banks(const void *W, float *out, u64 K, u64 t, u64 M)
+// One vector, for thread t of four. Its weights come from memory as fast as
+// memory gives them, and the board's memory has eight banks, each with one row
+// open at a time: 8 KiB of addresses to a bank, the banks in turn (measured,
+// docs/RADXA3W.md). Two cores reading different places in one bank make it
+// close and open a row at every turn. So the cores do not take a quarter of
+// the rows each but the rows that start in a quarter of every 64 KiB, two
+// banks: no two of them read one bank, but for a row's end in the next
+// quarter. Addresses are the image's, which are the memory's; in the Linux
+// test driver they are not, and the split is as good as any other.
+// x19 W, x20 out, x21 K, x22 the next row, x23 M, x24 t, x25 bytes between
+// rows, x26 end of the run of rows that starts in one quarter, x28 for rows.
+// ----------------------------------------------------------------------------
+fn matmul_banks
+        stp     x29, x30, [sp, #-96]!
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        stp     x25, x26, [sp, #64]
+        stp     x27, x28, [sp, #80]
+        mov     x19, x0
+        mov     x20, x1
+        mov     x21, x2
+        mov     x24, x3
+        mov     x23, x4
+        add     x25, x21, x21, lsr #4
+        mov     x22, #0
+1:      cmp     x22, x23
+        b.hs    3f
+        madd    x9, x22, x25, x19               // the row's address
+        orr     x10, x9, #0x3fff
+        add     x10, x10, #1                    // where its quarter ends
+        sub     x12, x10, x9
+        add     x12, x12, x25
+        sub     x12, x12, #1
+        udiv    x12, x12, x25                   // rows that start before that
+        add     x26, x22, x12
+        cmp     x26, x23
+        csel    x26, x26, x23, lo
+        ubfx    x11, x9, #14, #2                // whose quarter
+        cmp     x11, x24
+        b.ne    2f
+        add     x13, x10, #0xc, lsl #12         // ours: where our next begins,
+        sub     x13, x13, x19
+        add     x13, x13, x25
+        sub     x13, x13, #1
+        udiv    x13, x13, x25                   // the first row in it,
+        sub     x13, x13, x26
+        madd    x28, x13, x25, x25              // and how far from this run's last
+        sub     x28, x28, #64
+        mov     x0, x19
+        mov     x1, x20
+        mov     x2, x21
+        mov     x3, x22
+        mov     x4, x26
+        mov     x7, #0
+        bl      rows
+2:      mov     x22, x26
+        b       1b
+3:      ldp     x27, x28, [sp, #80]
         ldp     x25, x26, [sp, #64]
         ldp     x23, x24, [sp, #48]
         ldp     x21, x22, [sp, #32]
@@ -312,6 +386,9 @@ fn matmul_range
 // weights a line per half, in hi, and its scales at the row's start. No
 // line may be left out: on the board one line in seventeen left to the core
 // costs a seventh of the speed, more than asking for none (docs/RADXA3W.md).
+// After the call's last row the core's next row need not be the one that
+// follows: x28 = bytes from a line of the last row to the same line of the
+// row the core takes next, less 64 (a row less 64 when it does follow).
 // x12, x3: the first and second eight bytes of the weights' next part; x13,
 // x4: the same for the activations; x0 = 16.
 // v4-v7 activations, v16-v19 weights, v26-v29 dot products, v24 the group's
@@ -334,10 +411,12 @@ rows:   adrl    x9, g_xq
         add     x16, x7, #MAX_K
         add     x14, x11, x8
         sub     x9, x10, #64                    // from x12 in the loop to the line
-        add     x5, x15, x10                    // it has just read, one row on
-        prfm    pldl1keep, [x5]                 // the next row's scales (three
-        prfm    pldl1keep, [x5, #64]            // lines of them at K = 3072)
-        prfm    pldl1keep, [x5, #128]
+        cmp     x6, #1                          // it has just read, one row on; or,
+        csel    x9, x28, x9, eq                 // from the last row, as x28 says
+        add     x5, x15, x9
+        prfm    pldl1keep, [x5, #64]            // that row's scales (three lines
+        prfm    pldl1keep, [x5, #128]           // of them at K = 3072)
+        prfm    pldl1keep, [x5, #192]
         movi    d0, #0
         ldr     d4, [x13], #64                  // the first half's activations
         movi    d1, #0

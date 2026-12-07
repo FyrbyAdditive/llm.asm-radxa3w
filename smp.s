@@ -23,7 +23,7 @@
 //   smp_enter                        where boot.s sends a woken core
 //   g_online                         u32, cores in the pool
 //
-// Imports: quant_x, matmul_range, attn_range, silu_mul (engine), cpu_off (the
+// Imports: quant_x, matmul_range, matmul_banks, attn_range, silu_mul (engine), cpu_off (the
 // caller's way to end a core: PSCI CPU_OFF in the image); for bring-up psci, timer_ns,
 // secondary_entry and g_cpus.
 //
@@ -41,7 +41,9 @@
 // runs its share, and writes the generation it served to a flag of its own.
 // The boot core runs share 0 and then waits for every flag. Thread t of n
 // takes rows ceil(t M / n) up to ceil((t + 1) M / n). A row's result does not
-// depend on which core computes it, so output is the same at any n.
+// depend on which core computes it, so output is the same at any n. A matmul
+// of one vector on four cores is split another way, not upstream's: by the
+// memory bank a row's weights lie in (matmul_banks, engine/matmul.s).
 //
 // Two jobs are not upstream's: it quantises a matmul's input and applies
 // SiLU on the calling core. Here each is a job of its own (K = 2 and K = 1),
@@ -165,6 +167,7 @@ run:    stp     x29, x30, [sp, #-32]!
 
 // share: run thread x0's part of the job.
 share:  adrl    x9, g_pool
+        mov     x14, x0
         ldr     x10, [x9, #POOL_THREADS]
         cmp     x10, #0
         csinc   x10, x10, xzr, ne               // n, at least 1
@@ -190,7 +193,12 @@ share:  adrl    x9, g_pool
         b       attn_range                      // (kv_base, pos, first, last)
 4:      mov     x2, x12
         ldp     x5, x6, [x9, #POOL_N]
-        b       matmul_range                    // (W, out, K, first, last, n, stride)
+        cmp     x5, #1                          // one vector on four cores is
+        ccmp    x10, #4, #0, eq                 // shared out by memory bank
+        b.ne    matmul_range                    // (W, out, K, first, last, n, stride)
+        mov     x3, x14
+        mov     x4, x11
+        b       matmul_banks                    // (W, out, K, thread, M)
 3:      add     x0, x0, x3, lsl #4
         add     x1, x1, x3, lsl #4
         sub     x2, x4, x3

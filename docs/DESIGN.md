@@ -121,7 +121,7 @@ Rule 4 forbids a syscall-shaped shim. Upstream's bare-metal build keeps one (`sy
 | Import | Provided by | Purpose |
 | --- | --- | --- |
 | `arena_alloc(size) -> ptr` | `runtime.s` | 64-byte-aligned memory, never freed and not cleared: the engine writes every buffer before it reads it |
-| `par_matmul(W, x, out, M, K, n, stride)` | `smp.s` | Quantise each of `n` vectors once (`x` and `out` of each are `stride` bytes after the one before), a job a vector with `quant_x` over its blocks on all cores, then run `matmul_range` over all rows on all cores |
+| `par_matmul(W, x, out, M, K, n, stride)` | `smp.s` | Quantise each of `n` vectors once (`x` and `out` of each are `stride` bytes after the one before), a job a vector with `quant_x` over its blocks on all cores, then run `matmul_range` over all rows on all cores (one vector on four cores: `matmul_banks`, below) |
 | `par_attn(kv_base, pos, n_kv_heads)` | `smp.s` | Run `attn_range` over all kv heads on all cores; a kv head's query heads go with it |
 | `par_silu(gate, up, n)` | `smp.s` | Run `silu_mul` over the `n` values on all cores |
 
@@ -217,7 +217,7 @@ The pool is upstream's: lock-free, the boot core working alongside the others. O
 - **Publish.** The caller fills the job block and increments the generation with `ldaddal` (upstream: `lock xadd`), then `sev`.
 - **Worker.** Reads the generation with `ldar`, with `wfe` between reads (upstream: plain load, sufficient under x86 ordering). On a change it checks the stop flag, runs its slice if its thread number is below the active count, and writes the generation it served to its own done flag with `stlr`. Each done flag has a 64-byte line to itself.
 - **Boot core.** Runs slice 0, then spins on each worker's done flag in turn until it equals the new generation.
-- **Partition.** Upstream's balanced split, unchanged: thread `t` of `n` takes rows `[ceil(t*M/n), ceil((t+1)*M/n))`, and the last thread ends at `M`.
+- **Partition.** Upstream's balanced split, unchanged: thread `t` of `n` takes rows `[ceil(t*M/n), ceil((t+1)*M/n))`, and the last thread ends at `M`. One job is split another way, not upstream's: a matmul of one vector on four cores, which is every matmul of a decode step. There thread `t` takes the rows whose weights start in quarter `t` of every 64 KiB of memory (`matmul_banks`). The board's memory has eight banks, 8 KiB of addresses to each in turn, and a bank serves one place at a time; with this split no two cores read from the same bank (docs/RADXA3W.md, 7 Dec 2026, night). The result is the same bytes, as for any split.
 - **One thread.** With one active thread every job runs whole on the caller and no worker is told.
 - **Stop.** `smp_stop` sets the stop flag and bumps the generation; each worker then calls PSCI `CPU_OFF`. It is called before power-off and reboot.
 
