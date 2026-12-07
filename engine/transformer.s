@@ -25,6 +25,7 @@
 //   void  par_matmul(const void *W, const float *x, float *out, u64 M, u64 K,
 //                    u64 n, u64 stride)
 //   void  par_attn(u64 kv_base, u64 pos, u64 n_heads)
+//   void  par_silu(float *gate, const float *up, u64 n)
 //
 // One layer, as upstream:
 //   xb = rmsnorm(x)                 q|k|v = W_qkv xb         (one matmul)
@@ -469,7 +470,7 @@ kv_layer:
 // r_silu: gate = silu(gate) * up.
 r_silu: ldp     x0, x1, [x19, #CTX_GATE]
         ldr     x2, [x19, #CTX_HIDDEN]
-        b       silu_mul
+        b       par_silu
 
 // r_add: x += xb.
 r_add:  ldp     x0, x1, [x19, #CTX_X]

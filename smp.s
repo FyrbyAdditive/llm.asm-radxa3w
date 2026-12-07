@@ -7,9 +7,12 @@
 //                   u64 n, u64 stride)
 //                  out = W x, all M rows, on every active core, for n
 //                  vectors: x and out of each are stride bytes after the
-//                  one before
+//                  one before. The vectors are quantised first, on every
+//                  active core too
 //   void par_attn(u64 kv_base, u64 pos, u64 n_heads)
 //                  attention for every head, on every active core
+//   void par_silu(float *gate, const float *up, u64 n)
+//                  gate = silu(gate) * up, on every active core
 //   void smp_worker(u64 thread)      a core's loop; does not return
 //   void smp_stop(void)              every worker leaves through cpu_off
 //
@@ -19,8 +22,8 @@
 //   smp_enter                        where boot.s sends a woken core
 //   g_online                         u32, cores in the pool
 //
-// Imports: quant_x, matmul_range, attn_range (engine), cpu_off (the caller's
-// way to end a core: PSCI CPU_OFF in the image); for bring-up psci, timer_ns,
+// Imports: quant_x, matmul_range, attn_range, silu_mul (engine), cpu_off (the
+// caller's way to end a core: PSCI CPU_OFF in the image); for bring-up psci, timer_ns,
 // secondary_entry and g_cpus.
 //
 // Bring-up follows upstream's sequence on ARM's interfaces. The cores are the
@@ -37,6 +40,11 @@
 // takes rows ceil(t M / n) up to ceil((t + 1) M / n). A row's result does not
 // depend on which core computes it, so output is the same at any n.
 //
+// Two jobs are not upstream's: it quantises a matmul's input and applies
+// SiLU on the calling core. Here each is a job of its own (K = 2 and K = 1),
+// because on the RK3566 the calling core spent most of that time fetching
+// lines the other cores had just written; a core now mostly reads its own.
+//
 // Origin: after alesha-pro/llm.asm 02-baremetal-os/smp.asm (MIT): the same
 // pool, partition and job layout (K = 0 marks an attention job), written for
 // ARM's weaker memory ordering with ldaddal / ldar / stlr. See NOTICE.
@@ -50,10 +58,10 @@
         .equ    POOL_GEN, 0                     // u32, bumped to publish a job
         .equ    POOL_STOP, 4                    // u32, set to end the workers
         .equ    POOL_THREADS, 8                 // active threads, 0 or 1: none but the caller
-        .equ    POOL_A, 16                      // W, or kv_base
-        .equ    POOL_B, 24                      // out, or pos
-        .equ    POOL_M, 32                      // rows, or heads
-        .equ    POOL_K, 40                      // row length, or 0 for attention
+        .equ    POOL_A, 16                      // W, kv_base, gate, or a vector's x
+        .equ    POOL_B, 24                      // out, pos, up, or the vector's number
+        .equ    POOL_M, 32                      // rows; heads, fours of values, blocks
+        .equ    POOL_K, 40                      // row length; 0 attention, 1 silu, 2 quantising
         .equ    POOL_N, 48                      // vectors
         .equ    POOL_STRIDE, 56                 // bytes from one vector's out to the next's
 
@@ -62,7 +70,8 @@
 // ----------------------------------------------------------------------------
 // void par_matmul(const void *W, const float *x, float *out, u64 M, u64 K,
 //                 u64 n, u64 stride)
-// The vectors are quantised once, here, before any core starts on the rows.
+// Each vector is quantised first, a job of its own: thread t of n takes its
+// 32-value blocks as it would rows.
 // ----------------------------------------------------------------------------
 fn par_matmul
         stp     x29, x30, [sp, #-80]!
@@ -78,10 +87,11 @@ fn par_matmul
         mov     x24, x6
         mov     x25, x1
         mov     x26, #0
-1:      mov     x0, x25
-        mov     x1, x22
-        mov     x2, x26
-        bl      quant_x
+1:      mov     x0, x25                         // a job a vector: its blocks
+        mov     x1, x26
+        lsr     x2, x22, #5
+        mov     x3, #2
+        bl      run
         add     x25, x25, x24
         add     x26, x26, #1
         cmp     x26, x23
@@ -97,6 +107,15 @@ fn par_matmul
         ldp     x21, x22, [sp, #32]
         ldp     x19, x20, [sp, #16]
         ldp     x29, x30, [sp], #80
+        b       run
+
+// ----------------------------------------------------------------------------
+// void par_silu(float *gate, const float *up, u64 n)
+// The job's rows are vectors of four values.
+// ----------------------------------------------------------------------------
+fn par_silu
+        lsr     x2, x2, #2
+        mov     x3, #1
         b       run
 
 // ----------------------------------------------------------------------------
@@ -157,13 +176,22 @@ share:  adrl    x9, g_pool
         cmp     x4, x3
         b.ls    1f
         ldp     x0, x1, [x9, #POOL_A]
-        cbz     x12, 2f
-        mov     x2, x12
+        cmp     x12, #2
+        b.hi    4f
+        cmp     x12, #1
+        b.eq    3f
+        mov     x2, x3
+        mov     x3, x4
+        b.hi    quant_x                         // (x, vector, first, last)
+        b       attn_range                      // (kv_base, pos, first, last)
+4:      mov     x2, x12
         ldp     x5, x6, [x9, #POOL_N]
         b       matmul_range                    // (W, out, K, first, last, n, stride)
-2:      mov     x2, x3
-        mov     x3, x4
-        b       attn_range                      // (kv_base, pos, first, last)
+3:      add     x0, x0, x3, lsl #4
+        add     x1, x1, x3, lsl #4
+        sub     x2, x4, x3
+        lsl     x2, x2, #2
+        b       silu_mul                        // (gate, up, n)
 1:      ret
 
 // ----------------------------------------------------------------------------

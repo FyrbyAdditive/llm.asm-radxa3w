@@ -10,7 +10,7 @@
 //   void   rmsnorm(float *out, const float *x, const float *w, u64 n, float eps)
 //                                              n a multiple of 32; out may be x
 //   void   softmax(float *x, u64 n)            n >= 1
-//   void   silu_mul(float *gate, const float *up, u64 n)   n a multiple of 8
+//   void   silu_mul(float *gate, const float *up, u64 n)   n a multiple of 4
 //   void   vec_add(float *dst, const float *src, u64 n)    n a multiple of 8
 //   u64    argmax(const float *x, u64 n)       first index of the maximum
 //   u64    sample_top_p(const float *logits, float *probs, u64 vocab,

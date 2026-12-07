@@ -14,7 +14,8 @@
 // alone.
 //
 // Exported (AAPCS64; no callee-saved register is touched):
-//   void  quant_x(const float *x, u64 K, u64 v)        -> vector v's part of g_xq
+//   void  quant_x(const float *x, u64 v, u64 b0, u64 b1)
+//                              -> blocks b0 <= b < b1 of vector v's part of g_xq
 //   void  matmul_range(const void *W, float *out, u64 K, u64 r0, u64 r1,
 //                      u64 n, u64 stride)
 //                              out[r] for r0 <= r < r1, for vectors 0 .. n - 1;
@@ -164,7 +165,7 @@ x86_nan:
 1:      ret
 
 // ----------------------------------------------------------------------------
-// void quant_x(const float *x, u64 K, u64 v)
+// void quant_x(const float *x, u64 v, u64 b0, u64 b1)
 // Per 32-value block: g_xs = max|x| / 127, g_xq = round(x 127 / max|x|),
 // clamped to [-127, 127]. The maximum is taken in upstream's order so that a
 // NaN among the inputs selects the same value.
@@ -172,16 +173,19 @@ x86_nan:
 fn quant_x
         adrl    x11, g_xq
         mov     x9, #XQ_ROW
-        madd    x11, x2, x9, x11
+        madd    x11, x1, x9, x11
         add     x12, x11, #MAX_K
+        add     x11, x11, x2, lsl #5
+        add     x12, x12, x2, lsl #2
+        add     x0, x0, x2, lsl #7
         ldr     s25, k_inv127
         mov     w9, #127
         scvtf   s26, w9
         movi    v27.16b, #0x81                  // -127
         movi    v28.4s, #0x4f, lsl #24          // 2^31 as a float
         movi    v29.4s, #0x80, lsl #24          // INT32_MIN
-        lsr     x10, x1, #5
-        cbz     x10, 4f
+        subs    x10, x3, x2
+        b.ls    4f
 1:      ldp     q0, q1, [x0]
         ldp     q2, q3, [x0, #32]
         ldp     q4, q5, [x0, #64]
