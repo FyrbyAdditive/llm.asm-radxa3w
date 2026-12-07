@@ -62,8 +62,11 @@ UBOOT, REPL = b"=> ", b"asm-llm> "
 def at_prompt(prompt, seconds=900):
     """Log output until the board is silent at the prompt: the last command
     is done. Stray characters after the prompt are erased. (Never press Enter
-    to ask for a prompt: at U-Boot's, an empty line repeats the last command.)"""
+    to ask for a prompt: at U-Boot's, an empty line repeats the last command;
+    Ctrl-C gets a fresh one, which a logger that has seen nothing yet needs.)"""
     end = time.time() + seconds
+    if not tail and prompt == UBOOT:
+        s.write(b"\x03")
     while time.time() < end:
         d = s.read(4096)
         log(d)

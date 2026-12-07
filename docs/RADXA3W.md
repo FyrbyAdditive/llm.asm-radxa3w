@@ -17,7 +17,7 @@ Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM
 | M4 | LLM serial port in QEMU | Done |
 | | Rework for the Radxa ZERO 3W | Done in QEMU; awaiting review |
 | M5 | First light on the board | Console part done 7 Dec 2026; UART4 not started |
-| M6 | Model on the board | Five parity prompts match in the verification build (7 Dec 2026); shipped kernel and the protocol over a real wire not yet run |
+| M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire not yet run |
 | M8, M9 | On the board | Not started |
 
 ## Verified
@@ -61,8 +61,8 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | File | Bytes | Budget |
 | --- | --- | --- |
 | `boot.s` | 900 | 1,500 |
-| `fdt.s` | 1,053 | 900 |
-| `drivers.s` | 584 | 1,600 |
+| `fdt.s` | 1,065 | 900 |
+| `drivers.s` | 696 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
 | `smp.s` | 644 | 1,100 |
 | `kernel.s` | 3,159 | 6,000 |
@@ -71,7 +71,7 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | `engine/matmul.s` | 956 | 1,400 |
 | `engine/tokenizer.s` | 436 | 800 |
 | `engine/transformer.s` | 1,508 | 4,500 |
-| **Image** | **12,948** | 40,000 |
+| **Image** | **13,068** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
@@ -127,3 +127,20 @@ The image was typed into RAM with U-Boot's `mw` for this boot, because the card 
 The references were recorded with a token limit per prompt (64, 64, 64, 96, 192); the board ran with one limit of 192, so two replies run on past their reference, and those are compared up to the reference's length. Greedy decoding makes that a strict test.
 
 Also learned: `/reboot` returns the board to U-Boot through PSCI, and the model in RAM survives that reset (its CRC-32 still matches), so a new image needs no reload from the card. This U-Boot has no `loady`, `loadb` or `loadx`; an image goes in with `mw`, about 2.5 minutes. An empty line at U-Boot's prompt repeats the last command.
+
+**CPU clock and the shipped kernel (7 Dec 2026).** Logs: `tests/logs/2026-12-07-uboot-probe.log`, `tests/logs/2026-12-07-clock-1416.log`.
+
+`board_init` in `drivers.s` now raises the cores from U-Boot's 816 MHz to 1416 MHz before anything else runs: the bus dividers for the new rate, the cores on the 24 MHz crystal while the PLL is reprogrammed, and back once it has locked. The clock unit at `0xFDD2_0000` takes these writes from non-secure EL2; no firmware call is involved. It was tried by hand from U-Boot's prompt first, then from the image after a reset back to 816 MHz, with the same result.
+
+| `/bench`, shipped `sdot` kernel, 4 cores | Prefill (tok/s) | Decode (tok/s) |
+| --- | --- | --- |
+| 816 MHz | 4.96 | 3.72 |
+| 1416 MHz | 7.55 | 5.53 |
+
+At 1416 MHz the shipped image gave the reference tokens for all five parity prompts (64 of 64, 53 of 53, 64 of 64, 96 of 96, 192 of 192; decode 5.42 to 5.53 tok/s), run as in the verification build's table above.
+
+Why 1416 MHz and no more: vdd_cpu is 1.000 V as U-Boot leaves it (`regulator status`), and mainline Linux and Radxa's kernel both treat this board's chip as an RK3566T, whose top operating point is 1416 MHz at 1.000 to 1.025 V. Whether this unit is a T part has not been read from its OTP. Higher rates need the regulator on I2C0 raised first (1608 MHz at 1.100 V, 1800 MHz at 1.150 V on a full RK3566) and no code for that exists.
+
+Not done, and a risk to know about: nothing reads the temperature, so the clock never drops. The temperature sensor at `0xFE71_0000` accepted Linux's set-up sequence from U-Boot's prompt (clock gates open, its clocks at the kernel's rates, a reset pulse, automatic mode on) and still returned 0 for both channels. Public measurements of this board under Linux at this operating point show about 71 °C after ten minutes of four-core load without a heatsink being stated. Runs so far here have been a few minutes long.
+
+`uart_init` became `board_init`. `tools/console.py` now asks U-Boot for a fresh prompt with Ctrl-C when it starts at one.

@@ -1,7 +1,7 @@
 // ============================================================================
 // drivers.s -- the two UARTs, timer, PSCI. Everything is polled.
 //
-//   void uart_init(void)                the console UART
+//   void board_init(void)               the console UART, and the CPU clock
 //   void con_putc(u8 c)                 newline is sent as CR LF
 //   void con_write(const u8 *p, u64 n)
 //   void con_puts(const char *s)
@@ -20,6 +20,10 @@
 // A UART whose address in board.inc is 0 is absent: writes to it are dropped
 // and nothing is ever read from it. The console UART keeps the baud rate the
 // firmware set; the LLM port's is set here.
+//
+// The RK3566's cores are raised from the 816 MHz U-Boot leaves to 1416 MHz,
+// the most Radxa's kernel runs this board's RK3566T at, and at the 1.000 V
+// U-Boot has already set on vdd_cpu. Nothing here reads the temperature.
 //
 // The UARTs are PL011s on QEMU's virt machine and 16550s (Synopsys
 // DesignWare) on the RK3566; board.inc says which, and the register access
@@ -47,6 +51,12 @@
         .equ    UART_FCR, 0x08
         .equ    UART_LCR, 0x0c
         .equ    UART_LSR, 0x14                  // bit 0 byte received, bit 5 transmit free
+        .equ    CRU, 0xfdd20000                 // the RK3566's clock unit
+        .equ    CRU_APLL0, 0x000                // the cores' PLL: multiplier, first divider
+        .equ    CRU_APLL1, 0x004                // dividers; bit 10 locked, bit 13 off
+        .equ    CRU_MODE, 0x0c0                 // bits 1:0: 0 crystal, 1 PLL
+        .equ    CRU_SEL3, 0x10c
+        .equ    CRU_SEL4, 0x110
         .endif
         .equ    LINE_MAX, 1024
 
@@ -71,7 +81,7 @@ fn llm_init
         str     w11, [x9, #UART_FBRD]
         b       on
 
-fn uart_init
+fn board_init
         ldr     x9, k_con
         cbz     x9, 2f
         str     wzr, [x9, #UART_CR]
@@ -101,10 +111,39 @@ fn llm_init
         str     w11, [x9, #UART_LCR]
         mov     w11, #0x07                      // FIFOs on and empty
         str     w11, [x9, #UART_FCR]
-        // falls through
-// The console UART is left as U-Boot set it: 1,500,000 baud, 8N1.
-fn uart_init
         ret
+
+// void board_init(void): the console UART is left as U-Boot set it,
+// 1,500,000 baud, 8N1. The cores' PLL is set again for 1416 MHz: the bus
+// dividers for that rate first, then the cores on the 24 MHz crystal while
+// the PLL is off, and back when it has locked. Called with the MMU off.
+// After rk3568_armclk_set_clk and rk3036_pll_set_rate in Rockchip's U-Boot
+// (drivers/clk/rockchip, GPL-2.0), in the order of the writes only; the
+// values are from its rate tables.
+fn board_init
+        mov     x9, #CRU
+        adr     x10, t_clk
+        mov     w13, #7
+1:      ldp     w11, w12, [x10], #8
+        str     w12, [x9, x11]
+        subs    w13, w13, #1
+        b.ne    1b
+2:      ldr     w11, [x9, #CRU_APLL1]
+        tbz     w11, #10, 2b                    // locked
+        ldp     w11, w12, [x10]
+        str     w12, [x9, x11]
+        ret
+
+// Register and value; the high half of a value says which bits to write.
+        .balign 4
+t_clk:  .long   CRU_SEL3, 0x1f1f0505            // debug and GIC clocks: a sixth
+        .long   CRU_SEL4, 0x1f1f0505            // peripheral clocks: a sixth
+        .long   CRU_MODE, 0x00030000            // cores on the crystal
+        .long   CRU_APLL1, 0x20002000           // PLL off
+        .long   CRU_APLL0, 0x7fff2076           // 24 MHz x 118 / 2
+        .long   CRU_APLL1, 0x11ff1041           // / 1 / 1, no fraction
+        .long   CRU_APLL1, 0x20000000           // PLL on
+        .long   CRU_MODE, 0x00030001            // cores on the PLL
         .endif
 
 // void llm_putc(u8 c)                          Uses x9, x10, x12 only.

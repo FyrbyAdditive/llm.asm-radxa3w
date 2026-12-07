@@ -45,7 +45,7 @@ boot:   msr     daifset, #0xf
 1:      stp     xzr, xzr, [x9], #16
         cmp     x9, x10
         b.lo    1b
-        bl      uart_init
+        bl      board_init
         mrs     x9, id_aa64isar0_el1
         ubfx    x10, x9, #44, #4                // sdot
         ubfx    x11, x9, #16, #4                // crc32
