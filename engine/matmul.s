@@ -92,9 +92,11 @@
         \last
 .endm
 
-// hi: the second eight bytes of the four parts of two blocks.
+// hi: the second eight bytes of the four parts of two blocks, and beside
+// the first of them a line of the row this core takes next (see rows).
 .macro  hi
         ld1     {v4.d}[1], [x4], x0
+        prfm    pldl1keep, [x12, x9]
         ld1     {v16.d}[1], [x3], x0
         ld1     {v5.d}[1], [x4], x0
         ld1     {v17.d}[1], [x3], x0
@@ -307,7 +309,7 @@ fn matmul_range
 //
 // Weights come from memory faster than the core's own prefetcher asks for
 // them, so every line of the next row is asked for here, one row ahead: its
-// weights a line per half, after cf, and its scales at the row's start. No
+// weights a line per half, in hi, and its scales at the row's start. No
 // line may be left out: on the board one line in seventeen left to the core
 // costs a seventh of the speed, more than asking for none (docs/RADXA3W.md).
 // x12, x3: the first and second eight bytes of the weights' next part; x13,
@@ -353,7 +355,6 @@ rows:   adrl    x9, g_xq
         cmp     x12, x14
         b.hs    3f
 2:      cf      2, 3, "ldr d25, [x15], #8"      // and the group's four weight scales
-        prfm    pldl1keep, [x12, x9]
         hi
         dot     v26, v4, v16
         ldr     d4, [x13], #64
@@ -368,7 +369,6 @@ rows:   adrl    x9, g_xq
         fmul    v24.4s, v25.4s, v30.4s          // weight scale x activation scale
         ldr     d30, [x16], #8                  // the next group's
         cf      0, 1, "fmov d29, xzr"
-        prfm    pldl1keep, [x12, x9]
         hi
         dot     v26, v4, v16
         ldr     d4, [x13], #64
