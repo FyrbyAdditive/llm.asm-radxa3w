@@ -2,9 +2,10 @@
 """Bench console for the board's debug UART (1,500,000 baud).
 
 Logs everything the board prints, can stop U-Boot's autoboot, and types the
-lines appended to a command file. Each typed character is checked against its
-echo and retyped if it came back wrong: at this baud rate over jumper wires,
-some do.
+lines appended to a command file. What is typed is checked against its echo:
+at this baud rate over jumper wires, some characters come back wrong. A line
+for U-Boot is sent whole; if its echo differs it is abandoned with Ctrl-C and
+typed again one character at a time, each retyped until it comes back right.
 
 usage: console.py PORT LOG CMDFILE [stop]
 
@@ -81,11 +82,34 @@ def at_prompt(prompt, seconds=900):
     note("no prompt")
 
 
+def whole(line):
+    """Send a line to U-Boot in one piece (its UART holds 64 bytes). True if
+    the echo is the line; if not, the line is abandoned."""
+    s.write(line)
+    end, got = time.time() + 0.3, b""
+    while time.time() < end and len(got) < len(line):
+        d = s.read(len(line) - len(got))
+        if d:
+            got += d
+            end = time.time() + 0.3
+    log(got)
+    if got == line:
+        return True
+    s.write(b"\x03")
+    note("line echoed wrong")
+    at_prompt(UBOOT)
+    return False
+
+
 def typed(line, prompt=UBOOT):
-    """Type a line at the prompt, one character at a time, each confirmed by
-    its echo; a wrong one is erased and typed again."""
+    """Type a line at the prompt: whole if it is for U-Boot and fits, else or
+    if that fails one character at a time, each confirmed by its echo; a
+    wrong one is erased and typed again."""
     bad = 0
     at_prompt(prompt)
+    if prompt == UBOOT and 0 < len(line) <= 60 and whole(line):
+        s.write(b"\r")
+        return
     for c in line:
         for _ in range(8):
             s.write(bytes([c]))
