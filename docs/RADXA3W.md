@@ -68,10 +68,10 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | `kernel.s` | 3,159 | 6,000 |
 | `serial.s` | 828 | 1,400 |
 | `engine/math.s` | 2,168 | 3,400 |
-| `engine/matmul.s` | 1,132 | 1,400 |
+| `engine/matmul.s` | 1,360 | 1,400 |
 | `engine/tokenizer.s` | 436 | 800 |
 | `engine/transformer.s` | 1,884 | 4,500 |
-| **Image** | **13,692** | 40,000 |
+| **Image** | **13,924** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
@@ -211,3 +211,36 @@ The prefill figure includes the one pass over the output layer that every prompt
 The batch sizes other than 8 were the same image with one instruction patched in RAM. The image is kept in RAM across resets at `0x0100_0000` and copied back with U-Boot's `cp.b`, so only the first of a series is typed in.
 
 One thing to know from the earlier probe log: the board was power-cycled with the card in, Radxa's Linux started its first boot, and the card was pulled 21 s in, while mounted. The file system recovered from its journal and everything read from the card since has checked out, but the card should come out only with the power off or at U-Boot's prompt.
+
+**A row kernel for the Cortex-A55, and back to 1416 MHz (7 Dec 2026).** Logs: `tests/logs/2026-12-07-kernel-probe.log`, `tests/logs/2026-12-07-a55-primitives.log`, `tests/logs/2026-12-07-kernel-v2.log`.
+
+*How this core issues instructions.* Small loops were timed from U-Boot with `go`, cores at 816 MHz against the 24 MHz counter. The A55 issues two instructions a cycle, in order, and only one of a pair may be a 128-bit vector instruction. Beside one it takes an 8-byte load (`ldr d`), an integer instruction, a `prfm` or `fmov d, xzr`, but not `movi`, `ins` or a 64-bit vector instruction. `ldr q` takes two cycles with nothing beside it and `ldp q` four. A load into the upper half of a register (`ld1 {v.d}[1]`) takes one cycle, with only an integer instruction beside it. `sdot`, `scvtf` and `fmla` take four cycles each and nothing runs ahead of an instruction that is waiting for its input; `sdot` into its own accumulator takes one.
+
+*The kernel.* `rows` in `engine/matmul.s` is rewritten around those rules: 16 bytes are loaded as two halves, the first beside a vector instruction, and a 128-byte group is done in stages of four instructions of a kind so that nothing waits on the one before it. The arithmetic and its order are unchanged, and every suite passes with the same bytes as before. With the weights in the cache, the old row kernel took 24.6 cycles per 32-byte block and this one 13.0 (K = 1024; 11.9 at K = 3072). Upstream's prefetch of the weights one row ahead is gone, because it slowed the board's own prefetcher; the one prefetch left is for the next row's scales, the only lines the core does not see coming.
+
+*1608 MHz does not run it.* The image with this kernel at 1608 MHz trapped in the first prefill of `/bench`, twice: once as an undefined instruction at a valid `fmla` (`elr` `0x40254c`), and once, after a power cycle, at an address outside the image (`0xd246a4`). The trap handler was patched in RAM to reset instead of halting; after the reset the image in RAM still compared equal to its copy, all 3,481 words, and the model's CRC-32 was right. With only the PLL word changed to 1416 MHz the same image ran every time. So at 1608 MHz and 1.000 V, the vendor kernel's own operating point for this unit, the cores misexecute this kernel. The earlier image ran 1608 MHz with the old kernel for 519 s without a wrong token, so its margin was thin, not absent. `board_init` is back at 1416 MHz. Raising vdd_cpu has not been tried.
+
+*Results.* `/bench`, 25 prompt tokens and 53 generated, the reply identical to the reference in all ten runs. SCLK and ACLK are the cluster's two bus clocks (`CRU_CLKSEL_CON2` and `CON5`), set from U-Boot before `booti`; the image does not touch them.
+
+| Cores, SCLK / ACLK (MHz) | Kernel | Threads | Prefill (tok/s) | Decode (tok/s) |
+| --- | --- | --- | --- | --- |
+| 1608, 804 / 402 | old | 4 | 13.36 | 5.92 |
+| 1608, 804 / 402 | new | 4 | traps | traps |
+| 1416, 708 / 354 (shipped) | new | 4 | 17.48 | 6.26 |
+| 1416, 708 / 708 | new | 4 | 17.68 | 6.54 |
+| 1416, 708 / 708 | new | 2 | 10.31 | 5.75 |
+| 816, 816 / 408 | new | 4 | 12.30 | 6.28 |
+| 816, 816 / 816 | new | 4 | 12.36 | 6.47 |
+
+The shipped row is the image as built, bar the patched trap handler. The five parity prompts have not been rerun on the board with this kernel.
+
+*Decode waits for memory.* A decoded token reads 633 MB of weights, and halving the cores' clock does not slow it. In the `go` lab, each core reading 64 MiB of its own, the total read rate was the same for one core as for four, and followed the bus clocks: 2.85 GB/s at SCLK 408 / ACLK 204 (as U-Boot leaves them), 4.8 to 5.0 GB/s at 816 / 408, 5.0 to 5.2 GB/s at 816 / 816. Prefetching the stream in software gained at most 4% and at longer distances lost more than half. The image reaches 4.0 to 4.1 GB/s; why it falls short of the lab is not yet known. ACLK at 708 MHz is worth 4.5% of decode, but Rockchip's clock table keeps ACLK at a quarter of the cores' clock (450 MHz at most), so it is not shipped.
+
+*Things to know at U-Boot's prompt.*
+
+- `go` does not flush the instruction cache: a second binary typed over the first at the same address runs the first one's code. Use a new address.
+- Cores started with PSCI from a `go` binary read memory with their caches off: the binary must be cleaned from the data cache (`dc cvac`) first. Cores left on make the next `CPU_ON` fail with -4; U-Boot's `reset` clears that.
+- Reading the DDR controller (`md.l 0xfe250250`) is an external abort, and U-Boot's reset after it fails ("Please RESET the board"): only a power cycle recovers.
+- After a reset the image at `0x0040_0000`, its copy at `0x0100_0000` and the model at `0x0a20_0000` are intact; the image's own data (around `0x0050_5000`) is cleared.
+
+*Open.* `threads=3` starts two cores (`threads=2` gives two and the default four), the same with a 3 s wait for the cores to arrive; not understood. `tools/console.py` now sends a line for U-Boot whole and checks the echo, falling back to a character at a time; tested against a stand-in for the board, not yet on it.

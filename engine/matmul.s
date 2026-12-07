@@ -57,7 +57,54 @@
 // Accumulator n of 0..3 is the register pair (v2n, vn): v20-v23 hold the low
 // four lanes, v0-v3 the high four.
 
-// blk n: one 32-byte block. x12 = weights, x13 = activations, both advanced.
+// dot t, x, w: t += the four int8 dot products of x and w. x and w are spent.
+.macro  dot t, x, w
+        .if     EXACT
+        cmlt    v31.16b, \x\().16b, #0          // x86: |x| . sign(w, x), where
+        abs     \x\().16b, \x\().16b            // sign() negates w with wrap
+        eor     \w\().16b, \w\().16b, v31.16b
+        sub     \w\().16b, \w\().16b, v31.16b
+        .endif
+        sdot    \t\().4s, \x\().16b, \w\().16b
+.endm
+
+// cf a, b: accumulators a and b += float(v26-v29) * v24.s[a], [b], the two
+// blocks whose dot products are waiting. Beside the conversions, the first
+// eight bytes of the next two blocks' weights; beside the multiply-adds, the
+// dot registers are cleared, but for the last, which takes \last instead.
+.macro  cf a, b, last
+        scvtf   v26.4s, v26.4s
+        ldr     d16, [x12], #16
+        scvtf   v27.4s, v27.4s
+        ldr     d17, [x12], #16
+        scvtf   v28.4s, v28.4s
+        ldr     d18, [x12], #16
+        scvtf   v29.4s, v29.4s
+        ldr     d19, [x12], #16
+        fmla    v2\a\().4s, v26.4s, v24.s[\a]
+        fmov    d26, xzr
+        fmla    v\a\().4s, v27.4s, v24.s[\a]
+        fmov    d27, xzr
+        fmla    v2\b\().4s, v28.4s, v24.s[\b]
+        fmov    d28, xzr
+        fmla    v\b\().4s, v29.4s, v24.s[\b]
+        \last
+.endm
+
+// hi: the second eight bytes of the four parts of two blocks.
+.macro  hi
+        ld1     {v4.d}[1], [x4], x0
+        ld1     {v16.d}[1], [x3], x0
+        ld1     {v5.d}[1], [x4], x0
+        ld1     {v17.d}[1], [x3], x0
+        ld1     {v6.d}[1], [x4], x0
+        ld1     {v18.d}[1], [x3], x0
+        ld1     {v7.d}[1], [x4], x0
+        ld1     {v19.d}[1], [x3], x0
+.endm
+
+// blk n: one 32-byte block, for the blocks after a row's last whole group.
+// x12 = weights, x13 = activations, both advanced.
 // Accumulator n += float(int8 dot products) * v24.s[n]. Uses v4-v7, v16-v19.
 .macro  blk n
         ldp     q4, q5, [x13], #32
@@ -230,7 +277,33 @@ fn matmul_range
         ret
 
 // rows: out x1 [r] = row r of W x0 . vector x7, for x3 <= r < x4; K x2.
-// Uses x5-x17.
+// Uses x0, x3-x17, v0-v7, v16-v31.
+//
+// Measured on the board, the Cortex-A55 issues two instructions a cycle, in
+// order: one 128-bit vector instruction, with an 8-byte load, a move from a
+// general register or an integer instruction beside it. A 16-byte load takes
+// two cycles alone, a load into the upper half of a register one cycle with
+// only an integer instruction beside it, and an instruction waits until its
+// inputs are ready: a dot product, a conversion and a multiply-add take four
+// cycles each. So 16 bytes are loaded as two halves, the first beside a
+// vector instruction, and a 128-byte group is done as two halves of two
+// blocks, each stage for all four 16-byte parts before the next stage:
+//
+//   cf     convert and accumulate the half before; beside it this half's
+//          weights (first eight bytes of each part), and the dot registers
+//          are cleared
+//   hi     the second eight bytes of each part
+//   dot    this half's four dot products; beside them the next half's
+//          activations (first eight bytes)
+//
+// which is 43 cycles a group, and leaves a row's last half to `drain`. Before
+// a row's first half the dot registers and the scales are zero, so its cf
+// adds zero times zero. Activations and their scales are read up to 64 bytes
+// past the row's end, inside g_xq; weights are not read past theirs.
+// x12, x3: the first and second eight bytes of the weights' next part; x13,
+// x4: the same for the activations; x0 = 16.
+// v4-v7 activations, v16-v19 weights, v26-v29 dot products, v24 the group's
+// scales, v25 and v30 the next group's two factors, v31 (EXACT) a mask.
 rows:   adrl    x9, g_xq
         mov     x5, #XQ_ROW
         madd    x7, x7, x5, x9                  // the vector's values and scales
@@ -240,28 +313,71 @@ rows:   adrl    x9, g_xq
         add     x10, x2, x2, lsr #4             // bytes between rows
         madd    x11, x3, x10, x0                // first row
         and     x8, x2, #~127                   // bytes in whole 128-byte groups
+        mov     x0, #16
 1:      mov     x12, x11                        // weights
+        add     x3, x11, #8
         add     x15, x11, x2                    // their scales
         mov     x13, x7
+        add     x4, x7, #8
         add     x16, x7, #MAX_K
-        bl      zero_acc
         add     x14, x11, x8
+        add     x5, x15, x10                    // the next row's scales: the only
+        prfm    pldl1keep, [x5]                 // lines the core's own prefetcher
+        prfm    pldl1keep, [x5, #64]            // does not see coming (three of
+        prfm    pldl1keep, [x5, #128]           // them at K = 3072)
+        movi    d0, #0
+        ldr     d4, [x13], #64                  // the first half's activations
+        movi    d1, #0
+        ldr     d5, [x13, #-48]
+        movi    d2, #0
+        ldr     d6, [x13, #-32]
+        movi    d3, #0
+        ldr     d7, [x13, #-16]
+        movi    d20, #0
+        ldr     d30, [x16], #8                  // the first group's activation scales
+        .irp    r, 21, 22, 23, 24, 26, 27, 28, 29
+        movi    d\r, #0
+        .endr
+        ld1     {v30.d}[1], [x16], #8
         cmp     x12, x14
         b.hs    3f
-2:      add     x5, x12, x2                     // upstream's prefetch address
-        prfm    pldl1keep, [x5]
-        prfm    pldl1keep, [x5, #64]
-        ldr     d24, [x15], #8
-        fcvtl   v24.4s, v24.4h
-        ldr     q25, [x16], #16
-        fmul    v24.4s, v24.4s, v25.4s          // weight scale x activation scale
-        blk     0
-        blk     1
-        blk     2
-        blk     3
+2:      cf      2, 3, "ldr d25, [x15], #8"      // and the group's four weight scales
+        hi
+        dot     v26, v4, v16
+        ldr     d4, [x13], #64
+        fcvtl   v25.4s, v25.4h
+        fmov    d29, xzr
+        dot     v27, v5, v17
+        ldr     d5, [x13, #-48]
+        dot     v28, v6, v18
+        ldr     d6, [x13, #-32]
+        dot     v29, v7, v19
+        ldr     d7, [x13, #-16]
+        fmul    v24.4s, v25.4s, v30.4s          // weight scale x activation scale
+        ldr     d30, [x16], #8                  // the next group's
+        cf      0, 1, "fmov d29, xzr"
+        hi
+        dot     v26, v4, v16
+        ldr     d4, [x13], #64
+        dot     v27, v5, v17
+        ldr     d5, [x13, #-48]
+        dot     v28, v6, v18
+        ldr     d6, [x13, #-32]
+        dot     v29, v7, v19
+        ldr     d7, [x13, #-16]
         cmp     x12, x14
+        ld1     {v30.d}[1], [x16], #8
         b.lo    2b
-3:      add     x14, x11, x2                    // blocks past the last group
+3:      .irp    r, 26, 27, 28, 29               // drain: blocks 2 and 3
+        scvtf   v\r\().4s, v\r\().4s
+        .endr
+        fmla    v22.4s, v26.4s, v24.s[2]
+        fmla    v2.4s, v27.4s, v24.s[2]
+        fmla    v23.4s, v28.4s, v24.s[3]
+        fmla    v3.4s, v29.4s, v24.s[3]
+        sub     x13, x13, #64                   // back to what is not yet used
+        sub     x16, x16, #16
+        add     x14, x11, x2                    // blocks past the last group
 4:      cmp     x12, x14                        // all go to accumulator 0
         b.hs    5f
         ldr     h24, [x15], #2
@@ -352,3 +468,4 @@ k_inv127:       .word   0x3c010204              // 1/127
 g_xq:   .space  MAX_K                           // vector 0: quantised activations
 g_xs:   .space  MAX_K / 8                       // and their per-block scales
         .space  XQ_ROW * (BATCH - 1)            // the same for vectors 1 and up
+        .space  64                              // rows reads this far past a vector

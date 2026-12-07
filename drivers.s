@@ -21,10 +21,10 @@
 // and nothing is ever read from it. The console UART keeps the baud rate the
 // firmware set; the LLM port's is set here.
 //
-// The RK3566's cores are raised from the 816 MHz U-Boot leaves to 1608 MHz,
-// at the 1.000 V U-Boot has already set on vdd_cpu: the voltage Rockchip's
-// kernel gives that rate on silicon of this board's grade. It is above the
-// 1416 MHz the RK3566T is sold for. Nothing here reads the temperature.
+// The RK3566's cores are raised from the 816 MHz U-Boot leaves to 1416 MHz,
+// the rate the RK3566T is sold for, at the 1.000 V U-Boot has already set on
+// vdd_cpu. At 1608 MHz and this voltage the cores misexecute the matmul
+// kernel (docs/RADXA3W.md). Nothing here reads the temperature.
 //
 // The UARTs are PL011s on QEMU's virt machine and 16550s (Synopsys
 // DesignWare) on the RK3566; board.inc says which, and the register access
@@ -115,7 +115,7 @@ fn llm_init
         ret
 
 // void board_init(void): the console UART is left as U-Boot set it,
-// 1,500,000 baud, 8N1. The cores' PLL is set again for 1608 MHz: the bus
+// 1,500,000 baud, 8N1. The cores' PLL is set again for 1416 MHz: the bus
 // dividers for that rate first, then the cores on the 24 MHz crystal while
 // the PLL is off, and back when it has locked. Called with the MMU off.
 // After rk3568_armclk_set_clk and rk3036_pll_set_rate in Rockchip's U-Boot
@@ -141,7 +141,7 @@ t_clk:  .long   CRU_SEL3, 0x1f1f0505            // debug and GIC clocks: a sixth
         .long   CRU_SEL4, 0x1f1f0505            // peripheral clocks: a sixth
         .long   CRU_MODE, 0x00030000            // cores on the crystal
         .long   CRU_APLL1, 0x20002000           // PLL off
-        .long   CRU_APLL0, 0x7fff1043           // 24 MHz x 67
+        .long   CRU_APLL0, 0x7fff2076           // 24 MHz x 118 / 2
         .long   CRU_APLL1, 0x11ff1041           // / 1 / 1, no fraction
         .long   CRU_APLL1, 0x20000000           // PLL on
         .long   CRU_MODE, 0x00030001            // cores on the PLL
