@@ -64,14 +64,14 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | `fdt.s` | 1,065 | 900 |
 | `drivers.s` | 712 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
-| `smp.s` | 764 | 1,100 |
+| `smp.s` | 772 | 1,100 |
 | `kernel.s` | 3,159 | 6,000 |
 | `serial.s` | 828 | 1,400 |
 | `engine/math.s` | 2,168 | 3,400 |
 | `engine/matmul.s` | 1,384 | 1,400 |
 | `engine/tokenizer.s` | 436 | 800 |
 | `engine/transformer.s` | 1,968 | 4,500 |
-| **Image** | **14,092** | 40,000 |
+| **Image** | **14,100** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
@@ -314,5 +314,7 @@ Prefill batches of 16 and 32 (the same image, 14 words patched) gave 19.82 and 1
 | Attention by kv head (as built now) | 20.69 | 9.22 | 7.59 |
 
 The 6.68 is from the counter build, whose counters cost under 1%. The image as built now, on the board: `/bench` 25 times in one boot, prefill 20.68 to 20.71 tok/s, decode 9.22 or 9.23 every time, all 25 replies the reference tokens; the five parity prompts match (64 of 64, 53 of 53, 64 of 64, 96 of 96, 192 of 192), prefill 20.69 to 21.30, decode 9.06 to 9.23. This morning's image gave 13.36 and 5.92. Two replies of 1785 tokens one after the other, 272 s each to a context of 1826, were the same token for token and averaged 6.56 tok/s. At 1608 MHz and 1.050 V set from U-Boot, this image gives 22.98 and 9.35 in `/bench`.
+
+*Idle cores sleep.* A worker with no job now waits in `wfe` and the boot core's `sev` wakes it, where it used to spin, also at the idle prompt. `/bench` is unchanged by it (prefill 20.69 to 20.70 tok/s, decode 9.22, three runs) and the five parity prompts match. The boot core still polls the console.
 
 *Open.* A long reply is still a fifth slower than a short one: at position 1000 a token reads 229 MB of keys and values on top of 633 MB of weights, and attention's walk reaches about 4.6 GB/s where the row kernel reaches 6.3. `dot_f32` and `saxpy_f32` load 16 bytes at a time, which this core does slowly. The residual adds (0.6 ms a token) and the search for the largest logit are still on one core.

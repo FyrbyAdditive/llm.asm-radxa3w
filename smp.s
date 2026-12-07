@@ -34,8 +34,10 @@
 // number as it arrives, and joins the pool. The boot core waits until all
 // have arrived, or 150 ms.
 //
-// The pool is upstream's: no locks and no sleeping. The boot core writes the
-// job, then bumps a generation counter. Each worker spins on the counter,
+// The pool is upstream's, without locks. The boot core writes the job, bumps
+// a generation counter and sends an event. Each worker waits on the counter,
+// asleep in wfe between looks where upstream spins (/bench on the board is
+// no slower for it),
 // runs its share, and writes the generation it served to a flag of its own.
 // The boot core runs share 0 and then waits for every flag. Thread t of n
 // takes rows ceil(t M / n) up to ceil((t + 1) M / n). A row's result does not
@@ -141,6 +143,7 @@ run:    stp     x29, x30, [sp, #-32]!
         mov     w20, #1
         ldaddal w20, w20, [x19]
         add     w20, w20, #1                    // the new generation
+        sev                                     // wake the others
 1:      mov     x0, #0
         bl      share
         ldr     x9, [x19, #POOL_THREADS]
@@ -207,7 +210,7 @@ fn smp_worker
 1:      ldar    w9, [x20]
         cmp     w9, w21
         b.ne    2f
-        yield
+        wfe                                     // asleep until a job's sev
         b       1b
 2:      mov     w21, w9
         ldr     w9, [x20, #POOL_STOP]
@@ -228,6 +231,7 @@ fn smp_stop
         mov     w10, #1
         str     w10, [x9, #POOL_STOP]
         ldaddal w10, w10, [x9]
+        sev
         ret
 
 // ----------------------------------------------------------------------------

@@ -211,11 +211,11 @@ The banner prints online and detected cores, as upstream's does. Nothing about c
 
 ### Pool
 
-The pool is upstream's, statement for statement: lock-free, spinning, no sleep, the boot core working alongside the others.
+The pool is upstream's: lock-free, the boot core working alongside the others. One difference: a worker with no job sleeps in `wfe` and the publisher's `sev` wakes it, where upstream's workers spin; measured on the board, `/bench` is no slower for it.
 
 - **Job block.** One shared record: weights, input, output, row count `M`, width `K`, on its own 64-byte line with the generation counter. `K = 0` marks an attention job, where `M` is the kv head count; `K = 1` a SiLU job, `M` in fours of values; `K = 2` the quantising of one input vector, `M` in 32-value blocks.
-- **Publish.** The caller fills the job block and increments the generation with `ldaddal` (upstream: `lock xadd`).
-- **Worker.** Spins reading the generation with `ldar` (upstream: plain load, sufficient under x86 ordering). On a change it checks the stop flag, runs its slice if its thread number is below the active count, and writes the generation it served to its own done flag with `stlr`. Each done flag has a 64-byte line to itself.
+- **Publish.** The caller fills the job block and increments the generation with `ldaddal` (upstream: `lock xadd`), then `sev`.
+- **Worker.** Reads the generation with `ldar`, with `wfe` between reads (upstream: plain load, sufficient under x86 ordering). On a change it checks the stop flag, runs its slice if its thread number is below the active count, and writes the generation it served to its own done flag with `stlr`. Each done flag has a 64-byte line to itself.
 - **Boot core.** Runs slice 0, then spins on each worker's done flag in turn until it equals the new generation.
 - **Partition.** Upstream's balanced split, unchanged: thread `t` of `n` takes rows `[ceil(t*M/n), ceil((t+1)*M/n))`, and the last thread ends at `M`.
 - **One thread.** With one active thread every job runs whole on the caller and no worker is told.
