@@ -248,6 +248,7 @@ h_sample:                                       // output: token, rng, probs
 h_quant:                                        // output: g_xq [K], g_xs [K/32]
         buf     x0, A0
         ldr     x1, [x19, #A1]
+        mov     x2, #0
         call    quant_x
         buf     x0, OUT_OFF
         adrl    x1, g_xq
@@ -267,12 +268,15 @@ h_dequant:                                      // a0: scale format, fp16 only
 h_matmul:                                       // a0: scale format, fp16 only
         buf     x0, A2
         ldr     x1, [x19, #A3]
+        mov     x2, #0
         call    quant_x
         buf     x0, A1
         buf     x1, OUT_OFF
         ldr     x2, [x19, #A3]
         ldr     x3, [x19, #A4]
         ldr     x4, [x19, #A5]
+        mov     x5, #1
+        mov     x6, #0
         call    matmul_range
         b       after
 h_dot:

@@ -113,13 +113,13 @@ _start: ldr     x9, [sp]
         bl      csv
 
         mov     x25, #0                         // pos
-4:      ldr     x9, [x19, #CTX_PROMPT]          // prefill
-        ldr     w0, [x9, x25, lsl #2]
-        mov     x1, x25
-        add     x25, x25, #1
-        cmp     x25, x24
-        cset    x2, eq                          // logits for the last one only
-        bl      forward
+4:      ldr     x9, [x19, #CTX_PROMPT]          // prefill, a batch at a time
+        add     x0, x9, x25, lsl #2
+        sub     x1, x24, x25
+        mov     x2, x25
+        mov     x3, #1                          // logits for the last one
+        bl      forward_n
+        add     x25, x25, x0
         cmp     x25, x24
         b.lo    4b
 

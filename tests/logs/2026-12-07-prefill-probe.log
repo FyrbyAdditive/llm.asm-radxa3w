@@ -1,0 +1,6063 @@
+/re`ot
+
+[console.py: first bytes 02:56:25]
+DDR 03ea844c5d typ 24/09/03-10:42:57,fwver: v1.23
+ln
+wdqs_if: 0x1010100
+LP4/4x derate en, other dram:1x trefi
+SRX
+ddrconfig:7
+MID:0xff
+LPDDR4, 324MHz
+BW=32 Col=10 Bk=8 CS0 Row=17 CS1 Row=17 CS=2 Die BW=16 Size=8192MB
+tdqss_lf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_lf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+tdqss_hf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_hf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+
+change to: 324MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x61
+
+change to: 528MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+
+change to: 780MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+rx vref: 15.4%
+tx vref: 38.0%
+
+change to: 1056MHz(final freq)
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:29%
+dram drv:40,odt:80
+vref_ca:00000068
+clk skew:0x35
+rx vref: 16.4%
+tx vref: 35.0%
+cs 0:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0xa  0xb  0xc  0xb  0x1  0x3  0x8  0x2 , 0x7  0x5  0x3  0x1  0xa  0xd  0xf  0xb ,
+       0x3  0x3  0x1  0x3  0x3  0x2  0x1  0x4 , 0x1  0x5  0x6  0x2  0x6  0x8  0x2  0x2 ,
+mid  :0x2a 0x2b 0x2c 0x2a 0x21 0x23 0x28 0x22 ,0x26 0x25 0x22 0x20 0x2a 0x2c 0x2b 0x29 ,
+      0x23 0x22 0x20 0x23 0x21 0x21 0x21 0x23 ,0x20 0x22 0x23 0x1f 0x23 0x26 0x22 0x20 ,
+max  :0x4b 0x4c 0x4c 0x4a 0x42 0x43 0x48 0x42 ,0x45 0x45 0x41 0x40 0x4a 0x4b 0x48 0x47 ,
+      0x43 0x42 0x40 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x40 0x3c 0x40 0x44 0x42 0x3e ,
+range:0x41 0x41 0x40 0x3f 0x41 0x40 0x40 0x40 ,0x3e 0x40 0x3e 0x3f 0x40 0x3e 0x39 0x3c ,
+      0x40 0x3f 0x3f 0x40 0x3d 0x3f 0x40 0x3e ,0x3e 0x3b 0x3a 0x3a 0x3a 0x3c 0x40 0x3c ,
+wrtrn RS:
+DQS0:0x32, DQS1:0x29, DQS2:0x2c, DQS3:0x29, 
+min  :0x54 0x56 0x57 0x55 0x4d 0x50 0x52 0x4e 0x4f ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x47 0x46 ,
+      0x3e 0x41 0x3e 0x41 0x3e 0x3e 0x3e 0x42 0x3b ,0x3d 0x42 0x3f 0x3c 0x3f 0x43 0x3c 0x3e 0x3e ,
+mid  :0x70 0x72 0x72 0x71 0x68 0x6b 0x6d 0x68 0x6a ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x60 0x5f ,
+      0x5b 0x5c 0x59 0x5c 0x59 0x59 0x59 0x5c 0x57 ,0x57 0x5a 0x58 0x55 0x59 0x5b 0x58 0x58 0x5a ,
+max  :0x8d 0x8e 0x8e 0x8e 0x84 0x86 0x89 0x83 0x86 ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x7a 0x78 ,
+      0x78 0x78 0x75 0x78 0x74 0x75 0x75 0x77 0x73 ,0x72 0x73 0x72 0x6f 0x73 0x74 0x74 0x72 0x76 ,
+range:0x39 0x38 0x37 0x39 0x37 0x36 0x37 0x35 0x37 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x33 0x32 ,
+      0x3a 0x37 0x37 0x37 0x36 0x37 0x37 0x35 0x38 ,0x35 0x31 0x33 0x33 0x34 0x31 0x38 0x34 0x38 ,
+cs 1:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0xa  0xb  0xc  0xb  0x1  0x3  0x8  0x2 , 0x7  0x5  0x3  0x1  0xa  0xd  0xf  0xb ,
+       0x3  0x3  0x1  0x3  0x3  0x2  0x1  0x4 , 0x1  0x5  0x6  0x2  0x6  0x8  0x2  0x2 ,
+mid  :0x2a 0x2b 0x2c 0x2a 0x21 0x23 0x28 0x22 ,0x26 0x25 0x22 0x20 0x2a 0x2c 0x2b 0x29 ,
+      0x23 0x22 0x20 0x23 0x21 0x21 0x21 0x23 ,0x20 0x22 0x23 0x1f 0x23 0x26 0x22 0x20 ,
+max  :0x4b 0x4c 0x4c 0x4a 0x42 0x43 0x48 0x42 ,0x45 0x45 0x41 0x40 0x4a 0x4b 0x48 0x47 ,
+      0x43 0x42 0x40 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x40 0x3c 0x40 0x44 0x42 0x3e ,
+range:0x41 0x41 0x40 0x3f 0x41 0x40 0x40 0x40 ,0x3e 0x40 0x3e 0x3f 0x40 0x3e 0x39 0x3c ,
+      0x40 0x3f 0x3f 0x40 0x3d 0x3f 0x40 0x3e ,0x3e 0x3b 0x3a 0x3a 0x3a 0x3c 0x40 0x3c ,
+wrtrn RS:
+DQS0:0x32, DQS1:0x29, DQS2:0x2c, DQS3:0x29, 
+min  :0x54 0x56 0x57 0x55 0x4d 0x50 0x52 0x4e 0x4f ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x47 0x46 ,
+      0x3e 0x41 0x3e 0x41 0x3e 0x3e 0x3e 0x42 0x3b ,0x3d 0x42 0x3f 0x3c 0x3f 0x43 0x3c 0x3e 0x3e ,
+mid  :0x70 0x72 0x72 0x71 0x68 0x6b 0x6d 0x68 0x6a ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x60 0x5f ,
+      0x5b 0x5c 0x59 0x5c 0x59 0x59 0x59 0x5c 0x57 ,0x57 0x5a 0x58 0x55 0x59 0x5b 0x58 0x58 0x5a ,
+max  :0x8d 0x8e 0x8e 0x8e 0x84 0x86 0x89 0x83 0x86 ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x7a 0x78 ,
+      0x78 0x78 0x75 0x78 0x74 0x75 0x75 0x77 0x73 ,0x72 0x73 0x72 0x6f 0x73 0x74 0x74 0x72 0x76 ,
+range:0x39 0x38 0x37 0x39 0x37 0x36 0x37 0x35 0x37 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x33 0x32 ,
+      0x3a 0x37 0x37 0x37 0x36 0x37 0x37 0x35 0x38 ,0x35 0x31 0x33 0x33 0x34 0x31 0x38 0x34 0x38 ,
+CBT RS:
+cs:0 min  :0x43 0x3e 0x3b 0x33 0x37 0x32 0x41 ,0x44 0x3e 0x38 0x2e 0x37 0x31 0x3f ,
+cs:0 mid  :0x80 0x80 0x79 0x75 0x74 0x74 0x6e ,0x81 0x7f 0x76 0x6f 0x74 0x72 0x6c ,
+cs:0 max  :0xbd 0xc2 0xb7 0xb7 0xb2 0xb6 0x9c ,0xbe 0xc1 0xb4 0xb0 0xb2 0xb4 0x99 ,
+cs:0 range:0x7a 0x84 0x7c 0x84 0x7b 0x84 0x5b ,0x7a 0x83 0x7c 0x82 0x7b 0x83 0x5a ,
+cs:1 min  :0x45 0x40 0x3c 0x34 0x39 0x34 0x3d ,0x46 0x41 0x3a 0x2f 0x38 0x32 0x3e ,
+cs:1 mid  :0x82 0x82 0x7a 0x76 0x76 0x75 0x6e ,0x83 0x82 0x77 0x71 0x76 0x73 0x6e ,
+cs:1 max  :0xc0 0xc4 0xb8 0xb9 0xb3 0xb7 0x9f ,0xc0 0xc4 0xb5 0xb3 0xb5 0xb5 0x9f ,
+cs:1 range:0x7b 0x84 0x7c 0x85 0x7a 0x83 0x62 ,0x7a 0x83 0x7b 0x84 0x7d 0x83 0x61 ,
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:50)
+SPL Hotkey: ctrl+c
+sfc cmd=9fH(6BH-x4)
+unknown raw ID 0 0 0
+unrecognized JEDEC id bytes: 00, 00, 00
+Trying to boot from MMC2
+No misc partition
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x00040000 ... sha256(d7623f2738...) + OK
+## Checking uboot 0x00a00000 ... sha256(02fc7f4d01...) + OK
+## Checking fdt 0x00b5b048 ... sha256(3deb542f0f...) + OK
+## Checking atf-2 0xfdcc1000 ... sha256(6cff1ca02d...) + OK
+## Checking atf-3 0x0005c000 ... sha256(1ceb7c563d...) + OK
+## Checking atf-4 0xfdcce000 ... sha256(673d5b3eb1...) + OK
+## Checking atf-5 0xfdcd0000 ... sha256(59cdd7d1fa...) + OK
+## Checking atf-6 0x0005a000 ... sha256(7a657e895a...) + OK
+Jumping to U-Boot(0x00a00000) via ARM Trusted Firmware(0x00040000)
+Total: 264.13/429.139 ms
+
+INFO:    Preloader serial: 2
+NOTICE:  BL31: v2.3():v2.3-896-g70d3deb59:huan.he, fwver: v1.45
+NOTICE:  BL31: Built : 16:38:07, Mar  4 2025
+INFO:    GICv3 without legacy support detected.
+INFO:    ARM GICv3 driver initialized in EL3
+INFO:    pmu v1 is valid 220114
+INFO:    l3 cache partition cfg-0
+INFO:    dfs DDR fsp_param[0].freq_mhz= 1056MHz
+INFO:    dfs DDR fsp_param[1].freq_mhz= 324MHz
+INFO:    dfs DDR fsp_param[2].freq_mhz= 528MHz
+INFO:    dfs DDR fsp_param[3].freq_mhz= 780MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 0
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0xa00000
+INFO:    SPSR = 0x3c9
+usb dr_mode not found
+usb dr_mode not found
+
+
+U-Boot rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:48 +0000)
+
+Model: Radxa ZERO 3
+MPIDR: 0x0
+PreSerial: 2, raw, 0xfe660000
+DRAM:  7.7 GiB
+Sysmem: init
+Relocation Offset: ed205000
+Relocation fdt: eb7f6d18 - eb7fecd0
+CR: M/C/I
+usb dr_mode not found
+usb dr_mode not found
+Using default environment
+
+Hotkey: ctrl+c
+DM: v1
+dwmmc@fe2b0000: 1, dwmmc@fe2c0000: 2, sdhci@fe310000: 0
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+MMC1: Legacy, 52Mhz
+PartType: EFI
+No misc partition
+boot mode: normal
+FIT: No boot partition
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+I2c0 speed: 100000Hz
+vsel-gpios- not found! Error: -2
+FAN53555 Option[8] Rev[1] Detected!
+fan53555_rk860_calibration>>>>>>hardware have rk860-0, reg[0x0e] = 0x4
+fan53555_rk860_calibration>>>>>>hardware do not have rk860-1
+fan53555_rk860_calibration>>>>>rk860_type = 1
+vdd_cpu init 1000000 uV
+PMIC:  RK8170 (on=0x40, off=0x00)
+vdd_logic init 900000 uV
+vdd_gpu init 900000 uV
+io-domain: OK
+Failed to get scmi clk dev
+dmc_fsp failed, ret=-19
+Override default fdtfile to rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+Model: Radxa ZERO 3
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+CLK: (sync kernel. arm: enter 816000 KHz, init 816000 KHz, kernel 0N/A)
+  apll 816000 KHz
+  dpll 528000 KHz
+  gpll 1188000 KHz
+  cpll 1000000 KHz
+  npll 1200000 KHz
+  vpll 24000 KHz
+  hpll 24000 KHz
+  ppll 200000 KHz
+  armclk 816000 KHz
+  aclk_bus 150000 KHz
+  pclk_bus 100000 KHz
+  aclk_top_high 300000 KHz
+  aclk_top_low 200000 KHz
+  hclk_top 150000 KHz
+  pclk_top 100000 KHz
+  aclk_perimid 300000 KHz
+  hclk_perimid 150000 KHz
+  pclk_pmu 100000 KHz
+No misc partition
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> 
+[console.py: at the U-Boot prompt]
+load mmc 1:3 0x08300000 /usr/lib/linux-image-6.1.84-10-rk2410-nocsf/rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+163428 bytes read in 203 ms (786.1 KiB/s)
+=> mw.l 280000 14000010
+=> mw.l 280004 0
+=> mw.l 280008 0
+=> mw.l 28000c 0
+=> mw.l 280010 10c780
+=> mw.l 280014 0
+=> mw.l 280018 a
+=> mw.l 28001c 0
+=> mw.l 280020 0
+=> mw.l 280024 0
+=> mw.l 280028 0
+=> mw.l 28002c 0
+=> mw.l 280030 0
+=> mw.l 280034 0
+=> mw.l 280038 644d5241
+=> mw.l 28003c 0
+=> mw.l 280040 d5034fdf
+=> mw.l 280044 aa0003f3
+=> mw.l 280048 94000033
+=> mw.l 28004c b0000029
+=> mw.l 280050 91000129
+=> mw.l 280054 9140113f
+=> mw.l 280058 90000029
+=> mw.l 28005c 91000129
+=> mw.l 280060 9000086a
+=> mw.l 280064 911e014a
+=> mw.l 280068 a8817d3f
+=> mw.l 28006c eb0a013f
+=> mw.l 280070 54ffffc3
+=> mw.l 280074 940001bc
+=> mw.l 280078 d5380609
+=> mw.l 28007c d36cbd2a
+=> mw.l 280080 d3504d2b
+=> mw.l 280084 f100015f
+=> mw.l 280088 fa401964
+=> mw.l 28008c 540001e0
+=> mw.l 280090 90000029
+=> mw.l 280094 91000129
+=> mw.l 280098 d280000a
+=> mw.l 28009c d280020b
+=> mw.l 2800a0 d280e02c
+=> mw.l 2800a4 9400000c
+=> mw.l 2800a8 d280006a
+=> mw.l 2800ac d280008b
+=> mw.l 2800b0 d28080ac
+=> mw.l 2800b4 f2e00c0c
+=> mw.l 2800b8 94000007
+=> mw.l 2800bc 9400002c
+=> mw.l 2800c0 aa1303e0
+=> mw.l 2800c4 94000379
+=> mw.l 2800c8 70000e60
+=> mw.l 2800cc 940001e1
+=> mw.l 2800d0 14000234
+=> mw.l 2800d4 aa0a798d
+=> mw.l 2800d8 f82a792d
+=> mw.l 2800dc 9100054a
+=> mw.l 2800e0 eb0b015f
+=> mw.l 2800e4 54ffff83
+=> mw.l 2800e8 d65f03c0
+=> mw.l 2800ec d5034fdf
+=> mw.l 2800f0 aa0003f3
+=> mw.l 2800f4 94000008
+=> mw.l 2800f8 b0000029
+=> mw.l 2800fc 91000129
+=> mw.l 280100 9100066a
+=> mw.l 280104 d372c54a
+=> mw.l 280108 8b2a613f
+=> mw.l 28010c 94000018
+=> mw.l 280110 1400035f
+=> mw.l 280114 d5384249
+=> mw.l 280118 f100213f
+=> mw.l 28011c 54000201
+=> mw.l 280120 d2b00009
+=> mw.l 280124 d51c1109
+=> mw.l 280128 d2867fe9
+=> mw.l 28012c d51c1149
+=> mw.l 280130 d2800069
+=> mw.l 280134 d51ce109
+=> mw.l 280138 d51ce07f
+=> mw.l 28013c d2810009
+=> mw.l 280140 f2a61a09
+=> mw.l 280144 d5181009
+=> mw.l 280148 d28078a9
+=> mw.l 28014c d51c4009
+=> mw.l 280150 10000069
+=> mw.l 280154 d51c4029
+=> mw.l 280158 d69f03e0
+=> mw.l 28015c d2a00609
+=> mw.l 280160 d5181049
+=> mw.l 280164 d5033fdf
+=> mw.l 280168 d65f03c0
+=> mw.l 28016c 90000029
+=> mw.l 280170 91000129
+=> mw.l 280174 d5182009
+=> mw.l 280178 d2809fe9
+=> mw.l 28017c d518a209
+=> mw.l 280180 d286a329
+=> mw.l 280184 f2a01009
+=> mw.l 280188 f2c00049
+=> mw.l 28018c d5182049
+=> mw.l 280190 10fff389
+=> mw.l 280194 d518c009
+=> mw.l 280198 d5033fdf
+=> mw.l 28019c d508871f
+=> mw.l 2801a0 d503379f
+=> mw.l 2801a4 d5033fdf
+=> mw.l 2801a8 d28300a9
+=> mw.l 2801ac f2a61a09
+=> mw.l 2801b0 d5181009
+=> mw.l 2801b4 d5033fdf
+=> mw.l 2801b8 d65f03c0
+=> mw.l 2801bc 0
+=> mw.l 2801c0 0
+=> mw.l 2801c4 0
+=> mw.l 2801c8 0
+=> mw.l 2801cc 0
+=> mw.l 2801d0 0
+=> mw.l 2801d4 0
+=> mw.l 2801d8 0
+=> mw.l 2801dc 0
+=> mw.l 2801e0 0
+=> mw.l 2801e4 0
+=> mw.l 2801e8 0
+=> mw.l 2801ec 0
+=> mw.l 2801f0 0
+=> mw.l 2801f4 0
+=> mw.l 2801f8 0
+=> mw.l 2801fc 0
+=> mw.l 280200 14000001
+=> mw.l 280204 10000400
+=> mw.l 280208 94000192
+=> mw.l 28020c d5385200
+=> mw.l 280210 94000275
+=> mw.l 280214 d5384020
+=> mw.l 280218 94000273
+=> mw.l 28021c d5386000
+=> mw.l 280220 94000271
+=> mw.l 280224 140001df
+=> mw.l 280228 0
+=> mw.l 28022c 0
+=> mw.l 280230 0
+=> mw.l 280234 0
+=> mw.l 280238 0
+=> mw.l 28023c 0
+=> mw.l 280240 0
+=> mw.l 280244 0
+=> mw.l 280248 0
+=> mw.l 28024c 0
+=> mw.l 280250 0
+=> mw.l 280254 0
+=> mw.l 280258 0
+=> mw.l 28025c 0
+=> mw.l 280260 0
+=> mw.l 280264 0
+=> mw.l 280268 0
+=> mw.l 28026c 0
+=> mw.l 280270 0
+=> mw.l 280274 0
+=> mw.l 280278 0
+=> mw.l 28027c 0
+=> mw.l 280280 17ffffe1
+=> mw.l 280284 6172740a
+=> mw.l 280288 65203a70
+=> mw.l 28028c 65207273
+=> mw.l 280290 6620726c
+=> mw.l 280294 74007261
+=> mw.l 280298 20736968
+=> mw.l 28029c 20555043
+=> mw.l 2802a0 6b63616c
+=> mw.l 2802a4 64732073
+=> mw.l 2802a8 6f20746f
+=> mw.l 2802ac 72632072
+=> mw.l 2802b0 a323363
+=> mw.l 2802b4 0
+=> mw.l 2802b8 0
+=> mw.l 2802bc 0
+=> mw.l 2802c0 0
+=> mw.l 2802c4 0
+=> mw.l 2802c8 0
+=> mw.l 2802cc 0
+=> mw.l 2802d0 0
+=> mw.l 2802d4 0
+=> mw.l 2802d8 0
+=> mw.l 2802dc 0
+=> mw.l 2802e0 0
+=> mw.l 2802e4 0
+=> mw.l 2802e8 0
+=> mw.l 2802ec 0
+=> mw.l 2802f0 0
+=> mw.l 2802f4 0
+=> mw.l 2802f8 0
+=> mw.l 2802fc 0
+=> mw.l 280300 17ffffc1
+=> mw.l 280304 0
+=> mw.l 280308 0
+=> mw.l 28030c 0
+=> mw.l 280310 0
+=> mw.l 280314 0
+=> mw.l 280318 0
+=> mw.l 28031c 0
+=> mw.l 280320 0
+=> mw.l 280324 0
+=> mw.l 280328 0
+=> mw.l 28032c 0
+=> mw.l 280330 0
+=> mw.l 280334 0
+=> mw.l 280338 0
+=> mw.l 28033c 0
+=> mw.l 280340 0
+=> mw.l 280344 0
+=> mw.l 280348 0
+=> mw.l 28034c 0
+=> mw.l 280350 0
+=> mw.l 280354 0
+=> mw.l 280358 0
+=> mw.l 28035c 0
+=> mw.l 280360 0
+=> mw.l 280364 0
+=> mw.l 280368 0
+=> mw.l 28036c 0
+=> mw.l 280370 0
+=> mw.l 280374 0
+=> mw.l 280378 0
+=> mw.l 28037c 0
+=> mw.l 280380 17ffffa1
+=> mw.l 280384 b0000829
+=> mw.l 280388 91022129
+=> mw.l 28038c d280040a
+=> mw.l 280390 f940012b
+=> mw.l 280394 eb0a017f
+=> mw.l 280398 540000a2
+=> mw.l 28039c 9100056b
+=> mw.l 2803a0 f900012b
+=> mw.l 2803a4 8b0b1129
+=> mw.l 2803a8 a93f8520
+=> mw.l 2803ac d65f03c0
+=> mw.l 2803b0 a9ba7bfd
+=> mw.l 2803b4 a90153f3
+=> mw.l 2803b8 a9025bf5
+=> mw.l 2803bc a90363f7
+=> mw.l 2803c0 a9046bf9
+=> mw.l 2803c4 a90573fb
+=> mw.l 2803c8 aa0003f8
+=> mw.l 2803cc b40016a0
+=> mw.l 2803d0 29400709
+=> mw.l 2803d4 5ac00929
+=> mw.l 2803d8 18014b4a
+=> mw.l 2803dc 6b0a013f
+=> mw.l 2803e0 54001601
+=> mw.l 2803e4 5ac00821
+=> mw.l 2803e8 97ffffe7
+=> mw.l 2803ec b9401309
+=> mw.l 2803f0 5ac00929
+=> mw.l 2803f4 8b090313
+=> mw.l 2803f8 a8c10660
+=> mw.l 2803fc dac00c00
+=> mw.l 280400 dac00c21
+=> mw.l 280404 aa010009
+=> mw.l 280408 b4000069
+=> mw.l 28040c 97ffffde
+=> mw.l 280410 17fffffa
+=> mw.l 280414 29412b09
+=> mw.l 280418 5ac00929
+=> mw.l 28041c 5ac0094a
+=> mw.l 280420 8b090313
+=> mw.l 280424 8b0a0314
+=> mw.l 280428 d2800015
+=> mw.l 28042c d2800016
+=> mw.l 280430 52800059
+=> mw.l 280434 5280003a
+=> mw.l 280438 5280003b
+=> mw.l 28043c b8404669
+=> mw.l 280440 5ac00929
+=> mw.l 280444 7100113f
+=> mw.l 280448 54ffffa0
+=> mw.l 28044c 7100093f
+=> mw.l 280450 54000320
+=> mw.l 280454 540003a8
+=> mw.l 280458 34001249
+=> mw.l 28045c 910006b5
+=> mw.l 280460 f1000abf
+=> mw.l 280464 54000161
+=> mw.l 280468 100146e1
+=> mw.l 28046c d2800016
+=> mw.l 280470 39400029
+=> mw.l 280474 340000c9
+=> mw.l 280478 910006d6
+=> mw.l 28047c aa1303e0
+=> mw.l 280480 9400009a
+=> mw.l 280484 54ffff61
+=> mw.l 280488 14000002
+=> mw.l 28048c d2800016
+=> mw.l 280490 aa1303e0
+=> mw.l 280494 50014721
+=> mw.l 280498 94000094
+=> mw.l 28049c 1a9f17f7
+=> mw.l 2804a0 38401669
+=> mw.l 2804a4 35ffffe9
+=> mw.l 2804a8 91000e73
+=> mw.l 2804ac 927ef673
+=> mw.l 2804b0 17ffffe3
+=> mw.l 2804b4 f1000abf
+=> mw.l 2804b8 9a9603f6
+=> mw.l 2804bc f10006b5
+=> mw.l 2804c0 54fffbe1
+=> mw.l 2804c4 14000077
+=> mw.l 2804c8 71000d3f
+=> mw.l 2804cc 54000ea1
+=> mw.l 2804d0 28c12a63
+=> mw.l 2804d4 5ac00863
+=> mw.l 2804d8 5ac0094a
+=> mw.l 2804dc 8b0a029c
+=> mw.l 2804e0 aa1303e2
+=> mw.l 2804e4 8b030273
+=> mw.l 2804e8 91000e73
+=> mw.l 2804ec 927ef673
+=> mw.l 2804f0 f1000abf
+=> mw.l 2804f4 540001e0
+=> mw.l 2804f8 540007e8
+=> mw.l 2804fc 10014441
+=> mw.l 280500 94000079
+=> mw.l 280504 54000081
+=> mw.l 280508 52800020
+=> mw.l 28050c 9400006c
+=> mw.l 280510 2a0003f9
+=> mw.l 280514 10014401
+=> mw.l 280518 94000073
+=> mw.l 28051c 54fff901
+=> mw.l 280520 52800020
+=> mw.l 280524 94000066
+=> mw.l 280528 2a0003fa
+=> mw.l 28052c 17ffffc4
+=> mw.l 280530 f10006df
+=> mw.l 280534 fa461ac4
+=> mw.l 280538 540000a1
+=> mw.l 28053c b000082f
+=> mw.l 280540 910001ef
+=> mw.l 280544 d2800110
+=> mw.l 280548 14000044
+=> mw.l 28054c f1000adf
+=> mw.l 280550 54000281
+=> mw.l 280554 30014261
+=> mw.l 280558 94000063
+=> mw.l 28055c 54000081
+=> mw.l 280560 b0000829
+=> mw.l 280564 91126129
+=> mw.l 280568 f9000122
+=> mw.l 28056c b000082f
+=> mw.l 280570 911281ef
+=> mw.l 280574 700141a1
+=> mw.l 280578 9400005b
+=> mw.l 28057c 540000a0
+=> mw.l 280580 910021ef
+=> mw.l 280584 700141c1
+=> mw.l 280588 94000057
+=> mw.l 28058c 54fff581
+=> mw.l 280590 53027c60
+=> mw.l 280594 9400004a
+=> mw.l 280598 f90001e0
+=> mw.l 28059c 17ffffa8
+=> mw.l 2805a0 f10012df
+=> mw.l 2805a4 54000101
+=> mw.l 2805a8 10013ee1
+=> mw.l 2805ac 9400004e
+=> mw.l 2805b0 54fff461
+=> mw.l 2805b4 52800020
+=> mw.l 2805b8 94000041
+=> mw.l 2805bc 2a0003fb
+=> mw.l 2805c0 17ffff9f
+=> mw.l 2805c4 f10016df
+=> mw.l 2805c8 54fff3a1
+=> mw.l 2805cc 30014021
+=> mw.l 2805d0 94000045
+=> mw.l 2805d4 54fff341
+=> mw.l 2805d8 39400049
+=> mw.l 2805dc 7101cd3f
+=> mw.l 2805e0 1a9f17e9
+=> mw.l 2805e4 b000082a
+=> mw.l 2805e8 9112c14a
+=> mw.l 2805ec b9000149
+=> mw.l 2805f0 17ffff93
+=> mw.l 2805f4 f1000ebf
+=> mw.l 2805f8 54fff221
+=> mw.l 2805fc f1000edf
+=> mw.l 280600 540000a1
+=> mw.l 280604 b000082f
+=> mw.l 280608 910221ef
+=> mw.l 28060c d2800410
+=> mw.l 280610 14000012
+=> mw.l 280614 f10012df
+=> mw.l 280618 7a400ae4
+=> mw.l 28061c 54fff100
+=> mw.l 280620 70013ae1
+=> mw.l 280624 94000030
+=> mw.l 280628 54fff0a1
+=> mw.l 28062c 2a1b03e0
+=> mw.l 280630 94000023
+=> mw.l 280634 b0000829
+=> mw.l 280638 910a4129
+=> mw.l 28063c f940012a
+=> mw.l 280640 f101015f
+=> mw.l 280644 54ffefc2
+=> mw.l 280648 9100054a
+=> mw.l 28064c f900012a
+=> mw.l 280650 f82a7920
+=> mw.l 280654 17ffff7a
+=> mw.l 280658 70013921
+=> mw.l 28065c 94000022
+=> mw.l 280660 54ffeee1
+=> mw.l 280664 b1a0329
+=> mw.l 280668 d37ef529
+=> mw.l 28066c eb09007f
+=> mw.l 280670 54ffee63
+=> mw.l 280674 2a1903e0
+=> mw.l 280678 94000011
+=> mw.l 28067c aa0003ed
+=> mw.l 280680 2a1a03e0
+=> mw.l 280684 9400000e
+=> mw.l 280688 aa0003e1
+=> mw.l 28068c aa0d03e0
+=> mw.l 280690 aa0f03e9
+=> mw.l 280694 aa1003ea
+=> mw.l 280698 97ffff3e
+=> mw.l 28069c 17fffff2
+=> mw.l 2806a0 a94573fb
+=> mw.l 2806a4 a9446bf9
+=> mw.l 2806a8 a94363f7
+=> mw.l 2806ac a9425bf5
+=> mw.l 2806b0 a94153f3
+=> mw.l 2806b4 a8c67bfd
+=> mw.l 2806b8 d65f03c0
+=> mw.l 2806bc d280000b
+=> mw.l 2806c0 340000e0
+=> mw.l 2806c4 b840444c
+=> mw.l 2806c8 5ac0098c
+=> mw.l 2806cc aa0b818b
+=> mw.l 2806d0 51000400
+=> mw.l 2806d4 d1001063
+=> mw.l 2806d8 17fffffa
+=> mw.l 2806dc aa0b03e0
+=> mw.l 2806e0 d65f03c0
+=> mw.l 2806e4 aa1c03e0
+=> mw.l 2806e8 3840142a
+=> mw.l 2806ec 5280000c
+=> mw.l 2806f0 340000ea
+=> mw.l 2806f4 38401409
+=> mw.l 2806f8 3840142b
+=> mw.l 2806fc 4a0b0129
+=> mw.l 280700 2a09018c
+=> mw.l 280704 5100054a
+=> mw.l 280708 17fffffa
+=> mw.l 28070c 7100019f
+=> mw.l 280710 d65f03c0
+=> mw.l 280714 580136a9
+=> mw.l 280718 b4000081
+=> mw.l 28071c b000082a
+=> mw.l 280720 9123014a
+=> mw.l 280724 f9000149
+=> mw.l 280728 5801364a
+=> mw.l 28072c 8b000d4a
+=> mw.l 280730 d37cec0b
+=> mw.l 280734 9acb094a
+=> mw.l 280738 5280106b
+=> mw.l 28073c b9000d2b
+=> mw.l 280740 12001d4b
+=> mw.l 280744 b900012b
+=> mw.l 280748 53087d4b
+=> mw.l 28074c b900052b
+=> mw.l 280750 5280006b
+=> mw.l 280754 b9000d2b
+=> mw.l 280758 528000eb
+=> mw.l 28075c b900092b
+=> mw.l 280760 d65f03c0
+=> mw.l 280764 d2bfba49
+=> mw.l 280768 1000016a
+=> mw.l 28076c 528000ed
+=> mw.l 280770 28c1314b
+=> mw.l 280774 b82b692c
+=> mw.l 280778 710005ad
+=> mw.l 28077c 54ffffa1
+=> mw.l 280780 b940052b
+=> mw.l 280784 3657ffeb
+=> mw.l 280788 2940314b
+=> mw.l 28078c b82b692c
+=> mw.l 280790 d65f03c0
+=> mw.l 280794 10c
+=> mw.l 280798 1f1f0505
+=> mw.l 28079c 110
+=> mw.l 2807a0 1f1f0505
+=> mw.l 2807a4 c0
+=> mw.l 2807a8 30000
+=> mw.l 2807ac 4
+=> mw.l 2807b0 20002000
+=> mw.l 2807b4 0
+=> mw.l 2807b8 7fff2076
+=> mw.l 2807bc 4
+=> mw.l 2807c0 11ff1041
+=> mw.l 2807c4 4
+=> mw.l 2807c8 20000000
+=> mw.l 2807cc c0
+=> mw.l 2807d0 30001
+=> mw.l 2807d4 580130a9
+=> mw.l 2807d8 2a0003ea
+=> mw.l 2807dc b4000089
+=> mw.l 2807e0 b940152c
+=> mw.l 2807e4 362fffec
+=> mw.l 2807e8 b900012a
+=> mw.l 2807ec d65f03c0
+=> mw.l 2807f0 58012fc9
+=> mw.l 2807f4 92800000
+=> mw.l 2807f8 b40000a9
+=> mw.l 2807fc b940152a
+=> mw.l 280800 3600006a
+=> mw.l 280804 b9400120
+=> mw.l 280808 92401c00
+=> mw.l 28080c d65f03c0
+=> mw.l 280810 aa1e03eb
+=> mw.l 280814 7100281f
+=> mw.l 280818 54000061
+=> mw.l 28081c 528001aa
+=> mw.l 280820 94000004
+=> mw.l 280824 2a0003ea
+=> mw.l 280828 94000002
+=> mw.l 28082c d65f0160
+=> mw.l 280830 aa1e03f0
+=> mw.l 280834 58012d69
+=> mw.l 280838 97ffffe9
+=> mw.l 28083c b0000829
+=> mw.l 280840 91230129
+=> mw.l 280844 f9400129
+=> mw.l 280848 97ffffe5
+=> mw.l 28084c d65f0200
+=> mw.l 280850 92800001
+=> mw.l 280854 aa0003ed
+=> mw.l 280858 aa0103ee
+=> mw.l 28085c aa1e03ef
+=> mw.l 280860 b400012e
+=> mw.l 280864 384015a0
+=> mw.l 280868 b10005df
+=> mw.l 28086c 54000061
+=> mw.l 280870 340000a0
+=> mw.l 280874 910005ce
+=> mw.l 280878 d10005ce
+=> mw.l 28087c 97ffffe5
+=> mw.l 280880 17fffff8
+=> mw.l 280884 d65f01e0
+=> mw.l 280888 a9bf7bfd
+=> mw.l 28088c a9bf53f3
+=> mw.l 280890 58012a89
+=> mw.l 280894 97ffffd8
+=> mw.l 280898 b6f800c0
+=> mw.l 28089c b0000829
+=> mw.l 2808a0 91230129
+=> mw.l 2808a4 f9400129
+=> mw.l 2808a8 97ffffd3
+=> mw.l 2808ac b7f80420
+=> mw.l 2808b0 2a0003e1
+=> mw.l 2808b4 b0000833
+=> mw.l 2808b8 9112e273
+=> mw.l 2808bc f9420274
+=> mw.l 2808c0 7100343f
+=> mw.l 2808c4 7a4a1824
+=> mw.l 2808c8 54000240
+=> mw.l 2808cc 7101fc3f
+=> mw.l 2808d0 7a481824
+=> mw.l 2808d4 54000140
+=> mw.l 2808d8 7100803f
+=> mw.l 2808dc 54000263
+=> mw.l 2808e0 f10ffe9f
+=> mw.l 2808e4 54000222
+=> mw.l 2808e8 38346a61
+=> mw.l 2808ec 91000694
+=> mw.l 2808f0 2a0103e0
+=> mw.l 2808f4 97ffffc7
+=> mw.l 2808f8 1400000c
+=> mw.l 2808fc b4000174
+=> mw.l 280900 d1000694
+=> mw.l 280904 100127e0
+=> mw.l 280908 97ffffd2
+=> mw.l 28090c 14000007
+=> mw.l 280910 38346a7f
+=> mw.l 280914 52800140
+=> mw.l 280918 97ffffbe
+=> mw.l 28091c aa1403e0
+=> mw.l 280920 f902027f
+=> mw.l 280924 14000003
+=> mw.l 280928 f9020274
+=> mw.l 28092c 92800000
+=> mw.l 280930 a8c153f3
+=> mw.l 280934 a8c17bfd
+=> mw.l 280938 d65f03c0
+=> mw.l 28093c d53be029
+=> mw.l 280940 d53be00a
+=> mw.l 280944 580125ab
+=> mw.l 280948 9aca092c
+=> mw.l 28094c 9b0aa58d
+=> mw.l 280950 9b0b7d80
+=> mw.l 280954 9b0b7dad
+=> mw.l 280958 9aca09ad
+=> mw.l 28095c 8b0d0000
+=> mw.l 280960 d65f03c0
+=> mw.l 280964 b0000829
+=> mw.l 280968 9112c129
+=> mw.l 28096c b9400129
+=> mw.l 280970 34000069
+=> mw.l 280974 d4000003
+=> mw.l 280978 d65f03c0
+=> mw.l 28097c d4000002
+=> mw.l 280980 d65f03c0
+=> mw.l 280984 52800120
+=> mw.l 280988 14000004
+=> mw.l 28098c 52800100
+=> mw.l 280990 14000002
+=> mw.l 280994 52800040
+=> mw.l 280998 72b08000
+=> mw.l 28099c 97fffff2
+=> mw.l 2809a0 d503207f
+=> mw.l 2809a4 17ffffff
+=> mw.l 2809a8 b0000820
+=> mw.l 2809ac 91000000
+=> mw.l 2809b0 f8408401
+=> mw.l 2809b4 d280000c
+=> mw.l 2809b8 d280000d
+=> mw.l 2809bc b4000461
+=> mw.l 2809c0 a8c10c02
+=> mw.l 2809c4 8b030043
+=> mw.l 2809c8 d1000421
+=> mw.l 2809cc b0000824
+=> mw.l 2809d0 91022084
+=> mw.l 2809d4 f8408485
+=> mw.l 2809d8 aa0303ea
+=> mw.l 2809dc 5280000b
+=> mw.l 2809e0 b40001c5
+=> mw.l 2809e4 a8c11c86
+=> mw.l 2809e8 8b0700c7
+=> mw.l 2809ec d10004a5
+=> mw.l 2809f0 eb07005f
+=> mw.l 2809f4 54ffff62
+=> mw.l 2809f8 eb06005f
+=> mw.l 2809fc 54000083
+=> mw.l 280a00 aa0703e2
+=> mw.l 280a04 5280002b
+=> mw.l 280a08 17fffff6
+=> mw.l 280a0c eb0a00df
+=> mw.l 280a10 9a8a30ca
+=> mw.l 280a14 17fffff3
+=> mw.l 280a18 35fffdab
+=> mw.l 280a1c eb03005f
+=> mw.l 280a20 54fffce2
+=> mw.l 280a24 cb020149
+=> mw.l 280a28 eb0d013f
+=> mw.l 280a2c 54000069
+=> mw.l 280a30 aa0203ec
+=> mw.l 280a34 aa0903ed
+=> mw.l 280a38 aa0a03e2
+=> mw.l 280a3c eb03005f
+=> mw.l 280a40 54fffc63
+=> mw.l 280a44 17ffffde
+=> mw.l 280a48 9100fd89
+=> mw.l 280a4c 927ae529
+=> mw.l 280a50 8b0d018a
+=> mw.l 280a54 b000082b
+=> mw.l 280a58 9123216b
+=> mw.l 280a5c a9002969
+=> mw.l 280a60 f900096d
+=> mw.l 280a64 d65f03c0
+=> mw.l 280a68 b0000829
+=> mw.l 280a6c 91232129
+=> mw.l 280a70 a9402d2a
+=> mw.l 280a74 9100fc00
+=> mw.l 280a78 927ae400
+=> mw.l 280a7c 8b00014c
+=> mw.l 280a80 eb0b019f
+=> mw.l 280a84 54000088
+=> mw.l 280a88 f900012c
+=> mw.l 280a8c aa0a03e0
+=> mw.l 280a90 d65f03c0
+=> mw.l 280a94 10011ca0
+=> mw.l 280a98 97ffff6e
+=> mw.l 280a9c 17ffffc1
+=> mw.l 280aa0 aa0003e1
+=> mw.l 280aa4 d2800000
+=> mw.l 280aa8 d280014a
+=> mw.l 280aac 39400029
+=> mw.l 280ab0 5100c129
+=> mw.l 280ab4 7100253f
+=> mw.l 280ab8 54000088
+=> mw.l 280abc 9b0a2400
+=> mw.l 280ac0 91000421
+=> mw.l 280ac4 17fffffa
+=> mw.l 280ac8 d65f03c0
+=> mw.l 280acc 2f00e400
+=> mw.l 280ad0 1e649001
+=> mw.l 280ad4 3940000a
+=> mw.l 280ad8 7100b55f
+=> mw.l 280adc 9a801400
+=> mw.l 280ae0 39400009
+=> mw.l 280ae4 5100c129
+=> mw.l 280ae8 7100253f
+=> mw.l 280aec 540000c8
+=> mw.l 280af0 1e610800
+=> mw.l 280af4 1e620122
+=> mw.l 280af8 1e622800
+=> mw.l 280afc 91000400
+=> mw.l 280b00 17fffff8
+=> mw.l 280b04 3100093f
+=> mw.l 280b08 54000181
+=> mw.l 280b0c 5c0117e4
+=> mw.l 280b10 1e604083
+=> mw.l 280b14 38401c09
+=> mw.l 280b18 5100c129
+=> mw.l 280b1c 7100253f
+=> mw.l 280b20 540000c8
+=> mw.l 280b24 1e620122
+=> mw.l 280b28 1e630842
+=> mw.l 280b2c 1e622800
+=> mw.l 280b30 1e640863
+=> mw.l 280b34 17fffff8
+=> mw.l 280b38 7100b55f
+=> mw.l 280b3c 54000041
+=> mw.l 280b40 1e614000
+=> mw.l 280b44 1e624000
+=> mw.l 280b48 d65f03c0
+=> mw.l 280b4c a9bf7bfd
+=> mw.l 280b50 a9bf53f3
+=> mw.l 280b54 5c0115e1
+=> mw.l 280b58 1e610800
+=> mw.l 280b5c 1e6c1001
+=> mw.l 280b60 1e612800
+=> mw.l 280b64 9e780009
+=> mw.l 280b68 f100013f
+=> mw.l 280b6c 9a9fa129
+=> mw.l 280b70 d2800c8a
+=> mw.l 280b74 9aca0920
+=> mw.l 280b78 9b0aa413
+=> mw.l 280b7c 9400000a
+=> mw.l 280b80 528005c0
+=> mw.l 280b84 97ffff23
+=> mw.l 280b88 d280014a
+=> mw.l 280b8c 9aca0a60
+=> mw.l 280b90 9b0acc13
+=> mw.l 280b94 94000004
+=> mw.l 280b98 aa1303e0
+=> mw.l 280b9c a8c153f3
+=> mw.l 280ba0 a8c17bfd
+=> mw.l 280ba4 a9bd7bfd
+=> mw.l 280ba8 9100c3e1
+=> mw.l 280bac d2800002
+=> mw.l 280bb0 d280014a
+=> mw.l 280bb4 9aca0809
+=> mw.l 280bb8 9b0a812b
+=> mw.l 280bbc 1100c16b
+=> mw.l 280bc0 381ffc2b
+=> mw.l 280bc4 91000442
+=> mw.l 280bc8 aa0903e0
+=> mw.l 280bcc b5ffff40
+=> mw.l 280bd0 aa0103e0
+=> mw.l 280bd4 aa0203e1
+=> mw.l 280bd8 97ffff1f
+=> mw.l 280bdc a8c37bfd
+=> mw.l 280be0 d65f03c0
+=> mw.l 280be4 a9bf7bfd
+=> mw.l 280be8 a9bf53f3
+=> mw.l 280bec aa0003f3
+=> mw.l 280bf0 52800400
+=> mw.l 280bf4 97ffff07
+=> mw.l 280bf8 52800794
+=> mw.l 280bfc 9ad42669
+=> mw.l 280c00 12000d29
+=> mw.l 280c04 100110aa
+=> mw.l 280c08 38696940
+=> mw.l 280c0c 97ffff01
+=> mw.l 280c10 71001294
+=> mw.l 280c14 54ffff4a
+=> mw.l 280c18 a8c153f3
+=> mw.l 280c1c a8c17bfd
+=> mw.l 280c20 d65f03c0
+=> mw.l 280c24 a9bd7bfd
+=> mw.l 280c28 a90153f3
+=> mw.l 280c2c a9025bf5
+=> mw.l 280c30 aa0003f3
+=> mw.l 280c34 aa0203f4
+=> mw.l 280c38 aa0303f5
+=> mw.l 280c3c aa0403f6
+=> mw.l 280c40 aa0103e0
+=> mw.l 280c44 aa0403e1
+=> mw.l 280c48 94000567
+=> mw.l 280c4c aa1303e0
+=> mw.l 280c50 aa1403e1
+=> mw.l 280c54 aa1503e2
+=> mw.l 280c58 aa1603e3
+=> mw.l 280c5c a9425bf5
+=> mw.l 280c60 a94153f3
+=> mw.l 280c64 a8c37bfd
+=> mw.l 280c68 14000002
+=> mw.l 280c6c d2800003
+=> mw.l 280c70 a9be7bfd
+=> mw.l 280c74 a90153f3
+=> mw.l 280c78 b0000833
+=> mw.l 280c7c 91250273
+=> mw.l 280c80 a9010660
+=> mw.l 280c84 a9020e62
+=> mw.l 280c88 f9400669
+=> mw.l 280c8c 52800014
+=> mw.l 280c90 f100053f
+=> mw.l 280c94 54000089
+=> mw.l 280c98 52800034
+=> mw.l 280c9c b8f40274
+=> mw.l 280ca0 11000694
+=> mw.l 280ca4 d2800000
+=> mw.l 280ca8 94000012
+=> mw.l 280cac f9400669
+=> mw.l 280cb0 b000082a
+=> mw.l 280cb4 9126014a
+=> mw.l 280cb8 d280002b
+=> mw.l 280cbc eb09017f
+=> mw.l 280cc0 54000122
+=> mw.l 280cc4 8b0b194c
+=> mw.l 280cc8 88dffd8d
+=> mw.l 280ccc 6b1401bf
+=> mw.l 280cd0 54000060
+=> mw.l 280cd4 d503203f
+=> mw.l 280cd8 17fffffc
+=> mw.l 280cdc 9100056b
+=> mw.l 280ce0 17fffff7
+=> mw.l 280ce4 a94153f3
+=> mw.l 280ce8 a8c27bfd
+=> mw.l 280cec d65f03c0
+=> mw.l 280cf0 b0000829
+=> mw.l 280cf4 91250129
+=> mw.l 280cf8 f940052a
+=> mw.l 280cfc f100015f
+=> mw.l 280d00 9a9f154a
+=> mw.l 280d04 a942312b
+=> mw.l 280d08 d100054d
+=> mw.l 280d0c 9b0b3403
+=> mw.l 280d10 9aca0863
+=> mw.l 280d14 91000400
+=> mw.l 280d18 9b0b3404
+=> mw.l 280d1c 9aca0884
+=> mw.l 280d20 eb0a001f
+=> mw.l 280d24 9a840164
+=> mw.l 280d28 eb03009f
+=> mw.l 280d2c 54000109
+=> mw.l 280d30 a9410520
+=> mw.l 280d34 b400006c
+=> mw.l 280d38 aa0c03e2
+=> mw.l 280d3c 1400056b
+=> mw.l 280d40 aa0303e2
+=> mw.l 280d44 aa0403e3
+=> mw.l 280d48 140007ab
+=> mw.l 280d4c d65f03c0
+=> mw.l 280d50 aa0003f3
+=> mw.l 280d54 b0000834
+=> mw.l 280d58 91250294
+=> mw.l 280d5c b0000836
+=> mw.l 280d60 912602d6
+=> mw.l 280d64 8b131ad6
+=> mw.l 280d68 52800015
+=> mw.l 280d6c 88dffe89
+=> mw.l 280d70 6b15013f
+=> mw.l 280d74 54000061
+=> mw.l 280d78 d503203f
+=> mw.l 280d7c 17fffffc
+=> mw.l 280d80 2a0903f5
+=> mw.l 280d84 b9400689
+=> mw.l 280d88 35ffe069
+=> mw.l 280d8c f9400689
+=> mw.l 280d90 eb09027f
+=> mw.l 280d94 54000062
+=> mw.l 280d98 aa1303e0
+=> mw.l 280d9c 97ffffd5
+=> mw.l 280da0 889ffed5
+=> mw.l 280da4 17fffff2
+=> mw.l 280da8 b0000829
+=> mw.l 280dac 91250129
+=> mw.l 280db0 5280002a
+=> mw.l 280db4 b900052a
+=> mw.l 280db8 b8ea012a
+=> mw.l 280dbc d65f03c0
+=> mw.l 280dc0 a9bc7bfd
+=> mw.l 280dc4 a90153f3
+=> mw.l 280dc8 a9025bf5
+=> mw.l 280dcc a90363f7
+=> mw.l 280dd0 aa0003f3
+=> mw.l 280dd4 b0000834
+=> mw.l 280dd8 91240294
+=> mw.l 280ddc 52800038
+=> mw.l 280de0 b9000298
+=> mw.l 280de4 f100067f
+=> mw.l 280de8 54000400
+=> mw.l 280dec d53800b5
+=> mw.l 280df0 92405eb5
+=> mw.l 280df4 b0000836
+=> mw.l 280df8 910a42d6
+=> mw.l 280dfc f84086d7
+=> mw.l 280e00 b4000217
+=> mw.l 280e04 f101031f
+=> mw.l 280e08 fa533304
+=> mw.l 280e0c 540001a0
+=> mw.l 280e10 f84086c1
+=> mw.l 280e14 d10006f7
+=> mw.l 280e18 eb15003f
+=> mw.l 280e1c 54ffff20
+=> mw.l 280e20 52800060
+=> mw.l 280e24 72b88000
+=> mw.l 280e28 10ff9622
+=> mw.l 280e2c aa1803e3
+=> mw.l 280e30 97fffecd
+=> mw.l 280e34 b5fffe60
+=> mw.l 280e38 91000718
+=> mw.l 280e3c 17fffff1
+=> mw.l 280e40 97fffebf
+=> mw.l 280e44 aa0003f7
+=> mw.l 280e48 88dffe89
+=> mw.l 280e4c eb18013f
+=> mw.l 280e50 540000c2
+=> mw.l 280e54 97fffeba
+=> mw.l 280e58 cb170000
+=> mw.l 280e5c 58000229
+=> mw.l 280e60 eb09001f
+=> mw.l 280e64 54ffff23
+=> mw.l 280e68 88dffe80
+=> mw.l 280e6c b0000829
+=> mw.l 280e70 91250129
+=> mw.l 280e74 f9000520
+=> mw.l 280e78 a94363f7
+=> mw.l 280e7c a9425bf5
+=> mw.l 280e80 a94153f3
+=> mw.l 280e84 a8c47bfd
+=> mw.l 280e88 d65f03c0
+=> mw.l 280e8c b0000829
+=> mw.l 280e90 91240129
+=> mw.l 280e94 52800020
+=> mw.l 280e98 b8e00120
+=> mw.l 280e9c 17ffffad
+=> mw.l 280ea0 8f0d180
+=> mw.l 280ea4 0
+=> mw.l 280ea8 97fffd42
+=> mw.l 280eac d2800000
+=> mw.l 280eb0 90000861
+=> mw.l 280eb4 911e0021
+=> mw.l 280eb8 97fffd33
+=> mw.l 280ebc b0000829
+=> mw.l 280ec0 91128129
+=> mw.l 280ec4 a9400520
+=> mw.l 280ec8 cb000021
+=> mw.l 280ecc 97fffd2e
+=> mw.l 280ed0 d2b80000
+=> mw.l 280ed4 d2a80001
+=> mw.l 280ed8 97fffd2b
+=> mw.l 280edc 97fffeb3
+=> mw.l 280ee0 d0000839
+=> mw.l 280ee4 91260339
+=> mw.l 280ee8 d2801009
+=> mw.l 280eec d281000a
+=> mw.l 280ef0 a9002b29
+=> mw.l 280ef4 d2800549
+=> mw.l 280ef8 f9002329
+=> mw.l 280efc 1800faa9
+=> mw.l 280f00 b9005329
+=> mw.l 280f04 d2800cc9
+=> mw.l 280f08 d298400a
+=> mw.l 280f0c f2a0002a
+=> mw.l 280f10 a907ab29
+=> mw.l 280f14 94000067
+=> mw.l 280f18 f9400b20
+=> mw.l 280f1c 97ffffa9
+=> mw.l 280f20 f9003720
+=> mw.l 280f24 b0000829
+=> mw.l 280f28 91128129
+=> mw.l 280f2c a9400520
+=> mw.l 280f30 eb000021
+=> mw.l 280f34 10011189
+=> mw.l 280f38 540000a0
+=> mw.l 280f3c f9400722
+=> mw.l 280f40 94000608
+=> mw.l 280f44 50011249
+=> mw.l 280f48 b4000060
+=> mw.l 280f4c aa0903e0
+=> mw.l 280f50 97fffed2
+=> mw.l 280f54 940001d3
+=> mw.l 280f58 a9478329
+=> mw.l 280f5c f101bd3f
+=> mw.l 280f60 540001c0
+=> mw.l 280f64 f101d13f
+=> mw.l 280f68 9a9f17e1
+=> mw.l 280f6c 97fffdea
+=> mw.l 280f70 f9403f29
+=> mw.l 280f74 f101d13f
+=> mw.l 280f78 54000100
+=> mw.l 280f7c 10004629
+=> mw.l 280f80 f9004729
+=> mw.l 280f84 f9403720
+=> mw.l 280f88 90000869
+=> mw.l 280f8c 91190129
+=> mw.l 280f90 f9401d21
+=> mw.l 280f94 940001ed
+=> mw.l 280f98 f9402f21
+=> mw.l 280f9c b40000c1
+=> mw.l 280fa0 d0000820
+=> mw.l 280fa4 91284000
+=> mw.l 280fa8 9400009c
+=> mw.l 280fac f9401f29
+=> mw.l 280fb0 b50007c9
+=> mw.l 280fb4 500103a0
+=> mw.l 280fb8 97fffe26
+=> mw.l 280fbc f9404729
+=> mw.l 280fc0 b4000049
+=> mw.l 280fc4 940001ec
+=> mw.l 280fc8 97fffe30
+=> mw.l 280fcc b7ffff80
+=> mw.l 280fd0 b4ffff20
+=> mw.l 280fd4 aa0003e1
+=> mw.l 280fd8 b0000820
+=> mw.l 280fdc 9112e000
+=> mw.l 280fe0 39400009
+=> mw.l 280fe4 7100bd3f
+=> mw.l 280fe8 54000060
+=> mw.l 280fec 9400008b
+=> mw.l 280ff0 17fffff1
+=> mw.l 280ff4 5000f741
+=> mw.l 280ff8 39400029
+=> mw.l 280ffc 340004c9
+=> mw.l 281000 aa0003e2
+=> mw.l 281004 38401429
+=> mw.l 281008 3840144a
+=> mw.l 28100c 6b0a013f
+=> mw.l 281010 540000c1
+=> mw.l 281014 35ffff89
+=> mw.l 281018 39400029
+=> mw.l 28101c 1000010a
+=> mw.l 281020 8b09094a
+=> mw.l 281024 d61f0140
+=> mw.l 281028 34000069
+=> mw.l 28102c 38401429
+=> mw.l 281030 17fffffe
+=> mw.l 281034 91000421
+=> mw.l 281038 17fffff0
+=> mw.l 28103c 14000007
+=> mw.l 281040 14000009
+=> mw.l 281044 1400000c
+=> mw.l 281048 1400000e
+=> mw.l 28104c 14000012
+=> mw.l 281050 14000014
+=> mw.l 281054 14000015
+=> mw.l 281058 f900333f
+=> mw.l 28105c 500100a0
+=> mw.l 281060 1400000e
+=> mw.l 281064 d2800029
+=> mw.l 281068 f9000f29
+=> mw.l 28106c 500100e0
+=> mw.l 281070 1400000a
+=> mw.l 281074 f9000f3f
+=> mw.l 281078 50010100
+=> mw.l 28107c 14000007
+=> mw.l 281080 f900333f
+=> mw.l 281084 500109e0
+=> mw.l 281088 d28006a1
+=> mw.l 28108c 94000063
+=> mw.l 281090 17ffffc9
+=> mw.l 281094 3000fd00
+=> mw.l 281098 97fffdee
+=> mw.l 28109c 17ffffc6
+=> mw.l 2810a0 97ffff42
+=> mw.l 2810a4 97fffe38
+=> mw.l 2810a8 97ffff40
+=> mw.l 2810ac 97fffe38
+=> mw.l 2810b0 a9be7bfd
+=> mw.l 2810b4 a90153f3
+=> mw.l 2810b8 90000829
+=> mw.l 2810bc 91126129
+=> mw.l 2810c0 f9400133
+=> mw.l 2810c4 b4000713
+=> mw.l 2810c8 39400269
+=> mw.l 2810cc 340006c9
+=> mw.l 2810d0 7100813f
+=> mw.l 2810d4 9a931673
+=> mw.l 2810d8 54ffff80
+=> mw.l 2810dc 1000ebd4
+=> mw.l 2810e0 39400289
+=> mw.l 2810e4 34000209
+=> mw.l 2810e8 aa1303e1
+=> mw.l 2810ec 38401689
+=> mw.l 2810f0 34000109
+=> mw.l 2810f4 3840142a
+=> mw.l 2810f8 6b0a013f
+=> mw.l 2810fc 54ffff80
+=> mw.l 281100 38401689
+=> mw.l 281104 35ffffe9
+=> mw.l 281108 91000a94
+=> mw.l 28110c 17fffff5
+=> mw.l 281110 3840142a
+=> mw.l 281114 7100f55f
+=> mw.l 281118 540000a0
+=> mw.l 28111c 91000a94
+=> mw.l 281120 17fffff0
+=> mw.l 281124 aa1303e1
+=> mw.l 281128 1000edb4
+=> mw.l 28112c aa0103f3
+=> mw.l 281130 39400289
+=> mw.l 281134 90000820
+=> mw.l 281138 9112e000
+=> mw.l 28113c b000082a
+=> mw.l 281140 9128414a
+=> mw.l 281144 7100093f
+=> mw.l 281148 9a800140
+=> mw.l 28114c aa0003eb
+=> mw.l 281150 94000018
+=> mw.l 281154 39400289
+=> mw.l 281158 3940068a
+=> mw.l 28115c 71000d3f
+=> mw.l 281160 54fffb48
+=> mw.l 281164 54000043
+=> mw.l 281168 39400161
+=> mw.l 28116c 7100093f
+=> mw.l 281170 54000063
+=> mw.l 281174 f82a6b21
+=> mw.l 281178 17ffffd4
+=> mw.l 28117c aa0b03e0
+=> mw.l 281180 350000a9
+=> mw.l 281184 97fffe47
+=> mw.l 281188 3940068a
+=> mw.l 28118c f82a6b20
+=> mw.l 281190 17ffffce
+=> mw.l 281194 97fffe4e
+=> mw.l 281198 3940068a
+=> mw.l 28119c bc2a6b20
+=> mw.l 2811a0 17ffffca
+=> mw.l 2811a4 a94153f3
+=> mw.l 2811a8 a8c27bfd
+=> mw.l 2811ac d65f03c0
+=> mw.l 2811b0 d2800001
+=> mw.l 2811b4 5280040d
+=> mw.l 2811b8 39400269
+=> mw.l 2811bc 7100893f
+=> mw.l 2811c0 54000061
+=> mw.l 2811c4 5280044d
+=> mw.l 2811c8 91000673
+=> mw.l 2811cc 39400269
+=> mw.l 2811d0 34000209
+=> mw.l 2811d4 91000673
+=> mw.l 2811d8 6b0d013f
+=> mw.l 2811dc 540001a0
+=> mw.l 2811e0 52800b8e
+=> mw.l 2811e4 710089bf
+=> mw.l 2811e8 7a4e0120
+=> mw.l 2811ec 54000081
+=> mw.l 2811f0 39400269
+=> mw.l 2811f4 340000e9
+=> mw.l 2811f8 91000673
+=> mw.l 2811fc f10ffc3f
+=> mw.l 281200 54fffe62
+=> mw.l 281204 38216809
+=> mw.l 281208 91000421
+=> mw.l 28120c 17fffff0
+=> mw.l 281210 3821681f
+=> mw.l 281214 d65f03c0
+=> mw.l 281218 a9bd7bfd
+=> mw.l 28121c f9000bf3
+=> mw.l 281220 d2800002
+=> mw.l 281224 f9400f23
+=> mw.l 281228 f100007f
+=> mw.l 28122c 9a9f07e3
+=> mw.l 281230 d37ff863
+=> mw.l 281234 91010324
+=> mw.l 281238 10ffb0e5
+=> mw.l 28123c f9404726
+=> mw.l 281240 bd404b20
+=> mw.l 281244 bd405321
+=> mw.l 281248 910063e7
+=> mw.l 28124c 94000029
+=> mw.l 281250 52800140
+=> mw.l 281254 97fffd6f
+=> mw.l 281258 f0000853
+=> mw.l 28125c 91190273
+=> mw.l 281260 1000f5a0
+=> mw.l 281264 f9409261
+=> mw.l 281268 79403be2
+=> mw.l 28126c 940000dc
+=> mw.l 281270 1000f580
+=> mw.l 281274 794037e1
+=> mw.l 281278 f94013e2
+=> mw.l 28127c aa0103e3
+=> mw.l 281280 940000ec
+=> mw.l 281284 3000f600
+=> mw.l 281288 97fffd72
+=> mw.l 28128c 7000f4e0
+=> mw.l 281290 79403be1
+=> mw.l 281294 f94017e2
+=> mw.l 281298 f1000423
+=> mw.l 28129c 9a9f8463
+=> mw.l 2812a0 f100003f
+=> mw.l 2812a4 9a9f1063
+=> mw.l 2812a8 940000e2
+=> mw.l 2812ac 5000f500
+=> mw.l 2812b0 97fffd68
+=> mw.l 2812b4 f9403720
+=> mw.l 2812b8 97fffe3b
+=> mw.l 2812bc 3000f500
+=> mw.l 2812c0 97fffd64
+=> mw.l 2812c4 79403fe0
+=> mw.l 2812c8 97fffe37
+=> mw.l 2812cc 528005e0
+=> mw.l 2812d0 97fffd50
+=> mw.l 2812d4 f9401e60
+=> mw.l 2812d8 97fffe33
+=> mw.l 2812dc 52800140
+=> mw.l 2812e0 97fffd4c
+=> mw.l 2812e4 f9400bf3
+=> mw.l 2812e8 a8c37bfd
+=> mw.l 2812ec d65f03c0
+=> mw.l 2812f0 a9b77bfd
+=> mw.l 2812f4 910003fd
+=> mw.l 2812f8 a90153f3
+=> mw.l 2812fc a9025bf5
+=> mw.l 281300 a90363f7
+=> mw.l 281304 a90473fb
+=> mw.l 281308 f9002bfa
+=> mw.l 28130c a90613e3
+=> mw.l 281310 a9071be5
+=> mw.l 281314 f90043e7
+=> mw.l 281318 2d1107e0
+=> mw.l 28131c f9400338
+=> mw.l 281320 f100005f
+=> mw.l 281324 9a820318
+=> mw.l 281328 aa0003f4
+=> mw.l 28132c aa0103f5
+=> mw.l 281330 f0000853
+=> mw.l 281334 91190273
+=> mw.l 281338 927e0069
+=> mw.l 28133c f9403b2a
+=> mw.l 281340 f9003b29
+=> mw.l 281344 f940332b
+=> mw.l 281348 eb0a013f
+=> mw.l 28134c fa401964
+=> mw.l 281350 54000080
+=> mw.l 281354 5000ebc0
+=> mw.l 281358 97fffd3e
+=> mw.l 28135c 14000003
+=> mw.l 281360 f94033e9
+=> mw.l 281364 36000049
+=> mw.l 281368 f900333f
+=> mw.l 28136c aa1403e0
+=> mw.l 281370 aa1503e1
+=> mw.l 281374 f9408e62
+=> mw.l 281378 d2840003
+=> mw.l 28137c f9401329
+=> mw.l 281380 b4000069
+=> mw.l 281384 94000498
+=> mw.l 281388 14000004
+=> mw.l 28138c f94033e4
+=> mw.l 281390 d3410484
+=> mw.l 281394 940004cc
+=> mw.l 281398 aa0003f4
+=> mw.l 28139c f9403335
+=> mw.l 2813a0 f9401e6a
+=> mw.l 2813a4 f94033eb
+=> mw.l 2813a8 f9401729
+=> mw.l 2813ac b5000149
+=> mw.l 2813b0 b4000155
+=> mw.l 2813b4 8b1402a9
+=> mw.l 2813b8 91010129
+=> mw.l 2813bc eb0a013f
+=> mw.l 2813c0 540000c3
+=> mw.l 2813c4 92800000
+=> mw.l 2813c8 37100dcb
+=> mw.l 2813cc 5000e6e0
+=> mw.l 2813d0 97fffd20
+=> mw.l 2813d4 d2800015
+=> mw.l 2813d8 f9401e6a
+=> mw.l 2813dc eb0a029f
+=> mw.l 2813e0 9a8a9294
+=> mw.l 2813e4 f94033eb
+=> mw.l 2813e8 371000ab
+=> mw.l 2813ec 3000e8c0
+=> mw.l 2813f0 f9408e61
+=> mw.l 2813f4 aa1403e2
+=> mw.l 2813f8 94000079
+=> mw.l 2813fc 97fffd50
+=> mw.l 281400 aa0003fb
+=> mw.l 281404 d2800016
+=> mw.l 281408 d280005a
+=> mw.l 28140c b40001d4
+=> mw.l 281410 94000063
+=> mw.l 281414 b5000180
+=> mw.l 281418 f9408e69
+=> mw.l 28141c b8767920
+=> mw.l 281420 aa1503e1
+=> mw.l 281424 910006d6
+=> mw.l 281428 eb1402df
+=> mw.l 28142c 9a9f17e2
+=> mw.l 281430 9400054c
+=> mw.l 281434 910006b5
+=> mw.l 281438 eb1402df
+=> mw.l 28143c 54fffea3
+=> mw.l 281440 d280001a
+=> mw.l 281444 97fffd3e
+=> mw.l 281448 cb1b001b
+=> mw.l 28144c aa0003fc
+=> mw.l 281450 b40000da
+=> mw.l 281454 aa1603f4
+=> mw.l 281458 d2800016
+=> mw.l 28145c d280001c
+=> mw.l 281460 f9403335
+=> mw.l 281464 14000040
+=> mw.l 281468 d2800016
+=> mw.l 28146c 94000051
+=> mw.l 281470 aa0003f7
+=> mw.l 281474 a9452a69
+=> mw.l 281478 eb1802df
+=> mw.l 28147c fa4932e4
+=> mw.l 281480 fa4a12e4
+=> mw.l 281484 54000320
+=> mw.l 281488 f9409269
+=> mw.l 28148c b8367937
+=> mw.l 281490 910006d6
+=> mw.l 281494 aa1703e0
+=> mw.l 281498 940004a5
+=> mw.l 28149c f9403be9
+=> mw.l 2814a0 d63f0120
+=> mw.l 2814a4 d280007a
+=> mw.l 2814a8 f9401e69
+=> mw.l 2814ac eb0902bf
+=> mw.l 2814b0 540001c2
+=> mw.l 2814b4 d280003a
+=> mw.l 2814b8 eb1802df
+=> mw.l 2814bc 54000162
+=> mw.l 2814c0 d280005a
+=> mw.l 2814c4 94000036
+=> mw.l 2814c8 b5000100
+=> mw.l 2814cc d280001a
+=> mw.l 2814d0 aa1703e0
+=> mw.l 2814d4 aa1503e1
+=> mw.l 2814d8 d2800022
+=> mw.l 2814dc 94000521
+=> mw.l 2814e0 910006b5
+=> mw.l 2814e4 17ffffe2
+=> mw.l 2814e8 97fffd15
+=> mw.l 2814ec cb1c001c
+=> mw.l 2814f0 f9401729
+=> mw.l 2814f4 b4000069
+=> mw.l 2814f8 d2800015
+=> mw.l 2814fc 14000019
+=> mw.l 281500 d1000749
+=> mw.l 281504 f100053f
+=> mw.l 281508 540000c8
+=> mw.l 28150c aa1703e0
+=> mw.l 281510 aa1503e1
+=> mw.l 281514 d2800002
+=> mw.l 281518 94000512
+=> mw.l 28151c 910006b5
+=> mw.l 281520 f9401329
+=> mw.l 281524 f9401e6a
+=> mw.l 281528 91000aab
+=> mw.l 28152c eb0a017f
+=> mw.l 281530 fa409920
+=> mw.l 281534 54000161
+=> mw.l 281538 528a0ba0
+=> mw.l 28153c 72a00040
+=> mw.l 281540 aa1503e1
+=> mw.l 281544 d2800002
+=> mw.l 281548 94000506
+=> mw.l 28154c 528018c0
+=> mw.l 281550 910006a1
+=> mw.l 281554 d2800002
+=> mw.l 281558 94000502
+=> mw.l 28155c 91000ab5
+=> mw.l 281560 f9003335
+=> mw.l 281564 f94043e9
+=> mw.l 281568 7900013a
+=> mw.l 28156c 79000534
+=> mw.l 281570 79000936
+=> mw.l 281574 79000d35
+=> mw.l 281578 a900f13b
+=> mw.l 28157c aa1a03e0
+=> mw.l 281580 f9402bfa
+=> mw.l 281584 a94473fb
+=> mw.l 281588 a94363f7
+=> mw.l 28158c a9425bf5
+=> mw.l 281590 a94153f3
+=> mw.l 281594 a8c97bfd
+=> mw.l 281598 d65f03c0
+=> mw.l 28159c f9403fa9
+=> mw.l 2815a0 d2800000
+=> mw.l 2815a4 b4000049
+=> mw.l 2815a8 d61f0120
+=> mw.l 2815ac d65f03c0
+=> mw.l 2815b0 f9407a60
+=> mw.l 2815b4 bd408ba0
+=> mw.l 2815b8 1e202008
+=> mw.l 2815bc 5400006c
+=> mw.l 2815c0 f9401a61
+=> mw.l 2815c4 14000268
+=> mw.l 2815c8 f9407e61
+=> mw.l 2815cc f9401a62
+=> mw.l 2815d0 bd408fa1
+=> mw.l 2815d4 f94037a3
+=> mw.l 2815d8 1400029e
+=> mw.l 2815dc f9401b29
+=> mw.l 2815e0 b4000269
+=> mw.l 2815e4 a9be7bfd
+=> mw.l 2815e8 a90153f3
+=> mw.l 2815ec aa0103f3
+=> mw.l 2815f0 8b020834
+=> mw.l 2815f4 97fffc97
+=> mw.l 2815f8 eb14027f
+=> mw.l 2815fc 54000102
+=> mw.l 281600 b8404660
+=> mw.l 281604 97fffd68
+=> mw.l 281608 eb14027f
+=> mw.l 28160c 54000082
+=> mw.l 281610 52800580
+=> mw.l 281614 97fffc7f
+=> mw.l 281618 17fffff8
+=> mw.l 28161c 52800140
+=> mw.l 281620 97fffc7c
+=> mw.l 281624 a94153f3
+=> mw.l 281628 a8c27bfd
+=> mw.l 28162c d65f03c0
+=> mw.l 281630 a9bd7bfd
+=> mw.l 281634 a90153f3
+=> mw.l 281638 f90013f5
+=> mw.l 28163c aa0103f3
+=> mw.l 281640 f100005f
+=> mw.l 281644 9a9f1454
+=> mw.l 281648 aa0303f5
+=> mw.l 28164c 97fffc81
+=> mw.l 281650 aa1303e0
+=> mw.l 281654 97fffd54
+=> mw.l 281658 5000d6e0
+=> mw.l 28165c 97fffc7d
+=> mw.l 281660 9e630280
+=> mw.l 281664 5c00bee1
+=> mw.l 281668 1e611800
+=> mw.l 28166c 97fffd38
+=> mw.l 281670 7000d660
+=> mw.l 281674 97fffc77
+=> mw.l 281678 9e6302a0
+=> mw.l 28167c 5c00be61
+=> mw.l 281680 1e610800
+=> mw.l 281684 9e630281
+=> mw.l 281688 1e611800
+=> mw.l 28168c 97fffd30
+=> mw.l 281690 f94013f5
+=> mw.l 281694 a94153f3
+=> mw.l 281698 a8c37bfd
+=> mw.l 28169c d65f03c0
+=> mw.l 2816a0 a9be7bfd
+=> mw.l 2816a4 a90153f3
+=> mw.l 2816a8 f0000853
+=> mw.l 2816ac 91190273
+=> mw.l 2816b0 5000c3a0
+=> mw.l 2816b4 97fffc67
+=> mw.l 2816b8 f9403720
+=> mw.l 2816bc 97fffd3a
+=> mw.l 2816c0 1000c760
+=> mw.l 2816c4 97fffc63
+=> mw.l 2816c8 90000829
+=> mw.l 2816cc 910a4129
+=> mw.l 2816d0 f9400120
+=> mw.l 2816d4 97fffd34
+=> mw.l 2816d8 1000c700
+=> mw.l 2816dc 97fffc5d
+=> mw.l 2816e0 90000829
+=> mw.l 2816e4 91232129
+=> mw.l 2816e8 f9400920
+=> mw.l 2816ec d354fc00
+=> mw.l 2816f0 97fffd2d
+=> mw.l 2816f4 1000c680
+=> mw.l 2816f8 97fffc56
+=> mw.l 2816fc 90000829
+=> mw.l 281700 91128129
+=> mw.l 281704 a940012a
+=> mw.l 281708 cb0a0000
+=> mw.l 28170c d354fc00
+=> mw.l 281710 97fffd25
+=> mw.l 281714 1000c600
+=> mw.l 281718 97fffc4e
+=> mw.l 28171c f9400a60
+=> mw.l 281720 97fffd21
+=> mw.l 281724 7000c5a0
+=> mw.l 281728 97fffc4a
+=> mw.l 28172c f9401e60
+=> mw.l 281730 97fffd1d
+=> mw.l 281734 3000c5a0
+=> mw.l 281738 97fffc46
+=> mw.l 28173c a94153f3
+=> mw.l 281740 a8c27bfd
+=> mw.l 281744 d65f03c0
+=> mw.l 281748 b0000829
+=> mw.l 28174c 91384129
+=> mw.l 281750 5280002a
+=> mw.l 281754 3920612a
+=> mw.l 281758 39206520
+=> mw.l 28175c 79103521
+=> mw.l 281760 d0000821
+=> mw.l 281764 9118a021
+=> mw.l 281768 d2800082
+=> mw.l 28176c 52801020
+=> mw.l 281770 1400008f
+=> mw.l 281774 a9bd7bfd
+=> mw.l 281778 94000043
+=> mw.l 28177c b7f80520
+=> mw.l 281780 7100081f
+=> mw.l 281784 540004e0
+=> mw.l 281788 7100041f
+=> mw.l 28178c 54000100
+=> mw.l 281790 71000c1f
+=> mw.l 281794 52800040
+=> mw.l 281798 54000421
+=> mw.l 28179c 52800060
+=> mw.l 2817a0 b50003e2
+=> mw.l 2817a4 97ffffef
+=> mw.l 2817a8 1400001e
+=> mw.l 2817ac 52800060
+=> mw.l 2817b0 f100445f
+=> mw.l 2817b4 54000343
+=> mw.l 2817b8 79400023
+=> mw.l 2817bc 71000c7f
+=> mw.l 2817c0 540002e8
+=> mw.l 2817c4 b27e0063
+=> mw.l 2817c8 91004020
+=> mw.l 2817cc bd400420
+=> mw.l 2817d0 bd400821
+=> mw.l 2817d4 b9400c29
+=> mw.l 2817d8 d0000824
+=> mw.l 2817dc 9118c084
+=> mw.l 2817e0 f9000089
+=> mw.l 2817e4 79400429
+=> mw.l 2817e8 d1004041
+=> mw.l 2817ec aa0903e2
+=> mw.l 2817f0 100001c5
+=> mw.l 2817f4 100002a6
+=> mw.l 2817f8 910043e7
+=> mw.l 2817fc 97fffebd
+=> mw.l 281800 b7f800c0
+=> mw.l 281804 910043e1
+=> mw.l 281808 d2800302
+=> mw.l 28180c 52801060
+=> mw.l 281810 94000067
+=> mw.l 281814 14000003
+=> mw.l 281818 528000a0
+=> mw.l 28181c 9400005f
+=> mw.l 281820 a8c37bfd
+=> mw.l 281824 d65f03c0
+=> mw.l 281828 b40000a1
+=> mw.l 28182c aa0103e2
+=> mw.l 281830 aa0003e1
+=> mw.l 281834 52801040
+=> mw.l 281838 1400005d
+=> mw.l 28183c d65f03c0
+=> mw.l 281840 d2800009
+=> mw.l 281844 14000002
+=> mw.l 281848 d2800029
+=> mw.l 28184c a9bf7bfd
+=> mw.l 281850 a9bf53f3
+=> mw.l 281854 aa0903f3
+=> mw.l 281858 9400000b
+=> mw.l 28185c b7f800a0
+=> mw.l 281860 7100081f
+=> mw.l 281864 54000080
+=> mw.l 281868 52800080
+=> mw.l 28186c 9400004b
+=> mw.l 281870 d2800013
+=> mw.l 281874 aa1303e0
+=> mw.l 281878 a8c153f3
+=> mw.l 28187c a8c17bfd
+=> mw.l 281880 d65f03c0
+=> mw.l 281884 a9bf7bfd
+=> mw.l 281888 a9bf53f3
+=> mw.l 28188c b0000833
+=> mw.l 281890 91384273
+=> mw.l 281894 f9440a74
+=> mw.l 281898 97fffbd6
+=> mw.l 28189c b7f80640
+=> mw.l 2818a0 b40000c0
+=> mw.l 2818a4 f1202a9f
+=> mw.l 2818a8 54000042
+=> mw.l 2818ac 38346a60
+=> mw.l 2818b0 91000694
+=> mw.l 2818b4 17fffff9
+=> mw.l 2818b8 aa1403e2
+=> mw.l 2818bc d2800014
+=> mw.l 2818c0 b4fffec2
+=> mw.l 2818c4 f120285f
+=> mw.l 2818c8 540004a8
+=> mw.l 2818cc d2800003
+=> mw.l 2818d0 d2800004
+=> mw.l 2818d4 38636a65
+=> mw.l 2818d8 91000463
+=> mw.l 2818dc 510004a6
+=> mw.l 2818e0 8b060067
+=> mw.l 2818e4 eb0200ff
+=> mw.l 2818e8 540003a8
+=> mw.l 2818ec 340000e6
+=> mw.l 2818f0 38636a69
+=> mw.l 2818f4 91000463
+=> mw.l 2818f8 38246a69
+=> mw.l 2818fc 91000484
+=> mw.l 281900 510004c6
+=> mw.l 281904 17fffffa
+=> mw.l 281908 eb02007f
+=> mw.l 28190c 540000c2
+=> mw.l 281910 7103fcbf
+=> mw.l 281914 54fffe00
+=> mw.l 281918 38246a7f
+=> mw.l 28191c 91000484
+=> mw.l 281920 17ffffed
+=> mw.l 281924 f1001482
+=> mw.l 281928 540001a3
+=> mw.l 28192c f11fec5f
+=> mw.l 281930 54000168
+=> mw.l 281934 aa1303e0
+=> mw.l 281938 91000441
+=> mw.l 28193c 9400000f
+=> mw.l 281940 8b020269
+=> mw.l 281944 b8401129
+=> mw.l 281948 6b09001f
+=> mw.l 28194c 54000081
+=> mw.l 281950 39400260
+=> mw.l 281954 91000661
+=> mw.l 281958 14000004
+=> mw.l 28195c 52800020
+=> mw.l 281960 9400000e
+=> mw.l 281964 92800000
+=> mw.l 281968 f9040a74
+=> mw.l 28196c a8c153f3
+=> mw.l 281970 a8c17bfd
+=> mw.l 281974 d65f03c0
+=> mw.l 281978 12800009
+=> mw.l 28197c b40000a1
+=> mw.l 281980 3840140a
+=> mw.l 281984 1aca4129
+=> mw.l 281988 d1000421
+=> mw.l 28198c 17fffffc
+=> mw.l 281990 2a2903e0
+=> mw.l 281994 d65f03c0
+=> mw.l 281998 d0000821
+=> mw.l 28199c 9138e021
+=> mw.l 2819a0 39000020
+=> mw.l 2819a4 d2800022
+=> mw.l 2819a8 52801080
+=> mw.l 2819ac a9bc7bfd
+=> mw.l 2819b0 a90153f3
+=> mw.l 2819b4 a9025bf5
+=> mw.l 2819b8 f9001bf7
+=> mw.l 2819bc d0000833
+=> mw.l 2819c0 9118e273
+=> mw.l 2819c4 39000260
+=> mw.l 2819c8 d2800034
+=> mw.l 2819cc f11fec5f
+=> mw.l 2819d0 d280ff69
+=> mw.l 2819d4 9a899042
+=> mw.l 2819d8 b40000c2
+=> mw.l 2819dc 38401429
+=> mw.l 2819e0 38346a69
+=> mw.l 2819e4 91000694
+=> mw.l 2819e8 d1000442
+=> mw.l 2819ec 17fffffb
+=> mw.l 2819f0 aa1303e0
+=> mw.l 2819f4 aa1403e1
+=> mw.l 2819f8 97ffffe0
+=> mw.l 2819fc b8346a60
+=> mw.l 281a00 91001294
+=> mw.l 281a04 d2800015
+=> mw.l 281a08 aa1503f6
+=> mw.l 281a0c eb1402df
+=> mw.l 281a10 540000e2
+=> mw.l 281a14 38766a69
+=> mw.l 281a18 340000a9
+=> mw.l 281a1c 910006d6
+=> mw.l 281a20 cb1502c9
+=> mw.l 281a24 f103f93f
+=> mw.l 281a28 54ffff23
+=> mw.l 281a2c cb1502d7
+=> mw.l 281a30 110006e0
+=> mw.l 281a34 97fffb68
+=> mw.l 281a38 eb1602bf
+=> mw.l 281a3c 540000a2
+=> mw.l 281a40 38756a60
+=> mw.l 281a44 910006b5
+=> mw.l 281a48 97fffb63
+=> mw.l 281a4c 17fffffb
+=> mw.l 281a50 eb1402bf
+=> mw.l 281a54 540000a2
+=> mw.l 281a58 f103faff
+=> mw.l 281a5c 54fffd60
+=> mw.l 281a60 910006b5
+=> mw.l 281a64 17ffffe9
+=> mw.l 281a68 52800000
+=> mw.l 281a6c 97fffb5a
+=> mw.l 281a70 f9401bf7
+=> mw.l 281a74 a9425bf5
+=> mw.l 281a78 a94153f3
+=> mw.l 281a7c a8c47bfd
+=> mw.l 281a80 d65f03c0
+=> mw.l 281a84 1000c569
+=> mw.l 281a88 4ddfc921
+=> mw.l 281a8c 6e21e405
+=> mw.l 281a90 6ea1e402
+=> mw.l 281a94 6ee21c20
+=> mw.l 281a98 4ddfc921
+=> mw.l 281a9c 6ea0e422
+=> mw.l 281aa0 6ee21c20
+=> mw.l 281aa4 4ddfc921
+=> mw.l 281aa8 6e21dc02
+=> mw.l 281aac 4e218842
+=> mw.l 281ab0 4ddfc921
+=> mw.l 281ab4 4ea1cc40
+=> mw.l 281ab8 4ddfc921
+=> mw.l 281abc 4ea1cc40
+=> mw.l 281ac0 4ddfc923
+=> mw.l 281ac4 528000ca
+=> mw.l 281ac8 4ddfc924
+=> mw.l 281acc 4e20cc64
+=> mw.l 281ad0 4ea41c83
+=> mw.l 281ad4 7100054a
+=> mw.l 281ad8 54ffff81
+=> mw.l 281adc 4e21a842
+=> mw.l 281ae0 4d40c921
+=> mw.l 281ae4 4ea18442
+=> mw.l 281ae8 4f375442
+=> mw.l 281aec 6e22dc60
+=> mw.l 281af0 4e251c00
+=> mw.l 281af4 d65f03c0
+=> mw.l 281af8 4e040400
+=> mw.l 281afc 17ffffe2
+=> mw.l 281b00 fc408523
+=> mw.l 281b04 fc408524
+=> mw.l 281b08 1f421063
+=> mw.l 281b0c 7100054a
+=> mw.l 281b10 54ffffa1
+=> mw.l 281b14 d65f03c0
+=> mw.l 281b18 aa1e03ec
+=> mw.l 281b1c 5c00b7e1
+=> mw.l 281b20 1e610801
+=> mw.l 281b24 1e644021
+=> mw.l 281b28 9e60002b
+=> mw.l 281b2c b100057f
+=> mw.l 281b30 9a8b756b
+=> mw.l 281b34 5c00b762
+=> mw.l 281b38 1f428020
+=> mw.l 281b3c 5c00b762
+=> mw.l 281b40 1f428020
+=> mw.l 281b44 1e600802
+=> mw.l 281b48 1000b749
+=> mw.l 281b4c 528000aa
+=> mw.l 281b50 97ffffec
+=> mw.l 281b54 1e600865
+=> mw.l 281b58 528000aa
+=> mw.l 281b5c 97ffffe9
+=> mw.l 281b60 3600008b
+=> mw.l 281b64 1e6040a4
+=> mw.l 281b68 1e604065
+=> mw.l 281b6c 1e614083
+=> mw.l 281b70 3608006b
+=> mw.l 281b74 1e6140a5
+=> mw.l 281b78 1e614063
+=> mw.l 281b7c 1e6040a0
+=> mw.l 281b80 1e604061
+=> mw.l 281b84 d65f0180
+=> mw.l 281b88 aa1e03ec
+=> mw.l 281b8c 9e660009
+=> mw.l 281b90 d374f92b
+=> mw.l 281b94 d10ffd6b
+=> mw.l 281b98 9240cd29
+=> mw.l 281b9c b24c2529
+=> mw.l 281ba0 9e670120
+=> mw.l 281ba4 5c00b2e1
+=> mw.l 281ba8 1e612000
+=> mw.l 281bac 5400008b
+=> mw.l 281bb0 1e6c1001
+=> mw.l 281bb4 1e610800
+=> mw.l 281bb8 9100056b
+=> mw.l 281bbc 1e6e1001
+=> mw.l 281bc0 1e613802
+=> mw.l 281bc4 1e612803
+=> mw.l 281bc8 1e631840
+=> mw.l 281bcc 1e600802
+=> mw.l 281bd0 1000b609
+=> mw.l 281bd4 528000ca
+=> mw.l 281bd8 97ffffca
+=> mw.l 281bdc 1e600863
+=> mw.l 281be0 1e632863
+=> mw.l 281be4 9e620164
+=> mw.l 281be8 5c00b101
+=> mw.l 281bec 1f410c80
+=> mw.l 281bf0 d65f0180
+=> mw.l 281bf4 aa1e03ec
+=> mw.l 281bf8 5c00b0c1
+=> mw.l 281bfc 1e610801
+=> mw.l 281c00 1e644021
+=> mw.l 281c04 9e60002b
+=> mw.l 281c08 b100057f
+=> mw.l 281c0c 9a8b756b
+=> mw.l 281c10 5c00afc2
+=> mw.l 281c14 1f428020
+=> mw.l 281c18 2f00e402
+=> mw.l 281c1c 1f428022
+=> mw.l 281c20 1000b549
+=> mw.l 281c24 5280014a
+=> mw.l 281c28 97ffffb6
+=> mw.l 281c2c 910ffd6b
+=> mw.l 281c30 d34c2d6b
+=> mw.l 281c34 9e670162
+=> mw.l 281c38 1e620860
+=> mw.l 281c3c 9e660009
+=> mw.l 281c40 d2efff0a
+=> mw.l 281c44 eb0a013f
+=> mw.l 281c48 54000041
+=> mw.l 281c4c 1e614000
+=> mw.l 281c50 d65f0180
+=> mw.l 281c54 a9bf7bfd
+=> mw.l 281c58 1e22c000
+=> mw.l 281c5c 97ffffcb
+=> mw.l 281c60 9e620021
+=> mw.l 281c64 1e611800
+=> mw.l 281c68 1e614010
+=> mw.l 281c6c d341fc2d
+=> mw.l 281c70 d280000e
+=> mw.l 281c74 eb0d01df
+=> mw.l 281c78 54000102
+=> mw.l 281c7c d37ff9cf
+=> mw.l 281c80 9e6201e0
+=> mw.l 281c84 1e700800
+=> mw.l 281c88 97ffffdb
+=> mw.l 281c8c fc2e7800
+=> mw.l 281c90 910005ce
+=> mw.l 281c94 17fffff8
+=> mw.l 281c98 a8c17bfd
+=> mw.l 281c9c d65f03c0
+=> mw.l 281ca0 a9bf7bfd
+=> mw.l 281ca4 9e620090
+=> mw.l 281ca8 d280000d
+=> mw.l 281cac eb0301bf
+=> mw.l 281cb0 54000142
+=> mw.l 281cb4 fc6d7840
+=> mw.l 281cb8 1e600a00
+=> mw.l 281cbc 97ffff97
+=> mw.l 281cc0 1e624000
+=> mw.l 281cc4 1e624021
+=> mw.l 281cc8 bc2d7820
+=> mw.l 281ccc bc2d7801
+=> mw.l 281cd0 910005ad
+=> mw.l 281cd4 17fffff6
+=> mw.l 281cd8 a8c17bfd
+=> mw.l 281cdc d65f03c0
+=> mw.l 281ce0 d37ff889
+=> mw.l 281ce4 b4000283
+=> mw.l 281ce8 8b09000a
+=> mw.l 281cec d280000b
+=> mw.l 281cf0 eb09017f
+=> mw.l 281cf4 540001a2
+=> mw.l 281cf8 3ceb6800
+=> mw.l 281cfc 3ceb6941
+=> mw.l 281d00 3ceb6822
+=> mw.l 281d04 3ceb6843
+=> mw.l 281d08 6e22dc04
+=> mw.l 281d0c 4ea3cc24
+=> mw.l 281d10 6e22dc25
+=> mw.l 281d14 4e23cc05
+=> mw.l 281d18 3cab6804
+=> mw.l 281d1c 3cab6945
+=> mw.l 281d20 9100416b
+=> mw.l 281d24 17fffff3
+=> mw.l 281d28 8b090140
+=> mw.l 281d2c d1000463
+=> mw.l 281d30 17ffffed
+=> mw.l 281d34 d65f03c0
+=> mw.l 281d38 1e204018
+=> mw.l 281d3c 6f00e410
+=> mw.l 281d40 6f00e411
+=> mw.l 281d44 6f00e412
+=> mw.l 281d48 6f00e413
+=> mw.l 281d4c 6f00e414
+=> mw.l 281d50 6f00e415
+=> mw.l 281d54 6f00e416
+=> mw.l 281d58 6f00e417
+=> mw.l 281d5c aa0103e9
+=> mw.l 281d60 8b03082a
+=> mw.l 281d64 eb0a013f
+=> mw.l 281d68 540001c2
+=> mw.l 281d6c acc10520
+=> mw.l 281d70 4e20cc10
+=> mw.l 281d74 4e21cc31
+=> mw.l 281d78 acc10520
+=> mw.l 281d7c 4e20cc12
+=> mw.l 281d80 4e21cc33
+=> mw.l 281d84 acc10520
+=> mw.l 281d88 4e20cc14
+=> mw.l 281d8c 4e21cc35
+=> mw.l 281d90 acc10520
+=> mw.l 281d94 4e20cc16
+=> mw.l 281d98 4e21cc37
+=> mw.l 281d9c 17fffff2
+=> mw.l 281da0 4e32d610
+=> mw.l 281da4 4e33d631
+=> mw.l 281da8 4e36d694
+=> mw.l 281dac 4e37d6b5
+=> mw.l 281db0 4e34d610
+=> mw.l 281db4 4e35d631
+=> mw.l 281db8 4e31d610
+=> mw.l 281dbc 6e30d610
+=> mw.l 281dc0 7e30da10
+=> mw.l 281dc4 9e220062
+=> mw.l 281dc8 1e221a01
+=> mw.l 281dcc 1e382821
+=> mw.l 281dd0 1e21c021
+=> mw.l 281dd4 1e2e1002
+=> mw.l 281dd8 1e211841
+=> mw.l 281ddc b4000103
+=> mw.l 281de0 3cc10422
+=> mw.l 281de4 3cc10443
+=> mw.l 281de8 4f819042
+=> mw.l 281dec 6e23dc42
+=> mw.l 281df0 3c810402
+=> mw.l 281df4 f1001063
+=> mw.l 281df8 54ffff41
+=> mw.l 281dfc d65f03c0
+=> mw.l 281e00 a9bf7bfd
+=> mw.l 281e04 bd400010
+=> mw.l 281e08 d280002b
+=> mw.l 281e0c eb01017f
+=> mw.l 281e10 540000c2
+=> mw.l 281e14 bc6b7801
+=> mw.l 281e18 1e212200
+=> mw.l 281e1c 1e21ce10
+=> mw.l 281e20 9100056b
+=> mw.l 281e24 17fffffa
+=> mw.l 281e28 4e040610
+=> mw.l 281e2c 6f00e411
+=> mw.l 281e30 6f00e412
+=> mw.l 281e34 d280000b
+=> mw.l 281e38 aa0003ec
+=> mw.l 281e3c 9100216d
+=> mw.l 281e40 eb0101bf
+=> mw.l 281e44 540001a8
+=> mw.l 281e48 3dc00180
+=> mw.l 281e4c 4eb0d400
+=> mw.l 281e50 97ffff0d
+=> mw.l 281e54 3c810580
+=> mw.l 281e58 4e20d631
+=> mw.l 281e5c 3dc00180
+=> mw.l 281e60 4eb0d400
+=> mw.l 281e64 97ffff08
+=> mw.l 281e68 3c810580
+=> mw.l 281e6c 4e20d652
+=> mw.l 281e70 aa0d03eb
+=> mw.l 281e74 17fffff2
+=> mw.l 281e78 4e32d631
+=> mw.l 281e7c 6e31d631
+=> mw.l 281e80 7e30da31
+=> mw.l 281e84 eb01017f
+=> mw.l 281e88 54000102
+=> mw.l 281e8c bd400180
+=> mw.l 281e90 1e303800
+=> mw.l 281e94 97ffff19
+=> mw.l 281e98 bc004580
+=> mw.l 281e9c 1e202a31
+=> mw.l 281ea0 9100056b
+=> mw.l 281ea4 17fffff8
+=> mw.l 281ea8 1e2e1000
+=> mw.l 281eac 1e311811
+=> mw.l 281eb0 aa0003ec
+=> mw.l 281eb4 aa0103eb
+=> mw.l 281eb8 f100116b
+=> mw.l 281ebc 540000a3
+=> mw.l 281ec0 3dc00180
+=> mw.l 281ec4 4f919000
+=> mw.l 281ec8 3c810580
+=> mw.l 281ecc 17fffffb
+=> mw.l 281ed0 b100116b
+=> mw.l 281ed4 540000c0
+=> mw.l 281ed8 bd400180
+=> mw.l 281edc 1e310800
+=> mw.l 281ee0 bc004580
+=> mw.l 281ee4 f100056b
+=> mw.l 281ee8 54ffff81
+=> mw.l 281eec a8c17bfd
+=> mw.l 281ef0 d65f03c0
+=> mw.l 281ef4 b4000242
+=> mw.l 281ef8 a9bf7bfd
+=> mw.l 281efc 4f03f613
+=> mw.l 281f00 3dc00014
+=> mw.l 281f04 4ea0fa80
+=> mw.l 281f08 6ea0f800
+=> mw.l 281f0c 97fffede
+=> mw.l 281f10 4ea0aa82
+=> mw.l 281f14 6e731c02
+=> mw.l 281f18 4e33d400
+=> mw.l 281f1c 6e34dc42
+=> mw.l 281f20 6e20fc42
+=> mw.l 281f24 3cc10423
+=> mw.l 281f28 6e23dc42
+=> mw.l 281f2c 3c810402
+=> mw.l 281f30 f1001042
+=> mw.l 281f34 54fffe61
+=> mw.l 281f38 a8c17bfd
+=> mw.l 281f3c d65f03c0
+=> mw.l 281f40 b4000102
+=> mw.l 281f44 ad400400
+=> mw.l 281f48 acc10c22
+=> mw.l 281f4c 4e22d400
+=> mw.l 281f50 4e23d421
+=> mw.l 281f54 ac810400
+=> mw.l 281f58 f1002042
+=> mw.l 281f5c 54ffff41
+=> mw.l 281f60 d65f03c0
+=> mw.l 281f64 d2800009
+=> mw.l 281f68 bd400000
+=> mw.l 281f6c d280002a
+=> mw.l 281f70 f100203f
+=> mw.l 281f74 54000583
+=> mw.l 281f78 d10103ff
+=> mw.l 281f7c ad400400
+=> mw.l 281f80 9c009d02
+=> mw.l 281f84 4f000484
+=> mw.l 281f88 4ea48443
+=> mw.l 281f8c 4f000504
+=> mw.l 281f90 4ea48445
+=> mw.l 281f94 4ea48466
+=> mw.l 281f98 d280010a
+=> mw.l 281f9c 927df02b
+=> mw.l 281fa0 eb0b015f
+=> mw.l 281fa4 540001a2
+=> mw.l 281fa8 8b0a080c
+=> mw.l 281fac ad404590
+=> mw.l 281fb0 6ea0e612
+=> mw.l 281fb4 6ea1e633
+=> mw.l 281fb8 6eb21e00
+=> mw.l 281fbc 6eb31e21
+=> mw.l 281fc0 6eb21ca2
+=> mw.l 281fc4 6eb31cc3
+=> mw.l 281fc8 4ea484a5
+=> mw.l 281fcc 4ea484c6
+=> mw.l 281fd0 9100214a
+=> mw.l 281fd4 17fffff3
+=> mw.l 281fd8 ad0007e0
+=> mw.l 281fdc ad010fe2
+=> mw.l 281fe0 bd4003e0
+=> mw.l 281fe4 b94023e9
+=> mw.l 281fe8 d280002c
+=> mw.l 281fec bc6c7be1
+=> mw.l 281ff0 910083ed
+=> mw.l 281ff4 b86c79ad
+=> mw.l 281ff8 1e202020
+=> mw.l 281ffc 5400008c
+=> mw.l 282000 540000ab
+=> mw.l 282004 eb0901bf
+=> mw.l 282008 54000062
+=> mw.l 28200c 1e204020
+=> mw.l 282010 aa0d03e9
+=> mw.l 282014 9100058c
+=> mw.l 282018 f100219f
+=> mw.l 28201c 54fffe83
+=> mw.l 282020 910103ff
+=> mw.l 282024 eb01015f
+=> mw.l 282028 54000102
+=> mw.l 28202c bc6a7801
+=> mw.l 282030 1e202020
+=> mw.l 282034 5400006d
+=> mw.l 282038 1e204020
+=> mw.l 28203c aa0a03e9
+=> mw.l 282040 9100054a
+=> mw.l 282044 17fffff8
+=> mw.l 282048 aa0903e0
+=> mw.l 28204c d65f03c0
+=> mw.l 282050 a9bf7bfd
+=> mw.l 282054 1e204034
+=> mw.l 282058 aa0103ee
+=> mw.l 28205c aa0203ef
+=> mw.l 282060 1e2e1002
+=> mw.l 282064 1e201842
+=> mw.l 282068 d2800009
+=> mw.l 28206c eb0f013f
+=> mw.l 282070 540000c2
+=> mw.l 282074 bc697803
+=> mw.l 282078 1e220863
+=> mw.l 28207c bc2979c3
+=> mw.l 282080 91000529
+=> mw.l 282084 17fffffa
+=> mw.l 282088 aa0e03e0
+=> mw.l 28208c aa0f03e1
+=> mw.l 282090 97ffff5c
+=> mw.l 282094 f9400069
+=> mw.l 282098 ca493129
+=> mw.l 28209c ca096529
+=> mw.l 2820a0 ca496d29
+=> mw.l 2820a4 f9000069
+=> mw.l 2820a8 58008a8a
+=> mw.l 2820ac 9b0a7d29
+=> mw.l 2820b0 d368fd29
+=> mw.l 2820b4 1e03a120
+=> mw.l 2820b8 1e2e1005
+=> mw.l 2820bc 1e3438a5
+=> mw.l 2820c0 2f00e406
+=> mw.l 2820c4 d2800000
+=> mw.l 2820c8 1c0094e1
+=> mw.l 2820cc 1e2120a0
+=> mw.l 2820d0 5400048d
+=> mw.l 2820d4 bd4001c3
+=> mw.l 2820d8 d2800029
+=> mw.l 2820dc eb0f013f
+=> mw.l 2820e0 540000c2
+=> mw.l 2820e4 bc6979c1
+=> mw.l 2820e8 1e212060
+=> mw.l 2820ec 1e21cc63
+=> mw.l 2820f0 91000529
+=> mw.l 2820f4 17fffffa
+=> mw.l 2820f8 1e250863
+=> mw.l 2820fc d2800009
+=> mw.l 282100 eb0f013f
+=> mw.l 282104 540000e2
+=> mw.l 282108 bc6979c7
+=> mw.l 28210c 91000529
+=> mw.l 282110 1e2320e0
+=> mw.l 282114 54ffff6b
+=> mw.l 282118 1e2728c6
+=> mw.l 28211c 17fffff9
+=> mw.l 282120 1e260800
+=> mw.l 282124 2f00e406
+=> mw.l 282128 d280000a
+=> mw.l 28212c eb0f001f
+=> mw.l 282130 54000142
+=> mw.l 282134 bc6079c7
+=> mw.l 282138 1e2320e0
+=> mw.l 28213c 540000ab
+=> mw.l 282140 aa0003ea
+=> mw.l 282144 1e2728c6
+=> mw.l 282148 1e2020c0
+=> mw.l 28214c 540001ca
+=> mw.l 282150 91000400
+=> mw.l 282154 17fffff6
+=> mw.l 282158 aa0a03e0
+=> mw.l 28215c 1400000a
+=> mw.l 282160 eb0f001f
+=> mw.l 282164 540000e2
+=> mw.l 282168 bc6079c7
+=> mw.l 28216c 1e2728c6
+=> mw.l 282170 1e2020c0
+=> mw.l 282174 5400008a
+=> mw.l 282178 91000400
+=> mw.l 28217c 17fffff9
+=> mw.l 282180 d10005e0
+=> mw.l 282184 a8c17bfd
+=> mw.l 282188 d65f03c0
+=> mw.l 28218c 6f00e400
+=> mw.l 282190 6f00e401
+=> mw.l 282194 6f00e402
+=> mw.l 282198 6f00e403
+=> mw.l 28219c 6f00e414
+=> mw.l 2821a0 6f00e415
+=> mw.l 2821a4 6f00e416
+=> mw.l 2821a8 6f00e417
+=> mw.l 2821ac d65f03c0
+=> mw.l 2821b0 4e35d694
+=> mw.l 2821b4 4e21d400
+=> mw.l 2821b8 4e37d6d6
+=> mw.l 2821bc 4e23d442
+=> mw.l 2821c0 4e36d694
+=> mw.l 2821c4 4e22d400
+=> mw.l 2821c8 d65f03c0
+=> mw.l 2821cc 1e260285
+=> mw.l 2821d0 52aff809
+=> mw.l 2821d4 6b0900bf
+=> mw.l 2821d8 54000041
+=> mw.l 2821dc 320100a5
+=> mw.l 2821e0 d65f03c0
+=> mw.l 2821e4 b000082b
+=> mw.l 2821e8 9139016b
+=> mw.l 2821ec b000084c
+=> mw.l 2821f0 9139018c
+=> mw.l 2821f4 1c008bb9
+=> mw.l 2821f8 52800fe9
+=> mw.l 2821fc 1e22013a
+=> mw.l 282200 4f04e43b
+=> mw.l 282204 4f0265fc
+=> mw.l 282208 4f04641d
+=> mw.l 28220c d345fc2a
+=> mw.l 282210 b40006aa
+=> mw.l 282214 ad400400
+=> mw.l 282218 ad410c02
+=> mw.l 28221c ad421404
+=> mw.l 282220 ad431c06
+=> mw.l 282224 4ea0f800
+=> mw.l 282228 4ea0f821
+=> mw.l 28222c 4ea0f842
+=> mw.l 282230 4ea0f863
+=> mw.l 282234 4ea0f884
+=> mw.l 282238 4ea0f8a5
+=> mw.l 28223c 4ea0f8c6
+=> mw.l 282240 4ea0f8e7
+=> mw.l 282244 6ea2e418
+=> mw.l 282248 6ef81c40
+=> mw.l 28224c 6ea3e438
+=> mw.l 282250 6ef81c61
+=> mw.l 282254 6ea6e498
+=> mw.l 282258 6ef81cc4
+=> mw.l 28225c 6ea7e4b8
+=> mw.l 282260 6ef81ce5
+=> mw.l 282264 6ea4e418
+=> mw.l 282268 6ef81c80
+=> mw.l 28226c 6ea5e438
+=> mw.l 282270 6ef81ca1
+=> mw.l 282274 6ea1e418
+=> mw.l 282278 6ef81c20
+=> mw.l 28227c 6e004001
+=> mw.l 282280 6ea1e418
+=> mw.l 282284 6ef81c20
+=> mw.l 282288 5e0c0401
+=> mw.l 28228c 1e212000
+=> mw.l 282290 1e21cc00
+=> mw.l 282294 1e390801
+=> mw.l 282298 bc004581
+=> mw.l 28229c 2f00e41e
+=> mw.l 2822a0 1e202008
+=> mw.l 2822a4 5400004d
+=> mw.l 2822a8 1e201b5e
+=> mw.l 2822ac 5280010d
+=> mw.l 2822b0 3cc10400
+=> mw.l 2822b4 4f9e9000
+=> mw.l 2822b8 4e21a801
+=> mw.l 2822bc 6ea0e780
+=> mw.l 2822c0 6ee01fa1
+=> mw.l 2822c4 e614821
+=> mw.l 2822c8 e214821
+=> mw.l 2822cc e3b6421
+=> mw.l 2822d0 bc004561
+=> mw.l 2822d4 710005ad
+=> mw.l 2822d8 54fffec1
+=> mw.l 2822dc f100054a
+=> mw.l 2822e0 54fff9a1
+=> mw.l 2822e4 d65f03c0
+=> mw.l 2822e8 a9bb7bfd
+=> mw.l 2822ec a90153f3
+=> mw.l 2822f0 a9025bf5
+=> mw.l 2822f4 a90363f7
+=> mw.l 2822f8 f90023f9
+=> mw.l 2822fc aa0003f3
+=> mw.l 282300 aa0103f4
+=> mw.l 282304 aa0203f5
+=> mw.l 282308 aa0303f6
+=> mw.l 28230c aa0403f7
+=> mw.l 282310 eb1702df
+=> mw.l 282314 54000282
+=> mw.l 282318 8b5512a9
+=> mw.l 28231c 1800032a
+=> mw.l 282320 9ac90958
+=> mw.l 282324 b5000058
+=> mw.l 282328 d2800038
+=> mw.l 28232c 8b1802d8
+=> mw.l 282330 eb17031f
+=> mw.l 282334 9a973318
+=> mw.l 282338 18000239
+=> mw.l 28233c aa1303e0
+=> mw.l 282340 aa1403e1
+=> mw.l 282344 aa1503e2
+=> mw.l 282348 aa1603e3
+=> mw.l 28234c aa1803e4
+=> mw.l 282350 9400000e
+=> mw.l 282354 71000739
+=> mw.l 282358 54ffff21
+=> mw.l 28235c aa1803f6
+=> mw.l 282360 17ffffec
+=> mw.l 282364 f94023f9
+=> mw.l 282368 a94363f7
+=> mw.l 28236c a9425bf5
+=> mw.l 282370 a94153f3
+=> mw.l 282374 a8c57bfd
+=> mw.l 282378 d65f03c0
+=> mw.l 28237c 1
+=> mw.l 282380 4000
+=> mw.l 282384 50524f42
+=> mw.l 282388 eb030086
+=> mw.l 28238c 54000bed
+=> mw.l 282390 aa1e03f1
+=> mw.l 282394 8b030821
+=> mw.l 282398 8b42104a
+=> mw.l 28239c 9b0a006b
+=> mw.l 2823a0 9279e048
+=> mw.l 2823a4 aa0b03ec
+=> mw.l 2823a8 8b02016f
+=> mw.l 2823ac b000082d
+=> mw.l 2823b0 913901ad
+=> mw.l 2823b4 b0000850
+=> mw.l 2823b8 91390210
+=> mw.l 2823bc 97ffff74
+=> mw.l 2823c0 8b08016e
+=> mw.l 2823c4 eb0e019f
+=> mw.l 2823c8 54000642
+=> mw.l 2823cc 8b020185
+=> mw.l 2823d0 f98000a0
+=> mw.l 2823d4 f98020a0
+=> mw.l 2823d8 fc4085f8
+=> mw.l 2823dc e217b18
+=> mw.l 2823e0 3cc10619
+=> mw.l 2823e4 6e39df18
+=> mw.l 2823e8 acc115a4
+=> mw.l 2823ec acc11d86
+=> mw.l 2823f0 4f000410
+=> mw.l 2823f4 4f000411
+=> mw.l 2823f8 4e869490
+=> mw.l 2823fc 4e8794b1
+=> mw.l 282400 4e21da10
+=> mw.l 282404 4e21da31
+=> mw.l 282408 4f981214
+=> mw.l 28240c 4f981220
+=> mw.l 282410 acc115a4
+=> mw.l 282414 acc11d86
+=> mw.l 282418 4f000410
+=> mw.l 28241c 4f000411
+=> mw.l 282420 4e869490
+=> mw.l 282424 4e8794b1
+=> mw.l 282428 4e21da10
+=> mw.l 28242c 4e21da31
+=> mw.l 282430 4fb81215
+=> mw.l 282434 4fb81221
+=> mw.l 282438 acc115a4
+=> mw.l 28243c acc11d86
+=> mw.l 282440 4f000410
+=> mw.l 282444 4f000411
+=> mw.l 282448 4e869490
+=> mw.l 28244c 4e8794b1
+=> mw.l 282450 4e21da10
+=> mw.l 282454 4e21da31
+=> mw.l 282458 4f981a16
+=> mw.l 28245c 4f981a22
+=> mw.l 282460 acc115a4
+=> mw.l 282464 acc11d86
+=> mw.l 282468 4f000410
+=> mw.l 28246c 4f000411
+=> mw.l 282470 4e869490
+=> mw.l 282474 4e8794b1
+=> mw.l 282478 4e21da10
+=> mw.l 28247c 4e21da31
+=> mw.l 282480 4fb81a17
+=> mw.l 282484 4fb81a23
+=> mw.l 282488 eb0e019f
+=> mw.l 28248c 54fffa03
+=> mw.l 282490 8b02016e
+=> mw.l 282494 eb0e019f
+=> mw.l 282498 54000202
+=> mw.l 28249c 7c4025f8
+=> mw.l 2824a0 1ee24318
+=> mw.l 2824a4 bc404619
+=> mw.l 2824a8 1e390b18
+=> mw.l 2824ac acc115a4
+=> mw.l 2824b0 acc11d86
+=> mw.l 2824b4 4f000410
+=> mw.l 2824b8 4f000411
+=> mw.l 2824bc 4e869490
+=> mw.l 2824c0 4e8794b1
+=> mw.l 2824c4 4e21da10
+=> mw.l 2824c8 4e21da31
+=> mw.l 2824cc 4f981214
+=> mw.l 2824d0 4f981220
+=> mw.l 2824d4 17fffff0
+=> mw.l 2824d8 97ffff36
+=> mw.l 2824dc 6e34d694
+=> mw.l 2824e0 6e20d400
+=> mw.l 2824e4 7e30da94
+=> mw.l 2824e8 7e30d800
+=> mw.l 2824ec 1e202a94
+=> mw.l 2824f0 97ffff37
+=> mw.l 2824f4 b8004425
+=> mw.l 2824f8 8b0a016b
+=> mw.l 2824fc f10004c6
+=> mw.l 282500 54fff521
+=> mw.l 282504 aa1103fe
+=> mw.l 282508 d65f03c0
+=> mw.l 28250c 8b020009
+=> mw.l 282510 d345fc4a
+=> mw.l 282514 b40001ca
+=> mw.l 282518 7c402524
+=> mw.l 28251c 1ee24084
+=> mw.l 282520 5280010b
+=> mw.l 282524 bc404400
+=> mw.l 282528 f08a400
+=> mw.l 28252c f10a400
+=> mw.l 282530 4e21d800
+=> mw.l 282534 4f849000
+=> mw.l 282538 3c810420
+=> mw.l 28253c 7100056b
+=> mw.l 282540 54ffff21
+=> mw.l 282544 f100054a
+=> mw.l 282548 54fffe81
+=> mw.l 28254c d65f03c0
+=> mw.l 282550 aa1e03f1
+=> mw.l 282554 97ffff0e
+=> mw.l 282558 b4000262
+=> mw.l 28255c acc11404
+=> mw.l 282560 acc11c26
+=> mw.l 282564 4e26cc94
+=> mw.l 282568 4e27cca0
+=> mw.l 28256c acc11404
+=> mw.l 282570 acc11c26
+=> mw.l 282574 4e26cc95
+=> mw.l 282578 4e27cca1
+=> mw.l 28257c acc11404
+=> mw.l 282580 acc11c26
+=> mw.l 282584 4e26cc96
+=> mw.l 282588 4e27cca2
+=> mw.l 28258c acc11404
+=> mw.l 282590 acc11c26
+=> mw.l 282594 4e26cc97
+=> mw.l 282598 4e27cca3
+=> mw.l 28259c f1008042
+=> mw.l 2825a0 54fffde1
+=> mw.l 2825a4 97ffff03
+=> mw.l 2825a8 4e20d694
+=> mw.l 2825ac 6e34d694
+=> mw.l 2825b0 7e30da94
+=> mw.l 2825b4 97ffff06
+=> mw.l 2825b8 1e2700a0
+=> mw.l 2825bc d65f0220
+=> mw.l 2825c0 b4000102
+=> mw.l 2825c4 ad400801
+=> mw.l 2825c8 acc11023
+=> mw.l 2825cc 4f801061
+=> mw.l 2825d0 4f801082
+=> mw.l 2825d4 ac810801
+=> mw.l 2825d8 f1002042
+=> mw.l 2825dc 54ffff41
+=> mw.l 2825e0 d65f03c0
+=> mw.l 2825e4 eb03003f
+=> mw.l 2825e8 9a83902c
+=> mw.l 2825ec b400068c
+=> mw.l 2825f0 d0000848
+=> mw.l 2825f4 91190108
+=> mw.l 2825f8 f9403909
+=> mw.l 2825fc f940450a
+=> mw.l 282600 d2800003
+=> mw.l 282604 38636804
+=> mw.l 282608 b8647924
+=> mw.l 28260c b8237844
+=> mw.l 282610 91000463
+=> mw.l 282614 eb0c007f
+=> mw.l 282618 54ffff63
+=> mw.l 28261c 58006ab0
+=> mw.l 282620 f100099f
+=> mw.l 282624 540004c3
+=> mw.l 282628 1280000d
+=> mw.l 28262c d2800003
+=> mw.l 282630 d1000585
+=> mw.l 282634 8b030846
+=> mw.l 282638 294020c7
+=> mw.l 28263c aa078107
+=> mw.l 282640 9b107ce4
+=> mw.l 282644 d36dfc84
+=> mw.l 282648 8b041146
+=> mw.l 28264c b9400cc8
+=> mw.l 282650 3100051f
+=> mw.l 282654 54000160
+=> mw.l 282658 f94000c1
+=> mw.l 28265c 91000484
+=> mw.l 282660 92404884
+=> mw.l 282664 eb07003f
+=> mw.l 282668 54ffff01
+=> mw.l 28266c 6b0d011f
+=> mw.l 282670 54000082
+=> mw.l 282674 2a0803ed
+=> mw.l 282678 aa0303ee
+=> mw.l 28267c b94008cf
+=> mw.l 282680 91000463
+=> mw.l 282684 eb05007f
+=> mw.l 282688 54fffd63
+=> mw.l 28268c 310005bf
+=> mw.l 282690 54000160
+=> mw.l 282694 8b0e0846
+=> mw.l 282698 b80044cf
+=> mw.l 28269c d100058c
+=> mw.l 2826a0 cb0e0185
+=> mw.l 2826a4 d10004a5
+=> mw.l 2826a8 f10004a5
+=> mw.l 2826ac 54fffba3
+=> mw.l 2826b0 b94004c7
+=> mw.l 2826b4 b80044c7
+=> mw.l 2826b8 17fffffc
+=> mw.l 2826bc aa0c03e0
+=> mw.l 2826c0 d65f03c0
+=> mw.l 2826c4 a9bf7bfd
+=> mw.l 2826c8 a9bf53f3
+=> mw.l 2826cc aa0203f3
+=> mw.l 2826d0 aa0403f4
+=> mw.l 2826d4 10006529
+=> mw.l 2826d8 29402d2a
+=> mw.l 2826dc 29002c4a
+=> mw.l 2826e0 b940092a
+=> mw.l 2826e4 b900084a
+=> mw.l 2826e8 91003042
+=> mw.l 2826ec d1004063
+=> mw.l 2826f0 97ffffbd
+=> mw.l 2826f4 91000c00
+=> mw.l 2826f8 8b000a6a
+=> mw.l 2826fc 10006449
+=> mw.l 282700 528000ab
+=> mw.l 282704 b5000054
+=> mw.l 282708 5280012b
+=> mw.l 28270c 8b0b0000
+=> mw.l 282710 b840452c
+=> mw.l 282714 b800454c
+=> mw.l 282718 7100056b
+=> mw.l 28271c 54ffffa1
+=> mw.l 282720 a8c153f3
+=> mw.l 282724 a8c17bfd
+=> mw.l 282728 d65f03c0
+=> mw.l 28272c d0000849
+=> mw.l 282730 91190129
+=> mw.l 282734 f940192a
+=> mw.l 282738 d2800001
+=> mw.l 28273c eb0a001f
+=> mw.l 282740 540000e2
+=> mw.l 282744 f9403d2a
+=> mw.l 282748 8b00094a
+=> mw.l 28274c 2940314b
+=> mw.l 282750 cb0b0181
+=> mw.l 282754 f9404120
+=> mw.l 282758 8b0b0000
+=> mw.l 28275c d65f03c0
+=> mw.l 282760 a9bf7bfd
+=> mw.l 282764 a9bf53f3
+=> mw.l 282768 a9bf5bf5
+=> mw.l 28276c aa0003f3
+=> mw.l 282770 aa0203f5
+=> mw.l 282774 d2800020
+=> mw.l 282778 f102003f
+=> mw.l 28277c 54000e03
+=> mw.l 282780 29402a69
+=> mw.l 282784 1800612b
+=> mw.l 282788 6b0b013f
+=> mw.l 28278c 7a420940
+=> mw.l 282790 b9403e69
+=> mw.l 282794 7a470920
+=> mw.l 282798 f9403669
+=> mw.l 28279c fa410122
+=> mw.l 2827a0 54000ce8
+=> mw.l 2827a4 b9403a69
+=> mw.l 2827a8 12bfff0a
+=> mw.l 2827ac f9403a6b
+=> mw.l 2827b0 6b0a013f
+=> mw.l 2827b4 fa400960
+=> mw.l 2827b8 54000c21
+=> mw.l 2827bc d0000854
+=> mw.l 2827c0 91190294
+=> mw.l 2827c4 9100226b
+=> mw.l 2827c8 d2800009
+=> mw.l 2827cc b869796a
+=> mw.l 2827d0 f8297a8a
+=> mw.l 2827d4 91000529
+=> mw.l 2827d8 f100213f
+=> mw.l 2827dc 54ffff83
+=> mw.l 2827e0 b4000095
+=> mw.l 2827e4 eb0a02bf
+=> mw.l 2827e8 9a8a32aa
+=> mw.l 2827ec f9001e8a
+=> mw.l 2827f0 a941aa89
+=> mw.l 2827f4 f940168b
+=> mw.l 2827f8 9b0b7d29
+=> mw.l 2827fc 9b0b7d4a
+=> mw.l 282800 a9042a89
+=> mw.l 282804 29462a69
+=> mw.l 282808 a9052a89
+=> mw.l 28280c f9401669
+=> mw.l 282810 f9003289
+=> mw.l 282814 f9402e69
+=> mw.l 282818 f9003689
+=> mw.l 28281c f9402269
+=> mw.l 282820 8b130129
+=> mw.l 282824 9101c28b
+=> mw.l 282828 d280000c
+=> mw.l 28282c f86c792a
+=> mw.l 282830 8b09014a
+=> mw.l 282834 f82c796a
+=> mw.l 282838 9100058c
+=> mw.l 28283c f100119f
+=> mw.l 282840 54ffff63
+=> mw.l 282844 a944aa69
+=> mw.l 282848 8b130129
+=> mw.l 28284c 8b13014a
+=> mw.l 282850 a9092a89
+=> mw.l 282854 f9403269
+=> mw.l 282858 8b130129
+=> mw.l 28285c f9005289
+=> mw.l 282860 9102a296
+=> mw.l 282864 f9400293
+=> mw.l 282868 d37ef660
+=> mw.l 28286c 94000038
+=> mw.l 282870 d37ef660
+=> mw.l 282874 94000036
+=> mw.l 282878 a9445693
+=> mw.l 28287c 8b150660
+=> mw.l 282880 d37ef400
+=> mw.l 282884 94000032
+=> mw.l 282888 8b130800
+=> mw.l 28288c 8b150809
+=> mw.l 282890 a88126c0
+=> mw.l 282894 d37ef660
+=> mw.l 282898 9400002d
+=> mw.l 28289c f9400e89
+=> mw.l 2828a0 f9401e95
+=> mw.l 2828a4 9b157d20
+=> mw.l 2828a8 d37ef400
+=> mw.l 2828ac 94000028
+=> mw.l 2828b0 f9400693
+=> mw.l 2828b4 d37df260
+=> mw.l 2828b8 94000025
+=> mw.l 2828bc 8b130800
+=> mw.l 2828c0 f80086c0
+=> mw.l 2828c4 f9401a93
+=> mw.l 2828c8 d37ef660
+=> mw.l 2828cc 94000020
+=> mw.l 2828d0 d37ef660
+=> mw.l 2828d4 9400001e
+=> mw.l 2828d8 f9401693
+=> mw.l 2828dc d37ef660
+=> mw.l 2828e0 9400001b
+=> mw.l 2828e4 d37ffa60
+=> mw.l 2828e8 94000019
+=> mw.l 2828ec d37ffa60
+=> mw.l 2828f0 94000017
+=> mw.l 2828f4 d2900000
+=> mw.l 2828f8 94000015
+=> mw.l 2828fc d2900000
+=> mw.l 282900 94000013
+=> mw.l 282904 f9400a89
+=> mw.l 282908 f940268a
+=> mw.l 28290c 9b157d33
+=> mw.l 282910 9b0a7e73
+=> mw.l 282914 d37ef673
+=> mw.l 282918 aa1303e0
+=> mw.l 28291c 9400000c
+=> mw.l 282920 aa1303e0
+=> mw.l 282924 9400000a
+=> mw.l 282928 f9408280
+=> mw.l 28292c f9401681
+=> mw.l 282930 bd406680
+=> mw.l 282934 97fffcc8
+=> mw.l 282938 d2800000
+=> mw.l 28293c a8c15bf5
+=> mw.l 282940 a8c153f3
+=> mw.l 282944 a8c17bfd
+=> mw.l 282948 d65f03c0
+=> mw.l 28294c a9bf7bfd
+=> mw.l 282950 97fff846
+=> mw.l 282954 f80086c0
+=> mw.l 282958 a8c17bfd
+=> mw.l 28295c d65f03c0
+=> mw.l 282960 a9ba7bfd
+=> mw.l 282964 a90153f3
+=> mw.l 282968 a9025bf5
+=> mw.l 28296c a90363f7
+=> mw.l 282970 a9046bf9
+=> mw.l 282974 a90573fb
+=> mw.l 282978 d0000853
+=> mw.l 28297c 91190273
+=> mw.l 282980 aa0103f4
+=> mw.l 282984 aa0203f5
+=> mw.l 282988 f9400279
+=> mw.l 28298c f940167a
+=> mw.l 282990 d37ef75a
+=> mw.l 282994 8b591329
+=> mw.l 282998 f9404a6a
+=> mw.l 28299c 9b092800
+=> mw.l 2829a0 f9405661
+=> mw.l 2829a4 aa1903e2
+=> mw.l 2829a8 97fffed9
+=> mw.l 2829ac a9508660
+=> mw.l 2829b0 f9408262
+=> mw.l 2829b4 d343ff43
+=> mw.l 2829b8 aa1403e4
+=> mw.l 2829bc 97fffcb9
+=> mw.l 2829c0 d2800016
+=> mw.l 2829c4 f9400a69
+=> mw.l 2829c8 eb0902df
+=> mw.l 2829cc 54000a42
+=> mw.l 2829d0 f9403669
+=> mw.l 2829d4 f9404e6a
+=> mw.l 2829d8 9b092ad7
+=> mw.l 2829dc 8b190ef8
+=> mw.l 2829e0 8b1a0718
+=> mw.l 2829e4 9100ff18
+=> mw.l 2829e8 927ae718
+=> mw.l 2829ec aa1703e2
+=> mw.l 2829f0 9400005d
+=> mw.l 2829f4 f9405a61
+=> mw.l 2829f8 f9405e62
+=> mw.l 2829fc a9442663
+=> mw.l 282a00 8b090463
+=> mw.l 282a04 aa1903e4
+=> mw.l 282a08 9400005b
+=> mw.l 282a0c 8b190ae0
+=> mw.l 282a10 f9405e7b
+=> mw.l 282a14 f9400e7c
+=> mw.l 282a18 9400006a
+=> mw.l 282a1c 8b190ae0
+=> mw.l 282a20 8b1a0000
+=> mw.l 282a24 f940127c
+=> mw.l 282a28 94000066
+=> mw.l 282a2c f9405e60
+=> mw.l 282a30 a9508a61
+=> mw.l 282a34 a941a663
+=> mw.l 282a38 8b090063
+=> mw.l 282a3c d342ff44
+=> mw.l 282a40 97fffca8
+=> mw.l 282a44 f9401e69
+=> mw.l 282a48 f940266a
+=> mw.l 282a4c 9b097edb
+=> mw.l 282a50 9b0a7f7b
+=> mw.l 282a54 d37ef77b
+=> mw.l 282a58 9b1a7d2b
+=> mw.l 282a5c 9b1a6e8c
+=> mw.l 282a60 a9528660
+=> mw.l 282a64 8b0c0000
+=> mw.l 282a68 8b0c0021
+=> mw.l 282a6c a94c0e62
+=> mw.l 282a70 f9401264
+=> mw.l 282a74 d2800005
+=> mw.l 282a78 3ce56840
+=> mw.l 282a7c 3ce56861
+=> mw.l 282a80 3ca56800
+=> mw.l 282a84 3ca56821
+=> mw.l 282a88 910040a5
+=> mw.l 282a8c eb1a00bf
+=> mw.l 282a90 54ffff43
+=> mw.l 282a94 8b1a0042
+=> mw.l 282a98 8b1a0063
+=> mw.l 282a9c 8b0b0000
+=> mw.l 282aa0 8b0b0021
+=> mw.l 282aa4 f1000484
+=> mw.l 282aa8 54fffe61
+=> mw.l 282aac aa1b03e0
+=> mw.l 282ab0 aa1403e1
+=> mw.l 282ab4 f9400e62
+=> mw.l 282ab8 97fff86d
+=> mw.l 282abc f9406a61
+=> mw.l 282ac0 f9400263
+=> mw.l 282ac4 f9402264
+=> mw.l 282ac8 94000036
+=> mw.l 282acc 8b190ae2
+=> mw.l 282ad0 8b1a0442
+=> mw.l 282ad4 94000024
+=> mw.l 282ad8 f9405a61
+=> mw.l 282adc f9407262
+=> mw.l 282ae0 f9400663
+=> mw.l 282ae4 d37ff863
+=> mw.l 282ae8 aa1903e4
+=> mw.l 282aec 94000022
+=> mw.l 282af0 a94e0660
+=> mw.l 282af4 f9400662
+=> mw.l 282af8 97fffcff
+=> mw.l 282afc f9407261
+=> mw.l 282b00 aa1903e3
+=> mw.l 282b04 f9400664
+=> mw.l 282b08 94000026
+=> mw.l 282b0c 910006d6
+=> mw.l 282b10 17ffffad
+=> mw.l 282b14 b40001b5
+=> mw.l 282b18 f9405660
+=> mw.l 282b1c aa0003e1
+=> mw.l 282b20 f9405262
+=> mw.l 282b24 aa1903e3
+=> mw.l 282b28 bd406260
+=> mw.l 282b2c 97fffc83
+=> mw.l 282b30 f9404a60
+=> mw.l 282b34 f9405661
+=> mw.l 282b38 f9407a62
+=> mw.l 282b3c f9401a63
+=> mw.l 282b40 aa1903e4
+=> mw.l 282b44 97fff838
+=> mw.l 282b48 a94573fb
+=> mw.l 282b4c a9446bf9
+=> mw.l 282b50 a94363f7
+=> mw.l 282b54 a9425bf5
+=> mw.l 282b58 a94153f3
+=> mw.l 282b5c a8c67bfd
+=> mw.l 282b60 d65f03c0
+=> mw.l 282b64 a94a8261
+=> mw.l 282b68 aa1903e3
+=> mw.l 282b6c bd406260
+=> mw.l 282b70 17fffc72
+=> mw.l 282b74 a9bf7bfd
+=> mw.l 282b78 aa1803e0
+=> mw.l 282b7c aa0303fb
+=> mw.l 282b80 aa0403fc
+=> mw.l 282b84 97fff828
+=> mw.l 282b88 8b5c1389
+=> mw.l 282b8c 9b096378
+=> mw.l 282b90 9100ff18
+=> mw.l 282b94 927ae718
+=> mw.l 282b98 a8c17bfd
+=> mw.l 282b9c d65f03c0
+=> mw.l 282ba0 a9bf7bfd
+=> mw.l 282ba4 f9405a62
+=> mw.l 282ba8 97fffff3
+=> mw.l 282bac a94a8660
+=> mw.l 282bb0 aa1903e2
+=> mw.l 282bb4 97fffce3
+=> mw.l 282bb8 a8c17bfd
+=> mw.l 282bbc d65f03c0
+=> mw.l 282bc0 a9be7bfd
+=> mw.l 282bc4 f9000be0
+=> mw.l 282bc8 aa1b03e0
+=> mw.l 282bcc aa1b03e1
+=> mw.l 282bd0 f9400be2
+=> mw.l 282bd4 d342ff43
+=> mw.l 282bd8 bd406260
+=> mw.l 282bdc 97fffc57
+=> mw.l 282be0 8b1a037b
+=> mw.l 282be4 f100079c
+=> mw.l 282be8 54ffff01
+=> mw.l 282bec a8c27bfd
+=> mw.l 282bf0 d65f03c0
+=> mw.l 282bf4 a9b97bfd
+=> mw.l 282bf8 a90153f3
+=> mw.l 282bfc a9025bf5
+=> mw.l 282c00 a90363f7
+=> mw.l 282c04 a9046bf9
+=> mw.l 282c08 a90573fb
+=> mw.l 282c0c fd0033e8
+=> mw.l 282c10 d0000853
+=> mw.l 282c14 91190273
+=> mw.l 282c18 aa0003f4
+=> mw.l 282c1c aa0103f5
+=> mw.l 282c20 aa0203f6
+=> mw.l 282c24 aa0303f7
+=> mw.l 282c28 f9401678
+=> mw.l 282c2c 9e220308
+=> mw.l 282c30 1e21c108
+=> mw.l 282c34 1e2e1000
+=> mw.l 282c38 1e281808
+=> mw.l 282c3c d37ef718
+=> mw.l 282c40 eb1702df
+=> mw.l 282c44 540005e2
+=> mw.l 282c48 9b187ec9
+=> mw.l 282c4c f9405e79
+=> mw.l 282c50 8b090339
+=> mw.l 282c54 f9401e6a
+=> mw.l 282c58 9b0a7eca
+=> mw.l 282c5c f9406e7b
+=> mw.l 282c60 8b0a0b7b
+=> mw.l 282c64 f9409660
+=> mw.l 282c68 9400002e
+=> mw.l 282c6c d280001c
+=> mw.l 282c70 aa1903e0
+=> mw.l 282c74 aa1a03e1
+=> mw.l 282c78 d342ff02
+=> mw.l 282c7c 97fffe35
+=> mw.l 282c80 1e280800
+=> mw.l 282c84 bc3c7b60
+=> mw.l 282c88 8b18035a
+=> mw.l 282c8c 9100079c
+=> mw.l 282c90 eb15039f
+=> mw.l 282c94 54fffee9
+=> mw.l 282c98 aa1b03e0
+=> mw.l 282c9c 910006a1
+=> mw.l 282ca0 97fffc58
+=> mw.l 282ca4 9b187ec9
+=> mw.l 282ca8 f9406a79
+=> mw.l 282cac 8b090339
+=> mw.l 282cb0 6f00e400
+=> mw.l 282cb4 d2800009
+=> mw.l 282cb8 3ca96b20
+=> mw.l 282cbc 91004129
+=> mw.l 282cc0 eb18013f
+=> mw.l 282cc4 54ffffa3
+=> mw.l 282cc8 f9409a60
+=> mw.l 282ccc 94000015
+=> mw.l 282cd0 d280001c
+=> mw.l 282cd4 bc7c7b60
+=> mw.l 282cd8 aa1903e0
+=> mw.l 282cdc aa1a03e1
+=> mw.l 282ce0 d342ff02
+=> mw.l 282ce4 97fffe37
+=> mw.l 282ce8 8b18035a
+=> mw.l 282cec 9100079c
+=> mw.l 282cf0 eb15039f
+=> mw.l 282cf4 54ffff09
+=> mw.l 282cf8 910006d6
+=> mw.l 282cfc 17ffffd1
+=> mw.l 282d00 fd4033e8
+=> mw.l 282d04 a94573fb
+=> mw.l 282d08 a9446bf9
+=> mw.l 282d0c a94363f7
+=> mw.l 282d10 a9425bf5
+=> mw.l 282d14 a94153f3
+=> mw.l 282d18 a8c77bfd
+=> mw.l 282d1c d65f03c0
+=> mw.l 282d20 a941aa69
+=> mw.l 282d24 9aca0929
+=> mw.l 282d28 9ac90ac9
+=> mw.l 282d2c f9401e6a
+=> mw.l 282d30 9b187d4a
+=> mw.l 282d34 9b0a5129
+=> mw.l 282d38 8b09001a
+=> mw.l 282d3c d65f03c0
+=> mw.l 282d40 d00dfeed
+=> mw.l 282d44 6d656d07
+=> mw.l 282d48 4079726f
+=> mw.l 282d4c 6f686307
+=> mw.l 282d50 6e6573
+=> mw.l 282d54 73657210
+=> mw.l 282d58 65767265
+=> mw.l 282d5c 656d2d64
+=> mw.l 282d60 79726f6d
+=> mw.l 282d64 70630500
+=> mw.l 282d68 5007375
+=> mw.l 282d6c 69637370
+=> mw.l 282d70 656d0700
+=> mw.l 282d74 79726f6d
+=> mw.l 282d78 63040000
+=> mw.l 282d7c 4407570
+=> mw.l 282d80 676572
+=> mw.l 282d84 6461230f
+=> mw.l 282d88 73657264
+=> mw.l 282d8c 65632d73
+=> mw.l 282d90 736c6c
+=> mw.l 282d94 6973230c
+=> mw.l 282d98 632d657a
+=> mw.l 282d9c 736c6c65
+=> mw.l 282da0 6f620900
+=> mw.l 282da4 7261746f
+=> mw.l 282da8 13007367
+=> mw.l 282dac 756e696c
+=> mw.l 282db0 6e692c78
+=> mw.l 282db4 64727469
+=> mw.l 282db8 6174732d
+=> mw.l 282dbc 11007472
+=> mw.l 282dc0 756e696c
+=> mw.l 282dc4 6e692c78
+=> mw.l 282dc8 64727469
+=> mw.l 282dcc 646e652d
+=> mw.l 282dd0 656d0700
+=> mw.l 282dd4 646f6874
+=> mw.l 282dd8 0
+=> mw.l 282ddc 0
+=> mw.l 282de0 fe660000
+=> mw.l 282de4 0
+=> mw.l 282de8 fe680000
+=> mw.l 282dec 0
+=> mw.l 282df0 16e3600
+=> mw.l 282df4 0
+=> mw.l 282df8 3b9aca00
+=> mw.l 282dfc 0
+=> mw.l 282e00 82008
+=> mw.l 282e04 0
+=> mw.l 282e08 9999999a
+=> mw.l 282e0c 3fb99999
+=> mw.l 282e10 0
+=> mw.l 282e14 40590000
+=> mw.l 282e18 33323130
+=> mw.l 282e1c 37363534
+=> mw.l 282e20 62613938
+=> mw.l 282e24 66656463
+=> mw.l 282e28 7461660a
+=> mw.l 282e2c 203a6c61
+=> mw.l 282e30 20746f6e
+=> mw.l 282e34 756f6e65
+=> mw.l 282e38 52206867
+=> mw.l 282e3c a4d41
+=> mw.l 282e40 0
+=> mw.l 282e44 412e8480
+=> mw.l 282e48 0
+=> mw.l 282e4c 41cdcd65
+=> mw.l 282e50 3f733333
+=> mw.l 282e54 6d6f7270
+=> mw.l 282e58 2007470
+=> mw.l 282e5c 78616d58
+=> mw.l 282e60 6b6f745f
+=> mw.l 282e64 736e65
+=> mw.l 282e68 74630000
+=> mw.l 282e6c 8000078
+=> mw.l 282e70 65726874
+=> mw.l 282e74 736461
+=> mw.l 282e78 68741000
+=> mw.l 282e7c 6b6e69
+=> mw.l 282e80 61721800
+=> mw.l 282e84 20000077
+=> mw.l 282e88 676e6973
+=> mw.l 282e8c 745f656c
+=> mw.l 282e90 6e7275
+=> mw.l 282e94 65742800
+=> mw.l 282e98 100706d
+=> mw.l 282e9c 706f7448
+=> mw.l 282ea0 50010070
+=> mw.l 282ea4 64656573
+=> mw.l 282ea8 70400000
+=> mw.l 282eac 746e6972
+=> mw.l 282eb0 6b6f745f
+=> mw.l 282eb4 736e65
+=> mw.l 282eb8 68733000
+=> mw.l 282ebc 6f647475
+=> mw.l 282ec0 6e77
+=> mw.l 282ec4 6d6c6c38
+=> mw.l 282ec8 726f705f
+=> mw.l 282ecc 78030074
+=> mw.l 282ed0 5f6d6c6c
+=> mw.l 282ed4 64756162
+=> mw.l 282ed8 800000
+=> mw.l 282edc 632f0004
+=> mw.l 282ee0 7261656c
+=> mw.l 282ee4 6e2f0000
+=> mw.l 282ee8 7765
+=> mw.l 282eec 7365722f
+=> mw.l 282ef0 7465
+=> mw.l 282ef4 6968742f
+=> mw.l 282ef8 1006b6e
+=> mw.l 282efc 746f6e2f
+=> mw.l 282f00 6b6e6968
+=> mw.l 282f04 622f0200
+=> mw.l 282f08 68636e65
+=> mw.l 282f0c 682f0300
+=> mw.l 282f10 706c65
+=> mw.l 282f14 65722f04
+=> mw.l 282f18 746f6f62
+=> mw.l 282f1c 682f0500
+=> mw.l 282f20 746c61
+=> mw.l 282f24 3d0a0006
+=> mw.l 282f28 3d3d3d3d
+=> mw.l 282f2c 3d3d3d3d
+=> mw.l 282f30 3d3d3d3d
+=> mw.l 282f34 3d3d3d3d
+=> mw.l 282f38 3d3d3d3d
+=> mw.l 282f3c 3d3d3d3d
+=> mw.l 282f40 3d3d3d3d
+=> mw.l 282f44 3d3d3d3d
+=> mw.l 282f48 3d3d3d3d
+=> mw.l 282f4c 3d3d3d3d
+=> mw.l 282f50 3d3d3d3d
+=> mw.l 282f54 3d3d3d3d
+=> mw.l 282f58 3d3d3d3d
+=> mw.l 282f5c 3d3d3d3d
+=> mw.l 282f60 3d3d3d3d
+=> mw.l 282f64 20200a3d
+=> mw.l 282f68 2e6d6c6c
+=> mw.l 282f6c 2d6d7361
+=> mw.l 282f70 78646172
+=> mw.l 282f74 20773361
+=> mw.l 282f78 7751207c
+=> mw.l 282f7c 20336e65
+=> mw.l 282f80 62206e6f
+=> mw.l 282f84 20657261
+=> mw.l 282f88 6174656d
+=> mw.l 282f8c 70202c6c
+=> mw.l 282f90 20657275
+=> mw.l 282f94 20343641
+=> mw.l 282f98 65737361
+=> mw.l 282f9c 796c626d
+=> mw.l 282fa0 6320200a
+=> mw.l 282fa4 7365726f
+=> mw.l 282fa8 203a20
+=> mw.l 282fac 6c6e6f20
+=> mw.l 282fb0 20656e69
+=> mw.l 282fb4 20666f
+=> mw.l 282fb8 6120200a
+=> mw.l 282fbc 616e6572
+=> mw.l 282fc0 203a20
+=> mw.l 282fc4 42694d20
+=> mw.l 282fc8 6d20200a
+=> mw.l 282fcc 6c65646f
+=> mw.l 282fd0 203a20
+=> mw.l 282fd4 42694d20
+=> mw.l 282fd8 2000202c
+=> mw.l 282fdc 6579616c
+=> mw.l 282fe0 202c7372
+=> mw.l 282fe4 3d787463
+=> mw.l 282fe8 3d3d0a00
+=> mw.l 282fec 3d3d3d3d
+=> mw.l 282ff0 3d3d3d3d
+=> mw.l 282ff4 3d3d3d3d
+=> mw.l 282ff8 3d3d3d3d
+=> mw.l 282ffc 3d3d3d3d
+=> mw.l 283000 3d3d3d3d
+=> mw.l 283004 3d3d3d3d
+=> mw.l 283008 3d3d3d3d
+=> mw.l 28300c 3d3d3d3d
+=> mw.l 283010 3d3d3d3d
+=> mw.l 283014 3d3d3d3d
+=> mw.l 283018 3d3d3d3d
+=> mw.l 28301c 3d3d3d3d
+=> mw.l 283020 3d3d3d3d
+=> mw.l 283024 3d3d3d3d
+=> mw.l 283028 610a000a
+=> mw.l 28302c 6c2d6d73
+=> mw.l 283030 203e6d6c
+=> mw.l 283034 6d6f6300
+=> mw.l 283038 646e616d
+=> mw.l 28303c 2f203a73
+=> mw.l 283040 61656c63
+=> mw.l 283044 742f2072
+=> mw.l 283048 6b6e6968
+=> mw.l 28304c 6f6e2f20
+=> mw.l 283050 6e696874
+=> mw.l 283054 622f206b
+=> mw.l 283058 68636e65
+=> mw.l 28305c 65722f20
+=> mw.l 283060 746f6f62
+=> mw.l 283064 61682f20
+=> mw.l 283068 2f20746c
+=> mw.l 28306c 706c6568
+=> mw.l 283070 635b000a
+=> mw.l 283074 5d746168
+=> mw.l 283078 73696820
+=> mw.l 28307c 79726f74
+=> mw.l 283080 656c6320
+=> mw.l 283084 64657261
+=> mw.l 283088 6d5b000a
+=> mw.l 28308c 5d65646f
+=> mw.l 283090 69687420
+=> mw.l 283094 313d6b6e
+=> mw.l 283098 6d5b000a
+=> mw.l 28309c 5d65646f
+=> mw.l 2830a0 69687420
+=> mw.l 2830a4 303d6b6e
+=> mw.l 2830a8 635b000a
+=> mw.l 2830ac 5d746168
+=> mw.l 2830b0 6e6f6320
+=> mw.l 2830b4 74786574
+=> mw.l 2830b8 6c756620
+=> mw.l 2830bc 73202c6c
+=> mw.l 2830c0 74726174
+=> mw.l 2830c4 20676e69
+=> mw.l 2830c8 7265766f
+=> mw.l 2830cc 635b000a
+=> mw.l 2830d0 5d746168
+=> mw.l 2830d4 65687420
+=> mw.l 2830d8 68746f20
+=> mw.l 2830dc 70207265
+=> mw.l 2830e0 2074726f
+=> mw.l 2830e4 6b6f6f74
+=> mw.l 2830e8 65687420
+=> mw.l 2830ec 646f6d20
+=> mw.l 2830f0 202c6c65
+=> mw.l 2830f4 74736968
+=> mw.l 2830f8 2079726f
+=> mw.l 2830fc 61656c63
+=> mw.l 283100 a646572
+=> mw.l 283104 4f525000
+=> mw.l 283108 5f54504d
+=> mw.l 28310c 454b4f54
+=> mw.l 283110 3a534e
+=> mw.l 283114 5f4e4547
+=> mw.l 283118 454b4f54
+=> mw.l 28311c 3a534e
+=> mw.l 283120 6572705b
+=> mw.l 283124 6c6c6966
+=> mw.l 283128 5b00205d
+=> mw.l 28312c 6f636564
+=> mw.l 283130 205d6564
+=> mw.l 283134 74200020
+=> mw.l 283138 69206b6f
+=> mw.l 28313c 2000206e
+=> mw.l 283140 2820736d
+=> mw.l 283144 6f742000
+=> mw.l 283148 29732f6b
+=> mw.l 28314c 7420000a
+=> mw.l 283150 732f6b6f
+=> mw.l 283154 6f63202c
+=> mw.l 283158 3d736572
+=> mw.l 28315c 63202900
+=> mw.l 283160 3d7874
+=> mw.l 283164 7461660a
+=> mw.l 283168 203a6c61
+=> mw.l 28316c 6d206f6e
+=> mw.l 283170 6c65646f
+=> mw.l 283174 61702820
+=> mw.l 283178 69207373
+=> mw.l 28317c 73612074
+=> mw.l 283180 65687420
+=> mw.l 283184 696e6920
+=> mw.l 283188 29647274
+=> mw.l 28318c 660a000a
+=> mw.l 283190 6c617461
+=> mw.l 283194 6f6e203a
+=> mw.l 283198 20612074
+=> mw.l 28319c 706d6f63
+=> mw.l 2831a0 6574656c
+=> mw.l 2831a4 73612e20
+=> mw.l 2831a8 6e69626d
+=> mw.l 2831ac 20327620
+=> mw.l 2831b0 6e657751
+=> mw.l 2831b4 38512033
+=> mw.l 2831b8 6d20305f
+=> mw.l 2831bc 6c65646f
+=> mw.l 2831c0 7845000a
+=> mw.l 2831c4 69616c70
+=> mw.l 2831c8 6f68206e
+=> mw.l 2831cc 20612077
+=> mw.l 2831d0 20555043
+=> mw.l 2831d4 68636163
+=> mw.l 2831d8 6f772065
+=> mw.l 2831dc 20736b72
+=> mw.l 2831e0 33206e69
+=> mw.l 2831e4 6e6f6320
+=> mw.l 2831e8 65736963
+=> mw.l 2831ec 6e657320
+=> mw.l 2831f0 636e6574
+=> mw.l 2831f4 2e7365
+=> mw.l 2831f8 4f6cdd1d
+=> mw.l 2831fc 2545f491
+=> mw.l 283200 667f3bcd
+=> mw.l 283204 3ff6a09e
+=> mw.l 283208 fefa39ef
+=> mw.l 28320c 3fe62e42
+=> mw.l 283210 652b82fe
+=> mw.l 283214 3ff71547
+=> mw.l 283218 6dc9c883
+=> mw.l 28321c 3fe45f30
+=> mw.l 283220 54400000
+=> mw.l 283224 3ff921fb
+=> mw.l 283228 1a626331
+=> mw.l 28322c 3dd0b461
+=> mw.l 283230 67f542dc
+=> mw.l 283234 be5ae645
+=> mw.l 283238 a556c736
+=> mw.l 28323c 3ec71de3
+=> mw.l 283240 1a01a01a
+=> mw.l 283244 bf2a01a0
+=> mw.l 283248 11111111
+=> mw.l 28324c 3f811111
+=> mw.l 283250 55555555
+=> mw.l 283254 bfc55555
+=> mw.l 283258 0
+=> mw.l 28325c 3ff00000
+=> mw.l 283260 b7789f71
+=> mw.l 283264 be927e4f
+=> mw.l 283268 1a01a01a
+=> mw.l 28326c 3efa01a0
+=> mw.l 283270 16c16c17
+=> mw.l 283274 bf56c16c
+=> mw.l 283278 55555555
+=> mw.l 28327c 3fa55555
+=> mw.l 283280 0
+=> mw.l 283284 bfe00000
+=> mw.l 283288 0
+=> mw.l 28328c 3ff00000
+=> mw.l 283290 13b13b14
+=> mw.l 283294 3fb3b13b
+=> mw.l 283298 745d1746
+=> mw.l 28329c 3fb745d1
+=> mw.l 2832a0 1c71c71c
+=> mw.l 2832a4 3fbc71c7
+=> mw.l 2832a8 92492492
+=> mw.l 2832ac 3fc24924
+=> mw.l 2832b0 9999999a
+=> mw.l 2832b4 3fc99999
+=> mw.l 2832b8 55555555
+=> mw.l 2832bc 3fd55555
+=> mw.l 2832c0 0
+=> mw.l 2832c4 3ff00000
+=> mw.l 2832c8 b7789f71
+=> mw.l 2832cc 3e927e4f
+=> mw.l 2832d0 a556c736
+=> mw.l 2832d4 3ec71de3
+=> mw.l 2832d8 1a01a01a
+=> mw.l 2832dc 3efa01a0
+=> mw.l 2832e0 1a01a01a
+=> mw.l 2832e4 3f2a01a0
+=> mw.l 2832e8 16c16c17
+=> mw.l 2832ec 3f56c16c
+=> mw.l 2832f0 11111111
+=> mw.l 2832f4 3f811111
+=> mw.l 2832f8 55555555
+=> mw.l 2832fc 3fa55555
+=> mw.l 283300 55555555
+=> mw.l 283304 3fc55555
+=> mw.l 283308 0
+=> mw.l 28330c 3fe00000
+=> mw.l 283310 0
+=> mw.l 283314 3ff00000
+=> mw.l 283318 0
+=> mw.l 28331c 3ff00000
+=> mw.l 283320 0
+=> mw.l 283324 1
+=> mw.l 283328 2
+=> mw.l 28332c 3
+=> mw.l 283330 c2aeac50
+=> mw.l 283334 42b0c0a5
+=> mw.l 283338 3fb8aa3b
+=> mw.l 28333c 3f318000
+=> mw.l 283340 b95e8083
+=> mw.l 283344 3ab60b61
+=> mw.l 283348 3c088889
+=> mw.l 28334c 3d2aaaab
+=> mw.l 283350 3e2aaaab
+=> mw.l 283354 3f000000
+=> mw.l 283358 3f800000
+=> mw.l 28335c 3f800000
+=> mw.l 283360 7f
+=> mw.l 283364 3727c5ac
+=> mw.l 283368 3c010204
+=> mw.l 28336c 0
+=> mw.l 283370 7f4a7c15
+=> mw.l 283374 9e3779b9
+=> mw.l 283378 2505c
+=> mw.l 28337c 368
+=> mw.l 283380 c6
+=> mw.l 283384 2505d
+=> mw.l 283388 c6
+=> mw.l 28338c 2505c
+=> mw.l 283390 12d23
+=> mw.l 283394 c6
+=> mw.l 283398 25073
+=> mw.l 28339c 10f
+=> mw.l 2833a0 25074
+=> mw.l 2833a4 10f
+=> mw.l 2833a8 4c4d5341
+=> crc32 0x280000 33ac
+crc32 for 00280000 ... 002833ab ==> b9c8295d
+=> echo image-want b9c8295d
+image-want b9c8295d
+=> crc32 0x0a200000 265a90c0
+crc32 for 0a200000 ... 307a90bf ==> 2e1495b4
+=> echo model-want 2e1495b4
+model-want 2e1495b4
+=> setenv bootargs max_tokens=192 print_tokens=1
+=> cp.b 0x280000 0x1000000 0x4000
+=> echo RUN repeat=1 bytes=0x4000
+RUN repeat=1 bytes=0x4000
+=> cp.b 0x1000000 0x280000 0x4000
+=> mw.l 0x002807b8 0x7fff1043
+=> mw.l 0x0028237c 1
+=> mw.l 0x00282380 0x4000
+=> md.l 0x0028237c 3
+0028237c: 00000001 00004000 50524f42             .....@..BORP
+=> booti 0x00280000 0x0a200000:265a90c0 0x08300000
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   Using Device Tree in place at 0000000008300000, end 000000000832ae63
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+Total: 207132.118/207138.896 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 3087.07 ms (8.10 tok/s)
+[decode]  53 tok in 8766.90 ms (5.93 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /reboot
+
+[console.py: first bytes 03:00:05]
+DDR 03ea844c5d typ 24/09/03-10:42:57,fwver: v1.23
+ln
+wdqs_if: 0x1010100
+LP4/4x derate en, other dram:1x trefi
+SRX
+ddrconfig:7
+MID:0xff
+LPDDR4, 324MHz
+BW=32 Col=10 Bk=8 CS0 Row=17 CS1 Row=17 CS=2 Die BW=16 Size=8192MB
+tdqss_lf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_lf: cs1 dqs0: -24ps, dqs1: -120ps, dqs2: -96ps, dqs3: -96ps, 
+tdqss_hf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_hf: cs1 dqs0: -24ps, dqs1: -120ps, dqs2: -96ps, dqs3: -96ps, 
+
+change to: 324MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x62
+
+change to: 528MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+
+change to: 780MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+rx vref: 16.4%
+tx vref: 38.0%
+
+change to: 1056MHz(final freq)
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:29%
+dram drv:40,odt:80
+vref_ca:00000068
+clk skew:0x39
+rx vref: 16.4%
+tx vref: 35.0%
+cs 0:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0x9  0xb  0xc  0xb  0x1  0x3  0x7  0x2 , 0x7  0x5  0x3  0x1  0xa  0xd  0xf  0xb ,
+       0x3  0x3  0x1  0x3  0x3  0x3  0x2  0x4 , 0x1  0x4  0x5  0x1  0x5  0x7  0x2  0x2 ,
+mid  :0x2a 0x2b 0x2c 0x2a 0x21 0x23 0x27 0x22 ,0x26 0x25 0x22 0x20 0x29 0x2c 0x2b 0x29 ,
+      0x23 0x22 0x21 0x23 0x21 0x22 0x21 0x23 ,0x20 0x22 0x23 0x1e 0x23 0x25 0x22 0x20 ,
+max  :0x4b 0x4c 0x4c 0x4a 0x42 0x44 0x48 0x42 ,0x45 0x45 0x41 0x40 0x49 0x4b 0x48 0x47 ,
+      0x43 0x42 0x41 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x41 0x3c 0x41 0x44 0x42 0x3e ,
+range:0x42 0x41 0x40 0x3f 0x41 0x41 0x41 0x40 ,0x3e 0x40 0x3e 0x3f 0x3f 0x3e 0x39 0x3c ,
+      0x40 0x3f 0x40 0x40 0x3d 0x3e 0x3f 0x3e ,0x3e 0x3c 0x3c 0x3b 0x3c 0x3d 0x40 0x3c ,
+wrtrn RS:
+DQS0:0x36, DQS1:0x2d, DQS2:0x30, DQS3:0x2d, 
+min  :0x52 0x54 0x56 0x53 0x4b 0x4d 0x50 0x4c 0x4e ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x46 0x45 ,
+      0x45 0x45 0x43 0x45 0x43 0x43 0x43 0x45 0x3f ,0x42 0x46 0x45 0x41 0x45 0x47 0x41 0x43 0x44 ,
+mid  :0x6e 0x70 0x71 0x6f 0x66 0x68 0x6b 0x66 0x68 ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x5f 0x5e ,
+      0x60 0x60 0x5e 0x60 0x5d 0x5d 0x5e 0x5f 0x5b ,0x5b 0x5e 0x5d 0x5a 0x5d 0x5f 0x5c 0x5c 0x5f ,
+max  :0x8a 0x8c 0x8d 0x8b 0x82 0x83 0x87 0x80 0x83 ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x79 0x78 ,
+      0x7c 0x7b 0x79 0x7c 0x78 0x78 0x79 0x7a 0x77 ,0x75 0x76 0x75 0x73 0x76 0x77 0x77 0x76 0x7a ,
+range:0x38 0x38 0x37 0x38 0x37 0x36 0x37 0x34 0x35 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x33 0x33 ,
+      0x37 0x36 0x36 0x37 0x35 0x35 0x36 0x35 0x38 ,0x33 0x30 0x30 0x32 0x31 0x30 0x36 0x33 0x36 ,
+cs 1:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0x9  0xb  0xc  0xb  0x1  0x3  0x7  0x2 , 0x7  0x5  0x3  0x1  0xa  0xd  0xf  0xb ,
+       0x3  0x3  0x1  0x3  0x3  0x3  0x2  0x4 , 0x1  0x4  0x5  0x1  0x5  0x7  0x2  0x2 ,
+mid  :0x2a 0x2b 0x2c 0x2a 0x21 0x23 0x27 0x22 ,0x26 0x25 0x22 0x20 0x29 0x2c 0x2b 0x29 ,
+      0x23 0x22 0x21 0x23 0x21 0x22 0x21 0x23 ,0x20 0x22 0x23 0x1e 0x23 0x25 0x22 0x20 ,
+max  :0x4b 0x4c 0x4c 0x4a 0x42 0x44 0x48 0x42 ,0x45 0x45 0x41 0x40 0x49 0x4b 0x48 0x47 ,
+      0x43 0x42 0x41 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x41 0x3c 0x41 0x44 0x42 0x3e ,
+range:0x42 0x41 0x40 0x3f 0x41 0x41 0x41 0x40 ,0x3e 0x40 0x3e 0x3f 0x3f 0x3e 0x39 0x3c ,
+      0x40 0x3f 0x40 0x40 0x3d 0x3e 0x3f 0x3e ,0x3e 0x3c 0x3c 0x3b 0x3c 0x3d 0x40 0x3c ,
+wrtrn RS:
+DQS0:0x36, DQS1:0x2d, DQS2:0x30, DQS3:0x2d, 
+min  :0x52 0x54 0x56 0x53 0x4b 0x4d 0x50 0x4c 0x4e ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x46 0x45 ,
+      0x45 0x45 0x43 0x45 0x43 0x43 0x43 0x45 0x3f ,0x42 0x46 0x45 0x41 0x45 0x47 0x41 0x43 0x44 ,
+mid  :0x6e 0x70 0x71 0x6f 0x66 0x68 0x6b 0x66 0x68 ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x5f 0x5e ,
+      0x60 0x60 0x5e 0x60 0x5d 0x5d 0x5e 0x5f 0x5b ,0x5b 0x5e 0x5d 0x5a 0x5d 0x5f 0x5c 0x5c 0x5f ,
+max  :0x8a 0x8c 0x8d 0x8b 0x82 0x83 0x87 0x80 0x83 ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x79 0x78 ,
+      0x7c 0x7b 0x79 0x7c 0x78 0x78 0x79 0x7a 0x77 ,0x75 0x76 0x75 0x73 0x76 0x77 0x77 0x76 0x7a ,
+range:0x38 0x38 0x37 0x38 0x37 0x36 0x37 0x34 0x35 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x33 0x33 ,
+      0x37 0x36 0x36 0x37 0x35 0x35 0x36 0x35 0x38 ,0x33 0x30 0x30 0x32 0x31 0x30 0x36 0x33 0x36 ,
+CBT RS:
+cs:0 min  :0x43 0x3f 0x3a 0x32 0x37 0x32 0x41 ,0x44 0x3e 0x38 0x2e 0x37 0x31 0x3f ,
+cs:0 mid  :0x80 0x80 0x78 0x74 0x74 0x74 0x6e ,0x81 0x7f 0x75 0x6e 0x74 0x72 0x6c ,
+cs:0 max  :0xbd 0xc1 0xb7 0xb7 0xb2 0xb6 0x9c ,0xbe 0xc1 0xb3 0xaf 0xb1 0xb3 0x99 ,
+cs:0 range:0x7a 0x82 0x7d 0x85 0x7b 0x84 0x5b ,0x7a 0x83 0x7b 0x81 0x7a 0x82 0x5a ,
+cs:1 min  :0x45 0x41 0x3c 0x35 0x3a 0x35 0x3d ,0x46 0x40 0x3a 0x2f 0x38 0x32 0x3e ,
+cs:1 mid  :0x82 0x82 0x7a 0x77 0x77 0x76 0x6d ,0x83 0x81 0x77 0x70 0x76 0x73 0x6e ,
+cs:1 max  :0xc0 0xc4 0xb9 0xb9 0xb4 0xb8 0x9e ,0xc0 0xc2 0xb5 0xb2 0xb4 0xb5 0x9e ,
+cs:1 range:0x7b 0x83 0x7d 0x84 0x7a 0x83 0x61 ,0x7a 0x82 0x7b 0x83 0x7c 0x83 0x60 ,
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:50)
+SPL Hotkey: ctrl+c
+sfc cmd=9fH(6BH-x4)
+unknown raw ID 0 0 0
+unrecognized JEDEC id bytes: 00, 00, 00
+Trying to boot from MMC2
+No misc partition
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x00040000 ... sha256(d7623f2738...) + OK
+## Checking uboot 0x00a00000 ... sha256(02fc7f4d01...) + OK
+## Checking fdt 0x00b5b048 ... sha256(3deb542f0f...) + OK
+## Checking atf-2 0xfdcc1000 ... sha256(6cff1ca02d...) + OK
+## Checking atf-3 0x0005c000 ... sha256(1ceb7c563d...) + OK
+## Checking atf-4 0xfdcce000 ... sha256(673d5b3eb1...) + OK
+## Checking atf-5 0xfdcd0000 ... sha256(59cdd7d1fa...) + OK
+## Checking atf-6 0x0005a000 ... sha256(7a657e895a...) + OK
+Jumping to U-Boot(0x00a00000) via ARM Trusted Firmware(0x00040000)
+Total: 263.813/429.190 ms
+
+INFO:    Preloader serial: 2
+NOTICE:  BL31: v2.3():v2.3-896-g70d3deb59:huan.he, fwver: v1.45
+NOTICE:  BL31: Built : 16:38:07, Mar  4 2025
+INFO:    GICv3 without legacy support detected.
+INFO:    ARM GICv3 driver initialized in EL3
+INFO:    pmu v1 is valid 220114
+INFO:    l3 cache partition cfg-0
+INFO:    dfs DDR fsp_param[0].freq_mhz= 1056MHz
+INFO:    dfs DDR fsp_param[1].freq_mhz= 324MHz
+INFO:    dfs DDR fsp_param[2].freq_mhz= 528MHz
+INFO:    dfs DDR fsp_param[3].freq_mhz= 780MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 0
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0xa00000
+INFO:    SPSR = 0x3c9
+usb dr_mode not found
+usb dr_mode not found
+
+
+U-Boot rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:48 +0000)
+
+Model: Radxa ZERO 3
+MPIDR: 0x0
+PreSerial: 2, raw, 0xfe660000
+DRAM:  7.7 GiB
+Sysmem: init
+Relocation Offset: ed205000
+Relocation fdt: eb7f6d18 - eb7fecd0
+CR: M/C/I
+usb dr_mode not found
+usb dr_mode not found
+Using default environment
+
+Hotkey: ctrl+c
+DM: v1
+dwmmc@fe2b0000: 1, dwmmc@fe2c0000: 2, sdhci@fe310000: 0
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+MMC1: Legacy, 52Mhz
+PartType: EFI
+No misc partition
+boot mode: normal
+FIT: No boot partition
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+I2c0 speed: 100000Hz
+vsel-gpios- not found! Error: -2
+FAN53555 Option[8] Rev[1] Detected!
+fan53555_rk860_calibration>>>>>>hardware have rk860-0, reg[0x0e] = 0x4
+fan53555_rk860_calibration>>>>>>hardware do not have rk860-1
+fan53555_rk860_calibration>>>>>rk860_type = 1
+vdd_cpu init 1000000 uV
+PMIC:  RK8170 (on=0x40, off=0x00)
+vdd_logic init 900000 uV
+vdd_gpu init 900000 uV
+io-domain: OK
+Failed to get scmi clk dev
+dmc_fsp failed, ret=-19
+Override default fdtfile to rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+Model: Radxa ZERO 3
+## Arror: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+CLK: (sync kernel. arm: enter 816000 KHz, init 816000 KHz, kernel 0N/A)
+  apll 816000 KHz
+  dpll 528000 KHz
+  gpll 1188000 KHz
+  cpll 1000000 KHz
+  npll 1200000 KHz
+  vpll 24000 KHz
+  hpll 24000 KHz
+  ppll 200000 KHz
+  armclk 816000 KHz
+  aclk_bus 150000 KHz
+  pclk_bus 100000 KHz
+  aclk_top_high 300000 KHz
+  aclk_top_low 200000 KHz
+  hclk_top 150000 KHz
+  pclk_top 100000 KHz
+  aclk_perimid 300000 KHz
+  hclk_perimid 150000 KHz
+  pclk_pmu 100000 KHz
+No misc partition
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> 
+[console.py: at the U-Boot prompt]
+echo RUN repeat=2 bytes=0x4000
+RUN repeat=2 bytes=0x4000
+=> cp.b 0x1000000 0x280000 0x4000
+=> mw.l 0x002807b8 0x7fff1043
+=> mw.l 0x0028237c 2
+=> mw.l 0x00282380 0x4000
+=> md.l 0x0028237c 3
+0028237c: 00000002 00004000 50524f42             .....@..BORP
+=> booti 0x00280000 0x0a200000:265a90c0 0x08300000
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   reserving fdt memory region: addr=8300000 size=29000
+   reserving fdt memory region: addr=a200000 size=265a90c0
+   Using Device Tree in place at 0000000008300000, end 000000000832c07f
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+Total: 3222.955/3229.734 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 4402.72 ms (5.68 tok/s)
+[decode]  53 tok in 12416.40 ms (4.19 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /reboot
+
+[console.py: first bytes 03:00:26]
+DDR 03ea844c5d typ 24/09/03-10:42:57,fwver: v1.23
+ln
+wdqs_if: 0x1010100
+LP4/4x derate en, other dram:1x trefi
+SRX
+ddrconfig:7
+MID:0xff
+LPDDR4, 324MHz
+BW=32 Col=10 Bk=8 CS0 Row=17 CS1 Row=17 CS=2 Die BW=16 Size=8192MB
+tdqss_lf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_lf: cs1 dqs0: -24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+tdqss_hf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_hf: cs1 dqs0: -24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+
+change to: 324MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x62
+
+change to: 528MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+
+change to: 780MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+rx vref: 16.4%
+tx vref: 38.0%
+
+change to: 1056MHz(final freq)
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:29%
+dram drv:40,odt:80
+vref_ca:00000068
+clk skew:0x35
+rx vref: 16.4%
+tx vref: 35.0%
+cs 0:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0x9  0xb  0xb  0xb  0x1  0x3  0x8  0x1 , 0x7  0x5  0x3  0x1  0xa  0xc  0xe  0xb ,
+       0x3  0x3  0x1  0x3  0x3  0x3  0x1  0x4 , 0x1  0x4  0x5  0x1  0x6  0x8  0x2  0x2 ,
+mid  :0x2a 0x2b 0x2b 0x2a 0x21 0x23 0x28 0x21 ,0x26 0x25 0x22 0x20 0x29 0x2b 0x2b 0x29 ,
+      0x23 0x22 0x21 0x23 0x21 0x22 0x21 0x23 ,0x20 0x22 0x22 0x1e 0x23 0x26 0x22 0x20 ,
+max  :0x4b 0x4c 0x4c 0x4a 0x42 0x43 0x48 0x42 ,0x45 0x45 0x41 0x40 0x49 0x4b 0x48 0x47 ,
+      0x43 0x42 0x41 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x40 0x3c 0x40 0x44 0x42 0x3e ,
+range:0x42 0x41 0x41 0x3f 0x41 0x40 0x40 0x41 ,0x3e 0x40 0x3e 0x3f 0x3f 0x3f 0x3a 0x3c ,
+      0x40 0x3f 0x40 0x40 0x3d 0x3e 0x40 0x3e ,0x3e 0x3c 0x3b 0x3b 0x3a 0x3c 0x40 0x3c ,
+wrtrn RS:
+DQS0:0x32, DQS1:0x29, DQS2:0x2c, DQS3:0x29, 
+min  :0x4e 0x4f 0x52 0x4f 0x48 0x49 0x4c 0x48 0x4a ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x46 0x45 ,
+      0x3e 0x41 0x3e 0x41 0x3e 0x3e 0x3e 0x41 0x3b ,0x3d 0x41 0x3f 0x3c 0x3f 0x43 0x3c 0x3e 0x3e ,
+mid  :0x6a 0x6b 0x6d 0x6b 0x62 0x64 0x67 0x62 0x64 ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x60 0x5e ,
+      0x5b 0x5c 0x59 0x5c 0x59 0x59 0x59 0x5b 0x56 ,0x57 0x5a 0x58 0x55 0x59 0x5b 0x57 0x58 0x5a ,
+max  :0x86 0x87 0x89 0x87 0x7d 0x7f 0x82 0x7c 0x7f ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x7a 0x78 ,
+      0x78 0x77 0x75 0x78 0x74 0x75 0x75 0x76 0x72 ,0x72 0x73 0x71 0x6f 0x73 0x74 0x73 0x72 0x76 ,
+range:0x38 0x38 0x37 0x38 0x35 0x36 0x36 0x34 0x35 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x34 0x33 ,
+      0x3a 0x36 0x37 0x37 0x36 0x37 0x37 0x35 0x37 ,0x35 0x32 0x32 0x33 0x34 0x31 0x37 0x34 0x38 ,
+cs 1:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0x9  0xb  0xb  0xb  0x1  0x3  0x8  0x1 , 0x7  0x5  0x3  0x1  0xa  0xc  0xe  0xb ,
+       0x3  0x3  0x1  0x3  0x3  0x3  0x1  0x4 , 0x1  0x4  0x5  0x1  0x6  0x8  0x2  0x2 ,
+mid  :0x2a 0x2b 0x2b 0x2a 0x21 0x23 0x28 0x21 ,0x26 0x25 0x22 0x20 0x29 0x2b 0x2b 0x29 ,
+      0x23 0x22 0x21 0x23 0x21 0x22 0x21 0x23 ,0x20 0x22 0x22 0x1e 0x23 0x26 0x22 0x20 ,
+max  :0x4b 0x4c 0x4c 0x4a 0x42 0x43 0x48 0x42 ,0x45 0x45 0x41 0x40 0x49 0x4b 0x48 0x47 ,
+      0x43 0x42 0x41 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x40 0x3c 0x40 0x44 0x42 0x3e ,
+range:0x42 0x41 0x41 0x3f 0x41 0x40 0x40 0x41 ,0x3e 0x40 0x3e 0x3f 0x3f 0x3f 0x3a 0x3c ,
+      0x40 0x3f 0x40 0x40 0x3d 0x3e 0x40 0x3e ,0x3e 0x3c 0x3b 0x3b 0x3a 0x3c 0x40 0x3c ,
+wrtrn RS:
+DQS0:0x32, DQS1:0x29, DQS2:0x2c, DQS3:0x29, 
+min  :0x4e 0x4f 0x52 0x4f 0x48 0x49 0x4c 0x48 0x4a ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x46 0x45 ,
+      0x3e 0x41 0x3e 0x41 0x3e 0x3e 0x3e 0x41 0x3b ,0x3d 0x41 0x3f 0x3c 0x3f 0x43 0x3c 0x3e 0x3e ,
+mid  :0x6a 0x6b 0x6d 0x6b 0x62 0x64 0x67 0x62 0x64 ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x60 0x5e ,
+      0x5b 0x5c 0x59 0x5c 0x59 0x59 0x59 0x5b 0x56 ,0x57 0x5a 0x58 0x55 0x59 0x5b 0x57 0x58 0x5a ,
+max  :0x86 0x87 0x89 0x87 0x7d 0x7f 0x82 0x7c 0x7f ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x7a 0x78 ,
+      0x78 0x77 0x75 0x78 0x74 0x75 0x75 0x76 0x72 ,0x72 0x73 0x71 0x6f 0x73 0x74 0x73 0x72 0x76 ,
+range:0x38 0x38 0x37 0x38 0x35 0x36 0x36 0x34 0x35 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x34 0x33 ,
+      0x3a 0x36 0x37 0x37 0x36 0x37 0x37 0x35 0x37 ,0x35 0x32 0x32 0x33 0x34 0x31 0x37 0x34 0x38 ,
+CBT RS:
+cs:0 min  :0x43 0x3e 0x3b 0x33 0x37 0x32 0x41 ,0x44 0x3e 0x38 0x2e 0x38 0x32 0x3f ,
+cs:0 mid  :0x80 0x7f 0x79 0x75 0x74 0x74 0x6e ,0x81 0x7f 0x76 0x6f 0x75 0x73 0x6c ,
+cs:0 max  :0xbe 0xc1 0xb7 0xb7 0xb2 0xb7 0x9c ,0xbe 0xc1 0xb4 0xb0 0xb2 0xb4 0x9a ,
+cs:0 range:0x7b 0x83 0x7c 0x84 0x7b 0x85 0x5b ,0x7a 0x83 0x7c 0x82 0x7a 0x82 0x5b ,
+cs:1 min  :0x45 0x41 0x3c 0x35 0x3a 0x34 0x3d ,0x46 0x40 0x3a 0x2f 0x38 0x32 0x3e ,
+cs:1 mid  :0x82 0x82 0x7a 0x77 0x77 0x76 0x6d ,0x83 0x81 0x77 0x70 0x76 0x73 0x6e ,
+cs:1 max  :0xc0 0xc4 0xb9 0xb9 0xb4 0xb8 0x9e ,0xc0 0xc2 0xb5 0xb2 0xb4 0xb5 0x9e ,
+cs:1 range:0x7b 0x83 0x7d 0x84 0x7a 0x84 0x61 ,0x7a 0x82 0x7b 0x83 0x7c 0x83 0x60 ,
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:50)
+SPL Hotkey: ctrl+c
+sfc cmd=9fH(6BH-x4)
+unknown raw ID 0 0 0
+unrecognized JEDEC id bytes: 00, 00, 00
+Trying to boot from MMC2
+No misc partition
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x00040000 ... sha256(d7623f2738...) + OK
+## Checking uboot 0x00a00000 ... sha256(02fc7f4d01...) + OK
+## Checking fdt 0x00b5b048 ... sha256(3deb542f0f...) + OK
+## Checking atf-2 0xfdcc1000 ... sha256(6cff1ca02d...) + OK
+## Checking atf-3 0x0005c000 ... sha256(1ceb7c563d...) + OK
+## Checking atf-4 0xfdcce000 ... sha256(673d5b3eb1...) + OK
+## Checking atf-5 0xfdcd0000 ... sha256(59cdd7d1fa...) + OK
+## Checking atf-6 0x0005a000 ... sha256(7a657e895a...) + OK
+Jumping to U-Boot(0x00a00000) via ARM Trusted Firmware(0x00040000)
+Total: 264.19/429.691 ms
+
+INFO:    Preloader serial: 2
+NOTICE:  BL31: v2.3():v2.3-896-g70d3deb59:huan.he, fwver: v1.45
+NOTICE:  BL31: Built : 16:38:07, Mar  4 2025
+INFO:    GICv3 without legacy support detected.
+INFO:    ARM GICv3 driver initialized in EL3
+INFO:    pmu v1 is valid 220114
+INFO:    l3 cache partition cfg-0
+INFO:    dfs DDR fsp_param[0].freq_mhz= 1056MHz
+INFO:    dfs DDR fsp_param[1].freq_mhz= 324MHz
+INFO:    dfs DDR fsp_param[2].freq_mhz= 528MHz
+INFO:    dfs DDR fsp_param[3].freq_mhz= 780MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 0
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0xa00000
+INFO:    SPSR = 0x3c9
+usb dr_mode not found
+usb dr_mode not found
+
+
+U-Boot rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:48 +0000)
+
+Model: Radxa ZERO 3
+MPIDR: 0x0
+PreSerial: 2, raw, 0xfe660000
+DRAM:  7.7 GiB
+Sysmem: init
+Relocation Offset: ed205000
+Relocation fdt: eb7f6d18 - eb7fecd0
+CR: M/C/I
+usb dr_mode not found
+usb dr_mode not found
+Using default environment
+
+Hotkey: ctrl+c
+DM: v1
+dwmmc@fe2b0000: 1, dwmmc@fe2c0000: 2, sdhci@fe310000: 0
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+MMC1: Legacy, 52Mhz
+PartType: EFI
+No misc partition
+boot mode: normal
+FIT: No boot partition
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+I2c0 speed: 100000Hz
+vsel-gpios- not found! Error: -2
+FAN53555 Option[8] Rev[1] Detected!
+fan53555_rk860_calibration>>>>>>hardware have rk860-0, reg[0x0e] = 0x4
+fan53555_rk860_calibration>>>>>>hardware do not have rk860-1
+fan53555_rk860_calibration>>>>>rk860_type = 1
+vdd_cpu init 1000000 uV
+PMIC:  RK8170 (on=0x40, off=0x00)
+vdd_logic init 900000 uV
+vdd_gpu init 900000 uV
+io-domain: OK
+Failed to get scmi clk dev
+dmc_fsp failed, ret=-19
+Override default fdtfile to rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+Model: Radxa ZERO 3
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+CLK: (sync kernel. arm: enter 816000 KHz, init 816000 KHz, kernel 0N/A)
+  apll 816000 KHz
+  dpll 528000 KHz
+  gpll 1188000 KHz
+  cpll 1000000 KHz
+  npll 1200000 KHz
+  vpll 24000 KHz
+  hpll 24000 KHz
+  ppll 200000 KHz
+  armclk 816000 KHz
+  aclk_bus 150000 KHz
+  pclk_bus 100000 KHz
+  aclk_top_high 300000 KHz
+  aclk_top_low 200000 KHz
+  hclk_top 150000 KHz
+  pclk_top 100000 KHz
+  aclk_perimid 300000 KHz
+  hclk_perimid 150000 KHz
+  pclk_pmu 100000 KHz
+No misc partition
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> 
+[console.py: at the U-Boot prompt]
+echo RUN repeat=4 bytes=0x4000
+RUN repeat=4 bytes=0x4000
+=> cp.b 0x1000000 0x280000 0x4000
+=> mw.l 0x002807b8 0x7fff1043
+=> mw.l 0x0028237c 4
+=> mw.l 0x00282380 0x4000
+=> md.l 0x0028237c 3
+0028237c: 00000004 00004000 50524f42             .....@..BORP
+=> booti 0x00280000 0x0a200000:265a90c0 0x08300000
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   reserving fdt memory region: addr=8300000 size=29000
+   reserving fdt memory region: addr=a200000 size=265a90c0
+   Using Device Tree in place at 0000000008300000, end 000000000832c07f
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+Total: 3213.436/3220.213 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 7432.28 ms (3.36 tok/s)
+[decode]  53 tok in 20899.78 ms (2.49 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /reboot
+
+[console.py: first bytes 03:00:58]
+DDR 03ea844c5d typ 24/09/03-10:42:57,fwver: v1.23
+ln
+wdqs_if: 0x1010100
+LP4/4x derate en, other dram:1x trefi
+SRX
+ddrconfig:7
+MID:0xff
+LPDDR4, 324MHz
+BW=32 Col=10 Bk=8 CS0 Row=17 CS1 Row=17 CS=2 Die BW=16 Size=8192MB
+tdqss_lf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_lf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+tdqss_hf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_hf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+
+change to: 324MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x61
+
+change to: 528MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+
+change to: 780MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+rx vref: 16.4%
+tx vref: 38.0%
+
+change to: 1056MHz(final freq)
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:29%
+dram drv:40,odt:80
+vref_ca:00000068
+clk skew:0x35
+rx vref: 15.4%
+tx vref: 35.0%
+cs 0:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3e, DQS2:0x3b, DQS3:0x3c, 
+min  : 0xb  0xc  0xc  0xc  0x1  0x4  0x9  0x2 , 0x7  0x5  0x3  0x1  0x8  0xc  0xe  0x9 ,
+       0x3  0x2  0x1  0x3  0x2  0x3  0x1  0x3 , 0x1  0x4  0x5  0x1  0x5  0x7  0x1  0x3 ,
+mid  :0x2a 0x2b 0x2c 0x2b 0x22 0x24 0x28 0x22 ,0x24 0x24 0x21 0x1f 0x28 0x2a 0x2a 0x28 ,
+      0x22 0x21 0x1f 0x22 0x20 0x21 0x1f 0x22 ,0x20 0x21 0x22 0x1e 0x23 0x24 0x21 0x20 ,
+max  :0x4a 0x4b 0x4d 0x4a 0x43 0x45 0x47 0x42 ,0x42 0x43 0x40 0x3e 0x49 0x49 0x47 0x47 ,
+      0x41 0x40 0x3e 0x42 0x3f 0x40 0x3e 0x41 ,0x3f 0x3f 0x40 0x3c 0x41 0x42 0x41 0x3d ,
+range:0x3f 0x3f 0x41 0x3e 0x42 0x41 0x3e 0x40 ,0x3b 0x3e 0x3d 0x3d 0x41 0x3d 0x39 0x3e ,
+      0x3e 0x3e 0x3d 0x3f 0x3d 0x3d 0x3d 0x3e ,0x3e 0x3b 0x3b 0x3b 0x3c 0x3b 0x40 0x3a ,
+wrtrn RS:
+DQS0:0x32, DQS1:0x29, DQS2:0x2c, DQS3:0x29, 
+min  :0x54 0x55 0x57 0x55 0x4d 0x50 0x52 0x4d 0x4f ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x46 0x45 ,
+      0x3e 0x41 0x3e 0x41 0x3e 0x3e 0x3e 0x41 0x3b ,0x3d 0x41 0x3f 0x3c 0x3f 0x43 0x3c 0x3e 0x3e ,
+mid  :0x70 0x71 0x72 0x71 0x68 0x6b 0x6d 0x68 0x6a ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x5f 0x5e ,
+      0x5b 0x5c 0x59 0x5c 0x59 0x59 0x59 0x5b 0x56 ,0x57 0x5a 0x58 0x55 0x59 0x5b 0x57 0x58 0x5a ,
+max  :0x8d 0x8e 0x8e 0x8e 0x84 0x86 0x89 0x83 0x86 ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x79 0x78 ,
+      0x78 0x77 0x75 0x78 0x74 0x75 0x75 0x76 0x72 ,0x72 0x73 0x71 0x6f 0x73 0x74 0x73 0x72 0x76 ,
+range:0x39 0x39 0x37 0x39 0x37 0x36 0x37 0x36 0x37 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x33 0x33 ,
+      0x3a 0x36 0x37 0x37 0x36 0x37 0x37 0x35 0x37 ,0x35 0x32 0x32 0x33 0x34 0x31 0x37 0x34 0x38 ,
+cs 1:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3e, DQS2:0x3b, DQS3:0x3c, 
+min  : 0xb  0xc  0xc  0xc  0x1  0x4  0x9  0x2 , 0x7  0x5  0x3  0x1  0x8  0xc  0xe  0x9 ,
+       0x3  0x2  0x1  0x3  0x2  0x3  0x1  0x3 , 0x1  0x4  0x5  0x1  0x5  0x7  0x1  0x3 ,
+mid  :0x2a 0x2b 0x2c 0x2b 0x22 0x24 0x28 0x22 ,0x24 0x24 0x21 0x1f 0x28 0x2a 0x2a 0x28 ,
+      0x22 0x21 0x1f 0x22 0x20 0x21 0x1f 0x22 ,0x20 0x21 0x22 0x1e 0x23 0x24 0x21 0x20 ,
+max  :0x4a 0x4b 0x4d 0x4a 0x43 0x45 0x47 0x42 ,0x42 0x43 0x40 0x3e 0x49 0x49 0x47 0x47 ,
+      0x41 0x40 0x3e 0x42 0x3f 0x40 0x3e 0x41 ,0x3f 0x3f 0x40 0x3c 0x41 0x42 0x41 0x3d ,
+range:0x3f 0x3f 0x41 0x3e 0x42 0x41 0x3e 0x40 ,0x3b 0x3e 0x3d 0x3d 0x41 0x3d 0x39 0x3e ,
+      0x3e 0x3e 0x3d 0x3f 0x3d 0x3d 0x3d 0x3e ,0x3e 0x3b 0x3b 0x3b 0x3c 0x3b 0x40 0x3a ,
+wrtrn RS:
+DQS0:0x32, DQS1:0x29, DQS2:0x2c, DQS3:0x29, 
+min  :0x54 0x55 0x57 0x55 0x4d 0x50 0x52 0x4d 0x4f ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x46 0x45 ,
+      0x3e 0x41 0x3e 0x41 0x3e 0x3e 0x3e 0x41 0x3b ,0x3d 0x41 0x3f 0x3c 0x3f 0x43 0x3c 0x3e 0x3e ,
+mid  :0x70 0x71 0x72 0x71 0x68 0x6b 0x6d 0x68 0x6a ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x5f 0x5e ,
+      0x5b 0x5c 0x59 0x5c 0x59 0x59 0x59 0x5b 0x56 ,0x57 0x5a 0x58 0x55 0x59 0x5b 0x57 0x58 0x5a ,
+max  :0x8d 0x8e 0x8e 0x8e 0x84 0x86 0x89 0x83 0x86 ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x79 0x78 ,
+      0x78 0x77 0x75 0x78 0x74 0x75 0x75 0x76 0x72 ,0x72 0x73 0x71 0x6f 0x73 0x74 0x73 0x72 0x76 ,
+range:0x39 0x39 0x37 0x39 0x37 0x36 0x37 0x36 0x37 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x33 0x33 ,
+      0x3a 0x36 0x37 0x37 0x36 0x37 0x37 0x35 0x37 ,0x35 0x32 0x32 0x33 0x34 0x31 0x37 0x34 0x38 ,
+CBT RS:
+cs:0 min  :0x43 0x3f 0x3b 0x33 0x38 0x32 0x41 ,0x44 0x3e 0x38 0x2e 0x37 0x31 0x3f ,
+cs:0 mid  :0x80 0x80 0x79 0x75 0x75 0x74 0x6e ,0x81 0x7f 0x76 0x6f 0x74 0x72 0x6c ,
+cs:0 max  :0xbd 0xc1 0xb7 0xb7 0xb2 0xb7 0x9c ,0xbe 0xc1 0xb4 0xb0 0xb2 0xb4 0x9a ,
+cs:0 range:0x7a 0x82 0x7c 0x84 0x7a 0x85 0x5b ,0x7a 0x83 0x7c 0x82 0x7b 0x83 0x5b ,
+cs:1 min  :0x45 0x41 0x3c 0x35 0x3a 0x34 0x3d ,0x46 0x40 0x3a 0x2f 0x38 0x32 0x3e ,
+cs:1 mid  :0x82 0x82 0x7a 0x77 0x77 0x76 0x6d ,0x83 0x81 0x77 0x70 0x76 0x73 0x6e ,
+cs:1 max  :0xc0 0xc4 0xb8 0xb9 0xb4 0xb8 0x9e ,0xc0 0xc2 0xb5 0xb2 0xb4 0xb5 0x9e ,
+cs:1 range:0x7b 0x83 0x7c 0x84 0x7a 0x84 0x61 ,0x7a 0x82 0x7b 0x83 0x7c 0x83 0x60 ,
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:50)
+SPL Hotkey: ctrl+c
+sfc cmd=9fH(6BH-x4)
+unknown raw ID 0 0 0
+unrecognized JEDEC id bytes: 00, 00, 00
+Trying to boot from MMC2
+No misc partition
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x00040000 ... sha256(d7623f2738...) + OK
+## Checking uboot 0x00a00000 ... sha256(02fc7f4d01...) + OK
+## Checking fdt 0x00b5b048 ... sha256(3deb542f0f...) + OK
+## Checking atf-2 0xfdcc1000 ... sha256(6cff1ca02d...) + OK
+## Checking atf-3 0x0005c000 ... sha256(1ceb7c563d...) + OK
+## Checking atf-4 0xfdcce000 ... sha256(673d5b3eb1...) + OK
+## Checking atf-5 0xfdcd0000 ... sha256(59cdd7d1fa...) + OK
+## Checking atf-6 0x0005a000 ... sha256(7a657e895a...) + OK
+Jumping to U-Boot(0x00a00000) via ARM Trusted Firmware(0x00040000)
+Total: 263.800/429.610 ms
+
+INFO:    Preloader serial: 2
+NOTICE:  BL31: v2.3():v2.3-896-g70d3deb59:huan.he, fwver: v1.45
+NOTICE:  BL31: Built : 16:38:07, Mar  4 2025
+INFO:    GICv3 without legacy support detected.
+INFO:    ARM GICv3 driver initialized in EL3
+INFO:    pmu v1 is valid 220114
+INFO:    l3 cache partition cfg-0
+INFO:    dfs DDR fsp_param[0].freq_mhz= 1056MHz
+INFO:    dfs DDR fsp_param[1].freq_mhz= 324MHz
+INFO:    dfs DDR fsp_param[2].freq_mhz= 528MHz
+INFO:    dfs DDR fsp_param[3].freq_mhz= 780MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 0
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0xa00000
+INFO:    SPSR = 0x3c9
+usb dr_mode not found
+usb dr_mode not found
+
+
+U-Boot rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:48 +0000)
+
+Model: Radxa ZERO 3
+MPIDR: 0x0
+PreSerial: 2, raw, 0xfe660000
+DRAM:  7.7 GiB
+Sysmem: init
+Relocation Offset: ed205000
+Relocation fdt: eb7f6d18 - eb7fecd0
+CR: M/C/I
+usb dr_mode not found
+usb dr_mode not found
+Using default environment
+
+Hotkey: ctrl+c
+DM: v1
+dwmmc@fe2b0000: 1, dwmmc@fe2c0000: 2, sdhci@fe310000: 0
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+MMC1: Legacy, 52Mhz
+PartType: EFI
+No misc partition
+boot mode: normal
+FIT: No boot partition
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+I2c0 speed: 100000Hz
+vsel-gpios- not found! Error: -2
+FAN53555 Option[8] Rev[1] Detected!
+fan53555_rk860_calibration>>>>>>hardware have rk860-0, reg[0x0e] = 0x4
+fan53555_rk860_calibration>>>>>>hardware do not have rk860-1
+fan53555_rk860_calibration>>>>>rk860_type = 1
+vdd_cpu init 1000000 uV
+PMIC:  RK8170 (on=0x40, off=0x00)
+vdd_logic init 900000 uV
+vdd_gpu init 900000 uV
+io-domain: OK
+Failed to get scmi clk dev
+dmc_fsp failed, ret=-19
+Override default fdtfile to rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+Model: Radxa ZERO 3
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+CLK: (sync kernel. arm: enter 816000 KHz, init 816000 KHz, kernel 0N/A)
+  apll 816000 KHz
+  dpll 528000 KHz
+  gpll 1188000 KHz
+  cpll 1000000 KHz
+  npll 1200000 KHz
+  vpll 24000 KHz
+  hpll 24000 KHz
+  ppll 200000 KHz
+  armclk 816000 KHz
+  aclk_bus 150000 KHz
+  pclk_bus 100000 KHz
+  aclk_top_high 300000 KHz
+  aclk_top_low 200000 KHz
+  hclk_top 150000 KHz
+  pclk_top 100000 KHz
+  aclk_perimid 300000 KHz
+  hclk_perimid 150000 KHz
+  pclk_pmu 100000 KHz
+No misc partition
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> 
+[console.py: at the U-Boot prompt]
+echo RUN repeat=2 bytes=0x2000
+RUN repeat=2 bytes=0x2000
+=> cp.b 0x1000000 0x280000 0x4000
+=> mw.l 0x002807b8 0x7fff1043
+=> mw.l 0x0028237c 2
+=> mw.l 0x00282380 0x2000
+=> md.l 0x0028237c 3
+0028237c: 00000002 00002000 50524f42             ..... ..BORP
+=> booti 0x00280000 0x0a200000:265a90c0 0x08300000
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   reserving fdt memory region: addr=8300000 size=29000
+   reserving fdt memory region: addr=a200000 size=265a90c0
+   Using Device Tree in place at 0000000008300000, end 000000000832c07f
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+Total: 3224.862/3231.640 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 4261.39 ms (5.87 tok/s)
+[decode]  53 tok in 12071.85 ms (4.31 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /reboot
+
+[console.py: first bytes 03:01:19]
+DDR 03ea844c5d typ 24/09/03-10:42:57,fwver: v1.23
+ln
+wdqs_if: 0x1010100
+LP4/4x derate en, other dram:1x trefi
+SRX
+ddrconfig:7
+MID:0xff
+LPDDR4, 324MHz
+BW=32 Col=10 Bk=8 CS0 Row=17 CS1 Row=17 CS=2 Die BW=16 Size=8192MB
+tdqss_lf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_lf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+tdqss_hf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_hf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+
+change to: 324MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x61
+
+change to: 528MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+
+change to: 780MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+rx vref: 16.4%
+tx vref: 38.0%
+
+change to: 1056MHz(final freq)
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:29%
+dram drv:40,odt:80
+vref_ca:00000068
+clk skew:0x35
+rx vref: 16.4%
+tx vref: 35.0%
+cs 0:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0x9  0xb  0xc  0xa  0x1  0x3  0x7  0x2 , 0x7  0x5  0x3  0x2  0xa  0xc  0xf  0xb ,
+       0x3  0x3  0x1  0x3  0x3  0x3  0x1  0x4 , 0x2  0x4  0x5  0x2  0x6  0x7  0x2  0x3 ,
+mid  :0x2a 0x2b 0x2c 0x2a 0x21 0x23 0x27 0x22 ,0x26 0x25 0x22 0x21 0x29 0x2b 0x2b 0x29 ,
+      0x23 0x22 0x21 0x23 0x21 0x22 0x21 0x23 ,0x20 0x22 0x22 0x1f 0x23 0x25 0x22 0x20 ,
+max  :0x4b 0x4c 0x4c 0x4a 0x42 0x44 0x48 0x42 ,0x45 0x45 0x41 0x40 0x49 0x4b 0x48 0x47 ,
+      0x43 0x42 0x41 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x40 0x3c 0x40 0x44 0x42 0x3e ,
+range:0x42 0x41 0x40 0x40 0x41 0x41 0x41 0x40 ,0x3e 0x40 0x3e 0x3e 0x3f 0x3f 0x39 0x3c ,
+      0x40 0x3f 0x40 0x40 0x3d 0x3e 0x40 0x3e ,0x3d 0x3c 0x3b 0x3a 0x3a 0x3d 0x40 0x3b ,
+wrtrn RS:
+DQS0:0x32, DQS1:0x29, DQS2:0x2c, DQS3:0x29, 
+min  :0x54 0x56 0x57 0x55 0x4d 0x50 0x52 0x4d 0x4f ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x46 0x45 ,
+      0x3e 0x3f 0x3e 0x41 0x3e 0x3e 0x3e 0x41 0x3b ,0x3d 0x3f 0x3f 0x3c 0x3f 0x43 0x3c 0x3e 0x3e ,
+mid  :0x70 0x72 0x72 0x71 0x68 0x6b 0x6d 0x68 0x6a ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x5f 0x5e ,
+      0x5b 0x5b 0x59 0x5c 0x59 0x59 0x59 0x5b 0x56 ,0x57 0x59 0x58 0x55 0x59 0x5b 0x58 0x58 0x5a ,
+max  :0x8d 0x8e 0x8e 0x8e 0x83 0x86 0x89 0x83 0x86 ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x79 0x78 ,
+      0x78 0x77 0x75 0x78 0x74 0x75 0x75 0x76 0x72 ,0x72 0x73 0x72 0x6f 0x73 0x74 0x74 0x72 0x76 ,
+range:0x39 0x38 0x37 0x39 0x36 0x36 0x37 0x36 0x37 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x33 0x33 ,
+      0x3a 0x38 0x37 0x37 0x36 0x37 0x37 0x35 0x37 ,0x35 0x34 0x33 0x33 0x34 0x31 0x38 0x34 0x38 ,
+cs 1:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0x9  0xb  0xc  0xa  0x1  0x3  0x7  0x2 , 0x7  0x5  0x3  0x2  0xa  0xc  0xf  0xb ,
+       0x3  0x3  0x1  0x3  0x3  0x3  0x1  0x4 , 0x2  0x4  0x5  0x2  0x6  0x7  0x2  0x3 ,
+mid  :0x2a 0x2b 0x2c 0x2a 0x21 0x23 0x27 0x22 ,0x26 0x25 0x22 0x21 0x29 0x2b 0x2b 0x29 ,
+      0x23 0x22 0x21 0x23 0x21 0x22 0x21 0x23 ,0x20 0x22 0x22 0x1f 0x23 0x25 0x22 0x20 ,
+max  :0x4b 0x4c 0x4c 0x4a 0x42 0x44 0x48 0x42 ,0x45 0x45 0x41 0x40 0x49 0x4b 0x48 0x47 ,
+      0x43 0x42 0x41 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x40 0x3c 0x40 0x44 0x42 0x3e ,
+range:0x42 0x41 0x40 0x40 0x41 0x41 0x41 0x40 ,0x3e 0x40 0x3e 0x3e 0x3f 0x3f 0x39 0x3c ,
+      0x40 0x3f 0x40 0x40 0x3d 0x3e 0x40 0x3e ,0x3d 0x3c 0x3b 0x3a 0x3a 0x3d 0x40 0x3b ,
+wrtrn RS:
+DQS0:0x32, DQS1:0x29, DQS2:0x2c, DQS3:0x29, 
+min  :0x54 0x56 0x57 0x55 0x4d 0x50 0x52 0x4d 0x4f ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x46 0x45 ,
+      0x3e 0x3f 0x3e 0x41 0x3e 0x3e 0x3e 0x41 0x3b ,0x3d 0x3f 0x3f 0x3c 0x3f 0x43 0x3c 0x3e 0x3e ,
+mid  :0x70 0x72 0x72 0x71 0x68 0x6b 0x6d 0x68 0x6a ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x5f 0x5e ,
+      0x5b 0x5b 0x59 0x5c 0x59 0x59 0x59 0x5b 0x56 ,0x57 0x59 0x58 0x55 0x59 0x5b 0x58 0x58 0x5a ,
+max  :0x8d 0x8e 0x8e 0x8e 0x83 0x86 0x89 0x83 0x86 ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x79 0x78 ,
+      0x78 0x77 0x75 0x78 0x74 0x75 0x75 0x76 0x72 ,0x72 0x73 0x72 0x6f 0x73 0x74 0x74 0x72 0x76 ,
+range:0x39 0x38 0x37 0x39 0x36 0x36 0x37 0x36 0x37 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x33 0x33 ,
+      0x3a 0x38 0x37 0x37 0x36 0x37 0x37 0x35 0x37 ,0x35 0x34 0x33 0x33 0x34 0x31 0x38 0x34 0x38 ,
+CBT RS:
+cs:0 min  :0x43 0x3f 0x3a 0x32 0x38 0x32 0x40 ,0x43 0x3d 0x37 0x2e 0x37 0x31 0x3f ,
+cs:0 mid  :0x80 0x80 0x78 0x74 0x75 0x74 0x6e ,0x80 0x7f 0x75 0x6e 0x74 0x72 0x6c ,
+cs:0 max  :0xbd 0xc1 0xb7 0xb7 0xb2 0xb6 0x9c ,0xbe 0xc1 0xb3 0xaf 0xb1 0xb3 0x99 ,
+cs:0 range:0x7a 0x82 0x7d 0x85 0x7a 0x84 0x5c ,0x7b 0x84 0x7c 0x81 0x7a 0x82 0x5a ,
+cs:1 min  :0x45 0x40 0x3b 0x34 0x39 0x33 0x3d ,0x46 0x41 0x3a 0x2f 0x39 0x32 0x3e ,
+cs:1 mid  :0x82 0x82 0x79 0x76 0x76 0x75 0x6d ,0x83 0x82 0x77 0x70 0x77 0x73 0x6e ,
+cs:1 max  :0xc0 0xc4 0xb8 0xb9 0xb3 0xb7 0x9e ,0xc0 0xc4 0xb5 0xb2 0xb5 0xb5 0x9e ,
+cs:1 range:0x7b 0x84 0x7d 0x85 0x7a 0x84 0x61 ,0x7a 0x83 0x7b 0x83 0x7c 0x83 0x60 ,
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:50)
+SPL Hotkey: ctrl+c
+sfc cmd=9fH(6BH-x4)
+unknown raw ID 0 0 0
+unrecognized JEDEC id bytes: 00, 00, 00
+Trying to boot from MMC2
+No misc partition
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x00040000 ... sha256(d7623f2738...) + OK
+## Checking uboot 0x00a00000 ... sha256(02fc7f4d01...) + OK
+## Checking fdt 0x00b5b048 ... sha256(3deb542f0f...) + OK
+## Checking atf-2 0xfdcc1000 ... sha256(6cff1ca02d...) + OK
+## Checking atf-3 0x0005c000 ... sha256(1ceb7c563d...) + OK
+## Checking atf-4 0xfdcce000 ... sha256(673d5b3eb1...) + OK
+## Checking atf-5 0xfdcd0000 ... sha256(59cdd7d1fa...) + OK
+## Checking atf-6 0x0005a000 ... sha256(7a657e895a...) + OK
+Jumping to U-Boot(0x00a00000) via ARM Trusted Firmware(0x00040000)
+Total: 263.820/429.179 ms
+
+INFO:    Preloader serial: 2
+NOTICE:  BL31: v2.3():v2.3-896-g70d3deb59:huan.he, fwver: v1.45
+NOTICE:  BL31: Built : 16:38:07, Mar  4 2025
+INFO:    GICv3 without legacy support detected.
+INFO:    ARM GICv3 driver initialized in EL3
+INFO:    pmu v1 is valid 220114
+INFO:    l3 cache partition cfg-0
+INFO:    dfs DDR fsp_param[0].freq_mhz= 1056MHz
+INFO:    dfs DDR fsp_param[1].freq_mhz= 324MHz
+INFO:    dfs DDR fsp_param[2].freq_mhz= 528MHz
+INFO:    dfs DDR fsp_param[3].freq_mhz= 780MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 0
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0xa00000
+INFO:    SPSR = 0x3c9
+usb dr_mode not found
+usb dr_mode not found
+
+
+U-Boot rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:48 +0000)
+
+Model: Radxa ZERO 3
+MPIDR: 0x0
+PreSerial: 2, raw, 0xfe660000
+DRAM:  7.7 GiB
+Sysmem: init
+Relocation Offset: ed205000
+Relocation fdt: eb7f6d18 - eb7fecd0
+CR: M/C/I
+usb dr_mode not found
+usb dr_mode not found
+Using default environment
+
+Hotkey: ctrl+c
+DM: v1
+dwmmc@fe2b0000: 1, dwmmc@fe2c0000: 2, sdhci@fe310000: 0
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+MMC1: Legacy, 52Mhz
+PartType: EFI
+No misc partition
+boot mode: normal
+FIT: No boot partition
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+I2c0 speed: 100000Hz
+vsel-gpios- not found! Error: -2
+FAN53555 Option[8] Rev[1] Detected!
+fan53555_rk860_calibration>>>>>>hardware have rk860-0, reg[0x0e] = 0x4
+fan53555_rk860_calibration>>>>>>hardware do not have rk860-1
+fan53555_rk860_calibration>>>>>rk860_type = 1
+vdd_cpu init 1000000 uV
+PMIC:  RK8170 (on=0x40, off=0x00)
+vdd_logic init 900000 uV
+vdd_gpu init 900000 uV
+io-domain: OK
+Failed to get scmi clk dev
+dmc_fsp failed, ret=-19
+Override default fdtfile to rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+Model: Radxa ZERO 3
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+CLK: (sync kernel. arm: enter 816000 KHz, init 816000 KHz, kernel 0N/A)
+  apll 816000 KHz
+  dpll 528000 KHz
+  gpll 1188000 KHz
+  cpll 1000000 KHz
+  npll 1200000 KHz
+  vpll 24000 KHz
+  hpll 24000 KHz
+  ppll 200000 KHz
+  armclk 816000 KHz
+  aclk_bus 150000 KHz
+  pclk_bus 100000 KHz
+  aclk_top_high 300000 KHz
+  aclk_top_low 200000 KHz
+  hclk_top 150000 KHz
+  pclk_top 100000 KHz
+  aclk_perimid 300000 KHz
+  hclk_perimid 150000 KHz
+  pclk_pmu 100000 KHz
+No misc partition
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> 
+[console.py: at the U-Boot prompt]
+echo RUN repeat=2 bytes=0x20000
+RUN repeat=2 bytes=0x20000
+=> cp.b 0x1000000 0x280000 0x4000
+=> mw.l 0x002807b8 0x7fff1043
+=> mw.l 0x0028237c 2
+=> mw.l 0x00282380 0x20000
+=> md.l 0x0028237c 3
+0028237c: 00000002 00020000 50524f42             ........BORP
+=> booti 0x00280000 0x0a200000:265a90c0 0x08300000
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   reserving fdt memory region: addr=8300000 size=29000
+   reserving fdt memory region: addr=a200000 size=265a90c0
+   Using Device Tree in place at 0000000008300000, end 000000000832c07f
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+Total: 3230.492/3237.270 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 5116.25 ms (4.89 tok/s)
+[decode]  53 tok in 14512.86 ms (3.58 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /reboot
+
+[console.py: first bytes 03:01:43]
+DDR 03ea844c5d typ 24/09/03-10:42:57,fwver: v1.23
+ln
+wdqs_if: 0x1010100
+LP4/4x derate en, other dram:1x trefi
+SRX
+ddrconfig:7
+MID:0xff
+LPDDR4, 324MHz
+BW=32 Col=10 Bk=8 CS0 Row=17 CS1 Row=17 CS=2 Die BW=16 Size=8192MB
+tdqss_lf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_lf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+tdqss_hf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_hf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+
+change to: 324MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x61
+
+change to: 528MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+
+change to: 780MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+rx vref: 16.4%
+tx vref: 38.0%
+
+change to: 1056MHz(final freq)
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:29%
+dram drv:40,odt:80
+vref_ca:00000068
+clk skew:0x35
+rx vref: 16.4%
+tx vref: 35.0%
+cs 0:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0xa  0xb  0xb  0xb  0x1  0x4  0x7  0x1 , 0x7  0x5  0x3  0x1  0xa  0xc  0xf  0xb ,
+       0x3  0x2  0x1  0x3  0x3  0x2  0x1  0x3 , 0x1  0x5  0x5  0x1  0x6  0x8  0x2  0x3 ,
+mid  :0x2a 0x2b 0x2b 0x2a 0x21 0x24 0x27 0x21 ,0x26 0x25 0x22 0x20 0x29 0x2b 0x2b 0x29 ,
+      0x23 0x22 0x21 0x23 0x21 0x21 0x21 0x22 ,0x20 0x22 0x22 0x1e 0x23 0x26 0x22 0x20 ,
+max  :0x4b 0x4b 0x4c 0x4a 0x42 0x44 0x48 0x42 ,0x45 0x45 0x41 0x40 0x49 0x4b 0x48 0x47 ,
+      0x43 0x42 0x41 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x40 0x3c 0x41 0x44 0x42 0x3e ,
+range:0x41 0x40 0x41 0x3f 0x41 0x40 0x41 0x41 ,0x3e 0x40 0x3e 0x3f 0x3f 0x3f 0x39 0x3c ,
+      0x40 0x40 0x40 0x40 0x3d 0x3f 0x40 0x3f ,0x3e 0x3b 0x3b 0x3b 0x3b 0x3c 0x40 0x3b ,
+wrtrn RS:
+DQS0:0x32, DQS1:0x29, DQS2:0x2c, DQS3:0x29, 
+min  :0x54 0x56 0x58 0x55 0x4d 0x50 0x52 0x4d 0x50 ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x46 0x45 ,
+      0x3f 0x41 0x3e 0x41 0x3f 0x3f 0x3e 0x41 0x3c ,0x3d 0x41 0x41 0x3c 0x41 0x43 0x3c 0x3e 0x3f ,
+mid  :0x70 0x72 0x73 0x71 0x68 0x6b 0x6d 0x68 0x6b ,0x5d 0x5c 0x58 0x57 0x61 0x63 0x61 0x60 0x5e ,
+      0x5b 0x5c 0x5a 0x5c 0x59 0x5a 0x5a 0x5c 0x57 ,0x57 0x5a 0x59 0x55 0x5a 0x5b 0x58 0x58 0x5a ,
+max  :0x8d 0x8e 0x8f 0x8e 0x84 0x86 0x89 0x83 0x86 ,0x78 0x77 0x72 0x72 0x7c 0x7d 0x7a 0x7a 0x78 ,
+      0x78 0x78 0x76 0x78 0x74 0x75 0x76 0x77 0x73 ,0x72 0x73 0x72 0x6f 0x73 0x74 0x74 0x73 0x76 ,
+range:0x39 0x38 0x37 0x39 0x37 0x36 0x37 0x36 0x36 ,0x36 0x36 0x33 0x35 0x36 0x34 0x32 0x34 0x33 ,
+      0x39 0x37 0x38 0x37 0x35 0x36 0x38 0x36 0x37 ,0x35 0x32 0x31 0x33 0x32 0x31 0x38 0x35 0x37 ,
+cs 1:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0xa  0xb  0xb  0xb  0x1  0x4  0x7  0x1 , 0x7  0x5  0x3  0x1  0xa  0xc  0xf  0xb ,
+       0x3  0x2  0x1  0x3  0x3  0x2  0x1  0x3 , 0x1  0x5  0x5  0x1  0x6  0x8  0x2  0x3 ,
+mid  :0x2a 0x2b 0x2b 0x2a 0x21 0x24 0x27 0x21 ,0x26 0x25 0x22 0x20 0x29 0x2b 0x2b 0x29 ,
+      0x23 0x22 0x21 0x23 0x21 0x21 0x21 0x22 ,0x20 0x22 0x22 0x1e 0x23 0x26 0x22 0x20 ,
+max  :0x4b 0x4b 0x4c 0x4a 0x42 0x44 0x48 0x42 ,0x45 0x45 0x41 0x40 0x49 0x4b 0x48 0x47 ,
+      0x43 0x42 0x41 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x40 0x3c 0x41 0x44 0x42 0x3e ,
+range:0x41 0x40 0x41 0x3f 0x41 0x40 0x41 0x41 ,0x3e 0x40 0x3e 0x3f 0x3f 0x3f 0x39 0x3c ,
+      0x40 0x40 0x40 0x40 0x3d 0x3f 0x40 0x3f ,0x3e 0x3b 0x3b 0x3b 0x3b 0x3c 0x40 0x3b ,
+wrtrn RS:
+DQS0:0x32, DQS1:0x29, DQS2:0x2c, DQS3:0x29, 
+min  :0x54 0x56 0x58 0x55 0x4d 0x50 0x52 0x4d 0x50 ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x46 0x45 ,
+      0x3f 0x41 0x3e 0x41 0x3f 0x3f 0x3e 0x41 0x3c ,0x3d 0x41 0x41 0x3c 0x41 0x43 0x3c 0x3e 0x3f ,
+mid  :0x70 0x72 0x73 0x71 0x68 0x6b 0x6d 0x68 0x6b ,0x5d 0x5c 0x58 0x57 0x61 0x63 0x61 0x60 0x5e ,
+      0x5b 0x5c 0x5a 0x5c 0x59 0x5a 0x5a 0x5c 0x57 ,0x57 0x5a 0x59 0x55 0x5a 0x5b 0x58 0x58 0x5a ,
+max  :0x8d 0x8e 0x8f 0x8e 0x84 0x86 0x89 0x83 0x86 ,0x78 0x77 0x72 0x72 0x7c 0x7d 0x7a 0x7a 0x78 ,
+      0x78 0x78 0x76 0x78 0x74 0x75 0x76 0x77 0x73 ,0x72 0x73 0x72 0x6f 0x73 0x74 0x74 0x73 0x76 ,
+range:0x39 0x38 0x37 0x39 0x37 0x36 0x37 0x36 0x36 ,0x36 0x36 0x33 0x35 0x36 0x34 0x32 0x34 0x33 ,
+      0x39 0x37 0x38 0x37 0x35 0x36 0x38 0x36 0x37 ,0x35 0x32 0x31 0x33 0x32 0x31 0x38 0x35 0x37 ,
+CBT RS:
+cs:0 min  :0x43 0x3f 0x3a 0x32 0x37 0x32 0x41 ,0x43 0x3d 0x37 0x2e 0x37 0x31 0x3f ,
+cs:0 mid  :0x80 0x80 0x78 0x74 0x74 0x74 0x6e ,0x80 0x7f 0x75 0x6e 0x74 0x72 0x6c ,
+cs:0 max  :0xbd 0xc1 0xb7 0xb7 0xb2 0xb6 0x9c ,0xbe 0xc1 0xb3 0xaf 0xb1 0xb3 0x99 ,
+cs:0 range:0x7a 0x82 0x7d 0x85 0x7b 0x84 0x5b ,0x7b 0x84 0x7c 0x81 0x7a 0x82 0x5a ,
+cs:1 min  :0x45 0x40 0x3c 0x35 0x3a 0x35 0x3d ,0x46 0x40 0x3a 0x2f 0x38 0x32 0x3e ,
+cs:1 mid  :0x82 0x82 0x7a 0x77 0x77 0x76 0x6d ,0x83 0x81 0x77 0x70 0x76 0x73 0x6e ,
+cs:1 max  :0xc0 0xc4 0xb9 0xb9 0xb4 0xb8 0x9e ,0xc0 0xc2 0xb5 0xb2 0xb4 0xb4 0x9e ,
+cs:1 range:0x7b 0x84 0x7d 0x84 0x7a 0x83 0x61 ,0x7a 0x82 0x7b 0x83 0x7c 0x82 0x60 ,
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:50)
+SPL Hotkey: ctrl+c
+sfc cmd=9fH(6BH-x4)
+unknown raw ID 0 0 0
+unrecognized JEDEC id bytes: 00, 00, 00
+Trying to boot from MMC2
+No misc partition
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x00040000 ... sha256(d7623f2738...) + OK
+## Checking uboot 0x00a00000 ... sha256(02fc7f4d01...) + OK
+## Checking fdt 0x00b5b048 ... sha256(3deb542f0f...) + OK
+## Checking atf-2 0xfdcc1000 ... sha256(6cff1ca02d...) + OK
+## Checking atf-3 0x0005c000 ... sha256(1ceb7c563d...) + OK
+## Checking atf-4 0xfdcce000 ... sha256(673d5b3eb1...) + OK
+## Checking atf-5 0xfdcd0000 ... sha256(59cdd7d1fa...) + OK
+## Checking atf-6 0x0005a000 ... sha256(7a657e895a...) + OK
+Jumping to U-Boot(0x00a00000) via ARM Trusted Firmware(0x00040000)
+Total: 263.852/429.529 ms
+
+INFO:    Preloader serial: 2
+NOTICE:  BL31: v2.3():v2.3-896-g70d3deb59:huan.he, fwver: v1.45
+NOTICE:  BL31: Built : 16:38:07, Mar  4 2025
+INFO:    GICv3 without legacy support detected.
+INFO:    ARM GICv3 driver initialized in EL3
+INFO:    pmu v1 is valid 220114
+INFO:    l3 cache partition cfg-0
+INFO:    dfs DDR fsp_param[0].freq_mhz= 1056MHz
+INFO:    dfs DDR fsp_param[1].freq_mhz= 324MHz
+INFO:    dfs DDR fsp_param[2].freq_mhz= 528MHz
+INFO:    dfs DDR fsp_param[3].freq_mhz= 780MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 0
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0xa00000
+INFO:    SPSR = 0x3c9
+usb dr_mode not found
+usb dr_mode not found
+
+
+U-Boot rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:48 +0000)
+
+Model: Radxa ZERO 3
+MPIDR: 0x0
+PreSerial: 2, raw, 0xfe660000
+DRAM:  7.7 GiB
+Sysmem: init
+Relocation Offset: ed205000
+Relocation fdt: eb7f6d18 - eb7fecd0
+CR: M/C/I
+usb dr_mode not found
+usb dr_mode not found
+Using default environment
+
+Hotkey: ctrl+c
+DM: v1
+dwmmc@fe2b0000: 1, dwmmc@fe2c0000: 2, sdhci@fe310000: 0
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+MMC1: Legacy, 52Mhz
+PartType: EFI
+No misc partition
+boot mode: normal
+FIT: No boot partition
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+I2c0 speed: 100000Hz
+vsel-gpios- not found! Error: -2
+FAN53555 Option[8] Rev[1] Detected!
+fan53555_rk860_calibration>>>>>>hardware have rk860-0, reg[0x0e] = 0x4
+fan53555_rk860_calibration>>>>>>hardware do not have rk860-1
+fan53555_rk860_calibration>>>>>rk860_type = 1
+vdd_cpu init 1000000 uV
+PMIC:  RK8170 (on=0x40, off=0x00)
+vdd_logic init 900000 uV
+vdd_gpu init 900000 uV
+io-domain: OK
+Failed to get scmi clk dev
+dmc_fsp failed, ret=-19
+Override default fdtfile to rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+Model: Radxa ZERO 3
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+CLK: (sync kernel. arm: enter 816000 KHz, init 816000 KHz, kernel 0N/A)
+  apll 816000 KHz
+  dpll 528000 KHz
+  gpll 1188000 KHz
+  cpll 1000000 KHz
+  npll 1200000 KHz
+  vpll 24000 KHz
+  hpll 24000 KHz
+  ppll 200000 KHz
+  armclk 816000 KHz
+  aclk_bus 150000 KHz
+  pclk_bus 100000 KHz
+  aclk_top_high 300000 KHz
+  aclk_top_low 200000 KHz
+  hclk_top 150000 KHz
+  pclk_top 100000 KHz
+  aclk_perimid 300000 KHz
+  hclk_perimid 150000 KHz
+  pclk_pmu 100000 KHz
+No misc partition
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> 
+[console.py: at the U-Boot prompt]
+echo RUN repeat=1 bytes=0x100000
+RUN repeat=1 bytes=0x100000
+=> cp.b 0x1000000 0x280000 0x4000
+=> mw.l 0x002807b8 0x7fff1043
+=> mw.l 0x0028237c 1
+=> mw.l 0x00282380 0x100000
+=> md.l 0x0028237c 3
+0028237c: 00000001 00100000 50524f42             ........BORP
+=> booti 0x00280000 0x0a200000:265a90c0 0x08300000
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   reserving fdt memory region: addr=8300000 size=29000
+   reserving fdt memory region: addr=a200000 size=265a90c0
+   Using Device Tree in place at 0000000008300000, end 000000000832c07f
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+Total: 3220.928/3227.706 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 3079.95 ms (8.12 tok/s)
+[decode]  53 tok in 8736.73 ms (5.95 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /reboot
+
+[console.py: first bytes 03:01:59]
+DDR 03ea844c5d typ 24/09/03-10:42:57,fwver: v1.23
+ln
+wdqs_if: 0x1010100
+LP4/4x derate en, other dram:1x trefi
+SRX
+ddrconfig:7
+MID:0xff
+LPDDR4, 324MHz
+BW=32 Col=10 Bk=8 CS0 Row=17 CS1 Row=17 CS=2 Die BW=16 Size=8192MB
+tdqss_lf: cs0 dqs0: -24ps, dqs1: -120ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_lf: cs1 dqs0: 24ps, dqs1: -120ps, dqs2: -96ps, dqs3: -96ps, 
+tdqss_hf: cs0 dqs0: -24ps, dqs1: -120ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_hf: cs1 dqs0: 24ps, dqs1: -120ps, dqs2: -96ps, dqs3: -96ps, 
+
+change to: 324MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x61
+
+change to: 528MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+
+change to: 780MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+rx vref: 16.4%
+tx vref: 38.0%
+
+change to: 1056MHz(final freq)
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:29%
+dram drv:40,odt:80
+vref_ca:00000068
+clk skew:0x39
+rx vref: 16.4%
+tx vref: 35.0%
+cs 0:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0x9  0xb  0xc  0xb  0x2  0x3  0x7  0x2 , 0x7  0x5  0x3  0x2  0xa  0xd  0xf  0xb ,
+       0x4  0x3  0x2  0x3  0x3  0x3  0x2  0x4 , 0x2  0x4  0x5  0x1  0x5  0x7  0x2  0x3 ,
+mid  :0x2a 0x2b 0x2c 0x2a 0x22 0x23 0x27 0x22 ,0x26 0x25 0x22 0x21 0x29 0x2c 0x2b 0x29 ,
+      0x23 0x22 0x21 0x23 0x21 0x22 0x21 0x23 ,0x20 0x22 0x22 0x1e 0x23 0x25 0x22 0x20 ,
+max  :0x4b 0x4c 0x4c 0x4a 0x42 0x44 0x48 0x42 ,0x45 0x45 0x41 0x40 0x49 0x4b 0x48 0x47 ,
+      0x43 0x42 0x41 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x40 0x3c 0x41 0x44 0x42 0x3e ,
+range:0x42 0x41 0x40 0x3f 0x40 0x41 0x41 0x40 ,0x3e 0x40 0x3e 0x3e 0x3f 0x3e 0x39 0x3c ,
+      0x3f 0x3f 0x3f 0x40 0x3d 0x3e 0x3f 0x3e ,0x3d 0x3c 0x3b 0x3b 0x3c 0x3d 0x40 0x3b ,
+wrtrn RS:
+DQS0:0x36, DQS1:0x29, DQS2:0x30, DQS3:0x2d, 
+min  :0x57 0x59 0x5b 0x58 0x51 0x54 0x56 0x51 0x54 ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x47 0x46 ,
+      0x45 0x45 0x43 0x45 0x44 0x43 0x43 0x45 0x3f ,0x42 0x46 0x45 0x3f 0x46 0x48 0x41 0x43 0x44 ,
+mid  :0x73 0x75 0x76 0x74 0x6c 0x6e 0x71 0x6b 0x6f ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x60 0x5f ,
+      0x60 0x60 0x5e 0x60 0x5e 0x5e 0x5d 0x5f 0x5b ,0x5b 0x5e 0x5d 0x59 0x5e 0x5f 0x5c 0x5c 0x5f ,
+max  :0x90 0x91 0x92 0x91 0x87 0x89 0x8d 0x86 0x8a ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x7a 0x78 ,
+      0x7c 0x7b 0x79 0x7b 0x78 0x79 0x78 0x7a 0x77 ,0x75 0x76 0x75 0x73 0x76 0x77 0x77 0x76 0x7a ,
+range:0x39 0x38 0x37 0x39 0x36 0x35 0x37 0x35 0x36 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x33 0x32 ,
+      0x37 0x36 0x36 0x36 0x34 0x36 0x35 0x35 0x38 ,0x33 0x30 0x30 0x34 0x30 0x2f 0x36 0x33 0x36 ,
+cs 1:
+rdtrn RS:
+DQS0:0x3f, DQS1:0x3f, DQS2:0x3c, DQS3:0x3c, 
+min  : 0x9  0xb  0xc  0xb  0x2  0x3  0x7  0x2 , 0x7  0x5  0x3  0x2  0xa  0xd  0xf  0xb ,
+       0x4  0x3  0x2  0x3  0x3  0x3  0x2  0x4 , 0x2  0x4  0x5  0x1  0x5  0x7  0x2  0x3 ,
+mid  :0x2a 0x2b 0x2c 0x2a 0x22 0x23 0x27 0x22 ,0x26 0x25 0x22 0x21 0x29 0x2c 0x2b 0x29 ,
+      0x23 0x22 0x21 0x23 0x21 0x22 0x21 0x23 ,0x20 0x22 0x22 0x1e 0x23 0x25 0x22 0x20 ,
+max  :0x4b 0x4c 0x4c 0x4a 0x42 0x44 0x48 0x42 ,0x45 0x45 0x41 0x40 0x49 0x4b 0x48 0x47 ,
+      0x43 0x42 0x41 0x43 0x40 0x41 0x41 0x42 ,0x3f 0x40 0x40 0x3c 0x41 0x44 0x42 0x3e ,
+range:0x42 0x41 0x40 0x3f 0x40 0x41 0x41 0x40 ,0x3e 0x40 0x3e 0x3e 0x3f 0x3e 0x39 0x3c ,
+      0x3f 0x3f 0x3f 0x40 0x3d 0x3e 0x3f 0x3e ,0x3d 0x3c 0x3b 0x3b 0x3c 0x3d 0x40 0x3b ,
+wrtrn RS:
+DQS0:0x36, DQS1:0x29, DQS2:0x30, DQS3:0x2d, 
+min  :0x57 0x59 0x5b 0x58 0x51 0x54 0x56 0x51 0x54 ,0x42 0x41 0x3f 0x3d 0x46 0x49 0x48 0x47 0x46 ,
+      0x45 0x45 0x43 0x45 0x44 0x43 0x43 0x45 0x3f ,0x42 0x46 0x45 0x3f 0x46 0x48 0x41 0x43 0x44 ,
+mid  :0x73 0x75 0x76 0x74 0x6c 0x6e 0x71 0x6b 0x6f ,0x5d 0x5b 0x58 0x57 0x61 0x62 0x61 0x60 0x5f ,
+      0x60 0x60 0x5e 0x60 0x5e 0x5e 0x5d 0x5f 0x5b ,0x5b 0x5e 0x5d 0x59 0x5e 0x5f 0x5c 0x5c 0x5f ,
+max  :0x90 0x91 0x92 0x91 0x87 0x89 0x8d 0x86 0x8a ,0x78 0x76 0x72 0x72 0x7c 0x7c 0x7a 0x7a 0x78 ,
+      0x7c 0x7b 0x79 0x7b 0x78 0x79 0x78 0x7a 0x77 ,0x75 0x76 0x75 0x73 0x76 0x77 0x77 0x76 0x7a ,
+range:0x39 0x38 0x37 0x39 0x36 0x35 0x37 0x35 0x36 ,0x36 0x35 0x33 0x35 0x36 0x33 0x32 0x33 0x32 ,
+      0x37 0x36 0x36 0x36 0x34 0x36 0x35 0x35 0x38 ,0x33 0x30 0x30 0x34 0x30 0x2f 0x36 0x33 0x36 ,
+CBT RS:
+cs:0 min  :0x43 0x40 0x3b 0x33 0x38 0x32 0x41 ,0x43 0x3e 0x38 0x2e 0x38 0x31 0x3f ,
+cs:0 mid  :0x80 0x80 0x79 0x75 0x75 0x74 0x6e ,0x81 0x7f 0x75 0x6e 0x74 0x72 0x6c ,
+cs:0 max  :0xbe 0xc1 0xb7 0xb7 0xb2 0xb7 0x9c ,0xbf 0xc1 0xb3 0xaf 0xb1 0xb3 0x9a ,
+cs:0 range:0x7b 0x81 0x7c 0x84 0x7a 0x85 0x5b ,0x7c 0x83 0x7b 0x81 0x79 0x82 0x5b ,
+cs:1 min  :0x44 0x40 0x3b 0x33 0x39 0x33 0x3d ,0x46 0x41 0x39 0x2f 0x38 0x33 0x3e ,
+cs:1 mid  :0x82 0x82 0x79 0x76 0x76 0x75 0x6d ,0x83 0x82 0x77 0x71 0x76 0x74 0x6e ,
+cs:1 max  :0xc0 0xc4 0xb8 0xb9 0xb3 0xb7 0x9e ,0xc0 0xc4 0xb5 0xb3 0xb5 0xb5 0x9e ,
+cs:1 range:0x7c 0x84 0x7d 0x86 0x7a 0x84 0x61 ,0x7a 0x83 0x7c 0x84 0x7d 0x82 0x60 ,
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:50)
+SPL Hotkey: ctrl+c
+sfc cmd=9fH(6BH-x4)
+unknown raw ID 0 0 0
+unrecognized JEDEC id bytes: 00, 00, 00
+Trying to boot from MMC2
+No misc partition
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x00040000 ... sha256(d7623f2738...) + OK
+## Checking uboot 0x00a00000 ... sha256(02fc7f4d01...) + OK
+## Checking fdt 0x00b5b048 ... sha256(3deb542f0f...) + OK
+## Checking atf-2 0xfdcc1000 ... sha256(6cff1ca02d...) + OK
+## Checking atf-3 0x0005c000 ... sha256(1ceb7c563d...) + OK
+## Checking atf-4 0xfdcce000 ... sha256(673d5b3eb1...) + OK
+## Checking atf-5 0xfdcd0000 ... sha256(59cdd7d1fa...) + OK
+## Checking atf-6 0x0005a000 ... sha256(7a657e895a...) + OK
+Jumping to U-Boot(0x00a00000) via ARM Trusted Firmware(0x00040000)
+Total: 263.992/429.129 ms
+
+INFO:    Preloader serial: 2
+NOTICE:  BL31: v2.3():v2.3-896-g70d3deb59:huan.he, fwver: v1.45
+NOTICE:  BL31: Built : 16:38:07, Mar  4 2025
+INFO:    GICv3 without legacy support detected.
+INFO:    ARM GICv3 driver initialized in EL3
+INFO:    pmu v1 is valid 220114
+INFO:    l3 cache partition cfg-0
+INFO:    dfs DDR fsp_param[0].freq_mhz= 1056MHz
+INFO:    dfs DDR fsp_param[1].freq_mhz= 324MHz
+INFO:    dfs DDR fsp_param[2].freq_mhz= 528MHz
+INFO:    dfs DDR fsp_param[3].freq_mhz= 780MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 0
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0xa00000
+INFO:    SPSR = 0x3c9
+usb dr_mode not found
+usb dr_mode not found
+
+
+U-Boot rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:48 +0000)
+
+Model: Radxa ZERO 3
+MPIDR: 0x0
+PreSerial: 2, raw, 0xfe660000
+DRAM:  7.7 GiB
+Sysmem: init
+Relocation Offset: ed205000
+Relocation fdt: eb7f6d18 - eb7fecd0
+CR: M/C/I
+usb dr_mode not found
+usb dr_mode not found
+Using default environment
+
+Hotkey: ctrl+c
+DM: v1
+dwmmc@fe2b0000: 1, dwmmc@fe2c0000: 2, sdhci@fe310000: 0
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+MMC1: Legacy, 52Mhz
+PartType: EFI
+No misc partition
+boot mode: normal
+FIT: No boot partition
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+I2c0 speed: 100000Hz
+vsel-gpios- not found! Error: -2
+FAN53555 Option[8] Rev[1] Detected!
+fan53555_rk860_calibration>>>>>>hardware have rk860-0, reg[0x0e] = 0x4
+fan53555_rk860_calibration>>>>>>hardware do not have rk860-1
+fan53555_rk860_calibration>>>>>rk860_type = 1
+vdd_cpu init 1000000 uV
+PMIC:  RK8170 (on=0x40, off=0x00)
+vdd_logic init 900000 uV
+vdd_gpu init 900000 uV
+io-domain: OK
+Failed to get scmi clk dev
+dmc_fsp failed, ret=-19
+Override default fdtfile to rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+Model: Radxa ZERO 3
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+CLK: (sync kernel. arm: enter 816000 KHz, init 816000 KHz, kernel 0N/A)
+  apll 816000 KHz
+  dpll 528000 KHz
+  gpll 1188000 KHz
+  cpll 1000000 KHz
+  npll 1200000 KHz
+  vpll 24000 KHz
+  hpll 24000 KHz
+  ppll 200000 KHz
+  armclk 816000 KHz
+  aclk_bus 150000 KHz
+  pclk_bus 100000 KHz
+  aclk_top_high 300000 KHz
+  aclk_top_low 200000 KHz
+  hclk_top 150000 KHz
+  pclk_top 100000 KHz
+  aclk_perimid 300000 KHz
+  hclk_perimid 150000 KHz
+  pclk_pmu 100000 KHz
+No misc partition
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> 
+[console.py: at the U-Boot prompt]

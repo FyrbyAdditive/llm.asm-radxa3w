@@ -117,7 +117,7 @@ while True:
         if first is None:
             first = time.time()
             note("first bytes " + time.strftime("%H:%M:%S"))
-    if first and not stopped and b"U-Boot" in seen:
+    if first and not stopped and (banner or b"U-Boot" in seen):
         banner = banner or time.time()
         if seen.rstrip(b" ").endswith(b"=>") and time.time() - banner > 3:
             stopped = True

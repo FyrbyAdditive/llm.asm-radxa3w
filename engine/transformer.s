@@ -9,6 +9,12 @@
 //   void forward(u64 token, u64 pos, u64 want_logits)
 //                  run one token at position pos through every layer, adding
 //                  it to the KV cache; with want_logits, fill CTX_LOGITS.
+//   u64  forward_n(const u32 *tokens, u64 n, u64 pos, u64 want_logits)
+//                  the same for the first min(n, BATCH) of n tokens at pos
+//                  and up, reading each matrix once for all of them.
+//                  Returns how many it took; CTX_LOGITS is filled, for the
+//                  last one, only when it took all n. Each token's result is
+//                  what forward gives.
 //   void attn_range(u64 kv_base, u64 pos, u64 h0, u64 h1)
 //                  attention for heads h0 <= h < h1 of the current layer.
 //                  Called through par_attn, on any core.
@@ -16,7 +22,8 @@
 //
 // Imports, all plain functions (docs/DESIGN.md, section 4):
 //   void *arena_alloc(u64 bytes)          64-byte aligned, never freed
-//   void  par_matmul(const void *W, const float *x, float *out, u64 M, u64 K)
+//   void  par_matmul(const void *W, const float *x, float *out, u64 M, u64 K,
+//                    u64 n, u64 stride)
 //   void  par_attn(u64 kv_base, u64 pos, u64 n_heads)
 //
 // One layer, as upstream:
@@ -54,6 +61,7 @@ fn model_init
         push2   x29, x30
         push2   x19, x20
         push2   x21, x22
+        push2   x23, x24
         mov     x19, x0
         mov     x21, x2
         mov     x0, #1
@@ -117,32 +125,44 @@ fn model_init
         add     x9, x9, x19
         str     x9, [x20, #CTX_FINAL_NORM]
 
-        // Buffers, in the order of the CTX_ slots. x22 walks the slots.
+        // Buffers, in the order of the CTX_ slots. x22 walks the slots. First
+        // one token's nine, as offsets into its row, x23 the row's size so far.
         add     x22, x20, #CTX_X
+        mov     x23, #0
         ldr     x19, [x20, #CTX_DIM]
         lsl     x0, x19, #2
-        bl      alloc                           // x
+        bl      carve                           // x
         lsl     x0, x19, #2
-        bl      alloc                           // xb
+        bl      carve                           // xb
         ldp     x19, x21, [x20, #CTX_Q_DIM]     // q_dim, kv_dim
         add     x0, x19, x21, lsl #1
         lsl     x0, x0, #2
-        bl      alloc                           // q, with k and v behind it
+        bl      carve                           // q, with k and v behind it
         add     x0, x0, x19, lsl #2
         add     x9, x0, x21, lsl #2
         stp     x0, x9, [x22], #16
         lsl     x0, x19, #2
-        bl      alloc                           // att_out
+        bl      carve                           // att_out
         ldr     x9, [x20, #CTX_N_HEADS]
         ldr     x21, [x20, #CTX_MAX_SEQ]
         mul     x0, x9, x21
         lsl     x0, x0, #2
-        bl      alloc                           // att_scr
+        bl      carve                           // att_scr
         ldr     x19, [x20, #CTX_HIDDEN]
         lsl     x0, x19, #3
-        bl      alloc                           // gate, with up behind it
+        bl      carve                           // gate, with up behind it
         add     x0, x0, x19, lsl #2
         str     x0, [x22], #8
+        str     x23, [x20, #CTX_ROW]            // then BATCH rows, and the nine
+        mov     x9, #BATCH                      // point into the first
+        mul     x0, x23, x9
+        bl      arena_alloc
+        add     x9, x20, #CTX_X
+21:     ldr     x10, [x9]
+        add     x10, x10, x0
+        str     x10, [x9], #8
+        cmp     x9, x22
+        b.lo    21b
         ldr     x19, [x20, #CTX_VOCAB]
         lsl     x0, x19, #2
         bl      alloc                           // logits
@@ -174,9 +194,20 @@ fn model_init
         ldr     s0, [x20, #CTX_ROPE_THETA]
         bl      rope_init
         mov     x0, #0
-9:      pop2    x21, x22
+9:      pop2    x23, x24
+        pop2    x21, x22
         pop2    x19, x20
         pop2    x29, x30
+        ret
+
+// carve: x0 = bytes, next in the row. Stores its offset in the slot at x22
+// and steps x22 on; returns the offset in x0.
+carve:  str     x23, [x22], #8
+        mov     x9, x23
+        add     x23, x23, x0
+        add     x23, x23, #63
+        and     x23, x23, #~63
+        mov     x0, x9
         ret
 
 // alloc: x0 = bytes. Stores the buffer in the slot at x22 and steps x22 on;
@@ -189,34 +220,52 @@ alloc:  push2   x29, x30
 
 // ----------------------------------------------------------------------------
 // void forward(u64 token, u64 pos, u64 want_logits)
-// x19 ctx, x20 pos, x21 want_logits, x22 layer, x23 the layer's norms,
-// x24 cursor through its matrices, x25 dim, x26 bytes in a head.
 // ----------------------------------------------------------------------------
 fn forward
-        stp     x29, x30, [sp, #-96]!
+        stp     x29, x30, [sp, #-32]!
+        str     w0, [sp, #16]
+        add     x0, sp, #16
+        mov     x3, x2
+        mov     x2, x1
+        mov     x1, #1
+        bl      forward_n
+        ldp     x29, x30, [sp], #32
+        ret
+
+// ----------------------------------------------------------------------------
+// u64 forward_n(const u32 *tokens, u64 n, u64 pos, u64 want_logits)
+// Each matrix is read once for the whole batch; everything else is done a
+// token at a time, in order, on that token's own set of buffers (its row).
+// A later token's k and v are in the cache before an earlier one's
+// attention runs, which reads only up to its own position.
+// x19 ctx, x20 position of the row in hand, x21 rows, x22 layer, x23 the
+// layer's norms, x24 cursor through its matrices, x25 dim, x26 bytes in a
+// head, x29 frame: the tokens at F_TOKENS, want_logits at F_WANT.
+// ----------------------------------------------------------------------------
+        .equ    F_TOKENS, 96                    // less 4 pos: indexed by position
+        .equ    F_WANT, 104
+
+fn forward_n
+        stp     x29, x30, [sp, #-112]!
         stp     x19, x20, [sp, #16]
         stp     x21, x22, [sp, #32]
         stp     x23, x24, [sp, #48]
         stp     x25, x26, [sp, #64]
         stp     x27, x28, [sp, #80]
+        mov     x29, sp
         adrl    x19, g_ctx
-        mov     x20, x1
-        mov     x21, x2
+        mov     x20, x2
+        mov     x21, #BATCH
+        cmp     x1, x21
+        csel    x21, x1, x21, lo
+        csel    x3, x3, xzr, ls                 // logits only if this is the last batch
+        sub     x0, x0, x20, lsl #2
+        stp     x0, x3, [x29, #F_TOKENS]
         ldr     x25, [x19, #CTX_DIM]
         ldr     x26, [x19, #CTX_HEAD_DIM]
         lsl     x26, x26, #2
-
-        add     x9, x25, x25, lsr #4            // x = the token's embedding row
-        ldr     x10, [x19, #CTX_EMB]
-        madd    x0, x0, x9, x10
-        ldr     x1, [x19, #CTX_X]
-        mov     x2, x25
-        bl      dequant_row
-        ldp     x0, x1, [x19, #CTX_COS]         // rotation for this position
-        ldr     x2, [x19, #CTX_INV_FREQ]
-        lsr     x3, x26, #3
-        mov     x4, x20
-        bl      rope_cs
+        adr     x9, r_embed
+        bl      each
 
         mov     x22, #0
 1:      ldr     x9, [x19, #CTX_N_LAYERS]
@@ -230,16 +279,137 @@ fn forward
         add     x24, x24, #63
         and     x24, x24, #~63
 
-        mov     x2, x23                         // xb = rmsnorm(x, input norm)
-        bl      norm_x
+        adr     x9, r_norm_in
+        bl      each
         ldr     x1, [x19, #CTX_XB]              // q|k|v = W xb
         ldr     x2, [x19, #CTX_Q]
         ldp     x3, x9, [x19, #CTX_Q_DIM]
         add     x3, x3, x9, lsl #1
         mov     x4, x25
         bl      matmul
+        adr     x9, r_qk
+        bl      each
+        adr     x9, r_attn
+        bl      each
+        ldr     x1, [x19, #CTX_ATT_OUT]         // x += W_o att_out
+        ldr     x3, [x19, #CTX_DIM]
+        ldr     x4, [x19, #CTX_Q_DIM]
+        bl      matmul_add
 
-        add     x0, x23, x25, lsl #2            // norm each head of q, then of k
+        adr     x9, r_norm_post
+        bl      each
+        ldr     x1, [x19, #CTX_XB]              // gate|up = W xb
+        ldr     x2, [x19, #CTX_GATE]
+        ldr     x3, [x19, #CTX_HIDDEN]
+        lsl     x3, x3, #1
+        mov     x4, x25
+        bl      matmul
+        adr     x9, r_silu
+        bl      each
+        ldr     x1, [x19, #CTX_GATE]            // x += W_down gate
+        mov     x3, x25
+        ldr     x4, [x19, #CTX_HIDDEN]
+        bl      matmul_add
+        add     x22, x22, #1
+        b       1b
+
+4:      ldr     x9, [x29, #F_WANT]
+        cbz     x9, 5f
+        ldr     x27, [x19, #CTX_ROW]            // the last row's x:
+        sub     x9, x21, #1                     // logits = E rmsnorm(x, final norm)
+        mul     x27, x27, x9
+        mov     x0, x27
+        bl      shift
+        ldr     x0, [x19, #CTX_X]
+        mov     x1, x0
+        ldr     x2, [x19, #CTX_FINAL_NORM]
+        mov     x3, x25
+        ldr     s0, [x19, #CTX_RMS_EPS]
+        bl      rmsnorm
+        ldr     x0, [x19, #CTX_EMB]
+        ldr     x1, [x19, #CTX_X]
+        ldr     x2, [x19, #CTX_LOGITS]
+        ldr     x3, [x19, #CTX_VOCAB]
+        mov     x4, x25
+        mov     x5, #1
+        mov     x6, #0
+        bl      par_matmul
+        neg     x0, x27
+        bl      shift
+5:      mov     x0, x21
+        ldp     x27, x28, [sp, #80]
+        ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #112
+        ret
+
+// The helpers below belong to forward_n and use its registers.
+
+// each: call x9 once for every row, with the context's buffers and x20 set
+// for that row; then both are back at the first row.
+each:   stp     x29, x30, [sp, #-32]!
+        stp     x9, x21, [sp, #16]              // the routine, rows to go
+1:      ldr     x9, [sp, #16]
+        blr     x9
+        ldr     x0, [x19, #CTX_ROW]
+        bl      shift
+        add     x20, x20, #1
+        ldr     x9, [sp, #24]
+        subs    x9, x9, #1
+        str     x9, [sp, #24]
+        b.ne    1b
+        ldr     x0, [x19, #CTX_ROW]
+        mneg    x0, x0, x21
+        sub     x20, x20, x21
+        ldp     x29, x30, [sp], #32
+        // falls through
+// shift: move the context's nine row buffers on by x0 bytes.
+shift:  add     x9, x19, #CTX_X
+        mov     x10, #9
+1:      ldr     x11, [x9]
+        add     x11, x11, x0
+        str     x11, [x9], #8
+        subs    x10, x10, #1
+        b.ne    1b
+        ret
+
+// r_embed: x = the embedding row of the token at this position.
+r_embed:
+        ldr     x9, [x29, #F_TOKENS]
+        ldr     w0, [x9, x20, lsl #2]
+        add     x9, x25, x25, lsr #4
+        ldr     x10, [x19, #CTX_EMB]
+        madd    x0, x0, x9, x10
+        ldr     x1, [x19, #CTX_X]
+        mov     x2, x25
+        b       dequant_row
+
+// r_norm_in, r_norm_post: xb = rmsnorm(x) with the layer's input norm, and
+// with its post-attention norm.
+r_norm_post:
+        add     x2, x23, x25, lsl #2
+        add     x2, x2, x26, lsl #1
+        b       norm_x
+r_norm_in:
+        mov     x2, x23
+        // falls through
+// norm_x: xb = rmsnorm(x, weights x2).
+norm_x: ldp     x1, x0, [x19, #CTX_X]
+        mov     x3, x25
+        ldr     s0, [x19, #CTX_RMS_EPS]
+        b       rmsnorm
+
+// r_qk: norm each head of q and of k, rotate both by the position, and
+// append k and v to the cache.
+r_qk:   push2   x29, x30
+        ldp     x0, x1, [x19, #CTX_COS]         // rotation for this position
+        ldr     x2, [x19, #CTX_INV_FREQ]
+        lsr     x3, x26, #3
+        mov     x4, x20
+        bl      rope_cs
+        add     x0, x23, x25, lsl #2
         ldr     x27, [x19, #CTX_Q]
         ldr     x28, [x19, #CTX_N_HEADS]
         bl      norm_heads
@@ -247,19 +417,13 @@ fn forward
         add     x0, x0, x26
         ldr     x28, [x19, #CTX_N_KV_HEADS]
         bl      norm_heads
-
-        ldr     x0, [x19, #CTX_Q]               // rotate q and k: they are adjacent
+        ldr     x0, [x19, #CTX_Q]               // q and k are adjacent
         ldp     x1, x2, [x19, #CTX_COS]
         ldp     x3, x9, [x19, #CTX_N_HEADS]
         add     x3, x3, x9
         lsr     x4, x26, #2
         bl      rope_apply
-
-        ldr     x9, [x19, #CTX_MAX_SEQ]         // append k and v to the cache
-        ldr     x10, [x19, #CTX_KV_DIM]
-        mul     x27, x22, x9
-        mul     x27, x27, x10
-        lsl     x27, x27, #2                    // this layer's part of the cache
+        bl      kv_layer
         mul     x11, x9, x26                    // bytes between kv heads
         madd    x12, x20, x26, x27
         ldp     x0, x1, [x19, #CTX_K_CACHE]
@@ -281,70 +445,46 @@ fn forward
         add     x1, x1, x11
         subs    x4, x4, #1
         b.ne    2b
-
-        mov     x0, x27                         // att_out = attention
-        mov     x1, x20
-        ldr     x2, [x19, #CTX_N_HEADS]
-        bl      par_attn
-        ldr     x1, [x19, #CTX_ATT_OUT]         // x += W_o att_out
-        ldr     x3, [x19, #CTX_DIM]
-        ldr     x4, [x19, #CTX_Q_DIM]
-        bl      matmul_add
-
-        add     x2, x23, x25, lsl #2            // xb = rmsnorm(x, post norm)
-        add     x2, x2, x26, lsl #1
-        bl      norm_x
-        ldr     x1, [x19, #CTX_XB]              // gate|up = W xb
-        ldr     x2, [x19, #CTX_GATE]
-        ldr     x3, [x19, #CTX_HIDDEN]
-        lsl     x3, x3, #1
-        mov     x4, x25
-        bl      matmul
-        ldp     x0, x1, [x19, #CTX_GATE]        // gate = silu(gate) * up
-        ldr     x2, [x19, #CTX_HIDDEN]
-        bl      silu_mul
-        ldr     x1, [x19, #CTX_GATE]            // x += W_down gate
-        mov     x3, x25
-        ldr     x4, [x19, #CTX_HIDDEN]
-        bl      matmul_add
-        add     x22, x22, #1
-        b       1b
-
-4:      cbz     x21, 5f
-        ldr     x0, [x19, #CTX_X]               // logits = E rmsnorm(x, final norm)
-        mov     x1, x0
-        ldr     x2, [x19, #CTX_FINAL_NORM]
-        mov     x3, x25
-        ldr     s0, [x19, #CTX_RMS_EPS]
-        bl      rmsnorm
-        ldr     x0, [x19, #CTX_EMB]
-        ldr     x1, [x19, #CTX_X]
-        ldr     x2, [x19, #CTX_LOGITS]
-        ldr     x3, [x19, #CTX_VOCAB]
-        mov     x4, x25
-        bl      par_matmul
-5:      ldp     x27, x28, [sp, #80]
-        ldp     x25, x26, [sp, #64]
-        ldp     x23, x24, [sp, #48]
-        ldp     x21, x22, [sp, #32]
-        ldp     x19, x20, [sp, #16]
-        ldp     x29, x30, [sp], #96
+        pop2    x29, x30
         ret
 
-// The helpers below belong to forward and use its registers.
+// r_attn: att_out = attention over the cache, up to this position.
+r_attn: mov     x28, x30
+        bl      kv_layer
+        mov     x30, x28
+        mov     x0, x27
+        mov     x1, x20
+        ldr     x2, [x19, #CTX_N_HEADS]
+        b       par_attn
 
-// norm_x: xb = rmsnorm(x, weights x2).
-norm_x: ldp     x1, x0, [x19, #CTX_X]
-        mov     x3, x25
-        ldr     s0, [x19, #CTX_RMS_EPS]
-        b       rmsnorm
+// kv_layer: x27 = this layer's part of the cache, x9 = max_seq.
+kv_layer:
+        ldr     x9, [x19, #CTX_MAX_SEQ]
+        ldr     x10, [x19, #CTX_KV_DIM]
+        mul     x27, x22, x9
+        mul     x27, x27, x10
+        lsl     x27, x27, #2
+        ret
 
-// matmul: out x2 = W x1, W the M x K matrix (x3, x4) at the cursor x24, which
-// moves on to the next matrix. Uses x27, x28.
+// r_silu: gate = silu(gate) * up.
+r_silu: ldp     x0, x1, [x19, #CTX_GATE]
+        ldr     x2, [x19, #CTX_HIDDEN]
+        b       silu_mul
+
+// r_add: x += xb.
+r_add:  ldp     x0, x1, [x19, #CTX_X]
+        mov     x2, x25
+        b       vec_add
+
+// matmul: for every row, out x2 = W x1 (both the first row's), W the M x K
+// matrix (x3, x4) at the cursor x24, which moves on to the next matrix.
+// Uses x27, x28.
 matmul: push2   x29, x30
         mov     x0, x24
         mov     x27, x3
         mov     x28, x4
+        mov     x5, x21
+        ldr     x6, [x19, #CTX_ROW]
         bl      par_matmul
         add     x9, x28, x28, lsr #4
         madd    x24, x27, x9, x24
@@ -353,14 +493,14 @@ matmul: push2   x29, x30
         pop2    x29, x30
         ret
 
-// matmul_add: x += W x1, through xb. Arguments as matmul, without x2.
+// matmul_add: for every row, x += W x1, through xb. Arguments as matmul,
+// without x2.
 matmul_add:
         push2   x29, x30
         ldr     x2, [x19, #CTX_XB]
         bl      matmul
-        ldp     x0, x1, [x19, #CTX_X]
-        mov     x2, x25
-        bl      vec_add
+        adr     x9, r_add
+        bl      each
         pop2    x29, x30
         ret
 

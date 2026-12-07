@@ -64,14 +64,14 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | `fdt.s` | 1,065 | 900 |
 | `drivers.s` | 696 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
-| `smp.s` | 644 | 1,100 |
+| `smp.s` | 712 | 1,100 |
 | `kernel.s` | 3,159 | 6,000 |
 | `serial.s` | 828 | 1,400 |
 | `engine/math.s` | 2,168 | 3,400 |
-| `engine/matmul.s` | 956 | 1,400 |
+| `engine/matmul.s` | 1,132 | 1,400 |
 | `engine/tokenizer.s` | 436 | 800 |
-| `engine/transformer.s` | 1,508 | 4,500 |
-| **Image** | **13,068** | 40,000 |
+| `engine/transformer.s` | 1,884 | 4,500 |
+| **Image** | **13,692** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
@@ -187,3 +187,27 @@ Every result was spot-checked against the same sum on the CPU. For comparison, o
 The traces: each matmul is one task of 113 register writes, a 1 x 1 convolution. They decode with the register names in Linux's Rocket driver, and between shapes only about fifteen values change, in step with M, K, N and the three buffer addresses.
 
 `tools/console.py` now starts stopping autoboot when U-Boot's banner shows, not at the first byte, so it can ride through a Linux shutdown.
+
+**1608 MHz, and batched prefill (7 Dec 2026).** Logs: `tests/logs/2026-12-07-clock-1608.log`, `tests/logs/2026-12-07-prefill-probe.log`, `tests/logs/2026-12-07-batched-prefill.log`.
+
+*Clock.* `board_init` now sets 1608 MHz, still at U-Boot's 1.000 V, the voltage Rockchip's kernel uses for that rate on this unit's silicon grade. It is above the 1416 MHz the RK3566T is sold for, and nothing reads the temperature. Tried first by patching the PLL word of the 1416 MHz image in RAM: all five parity prompts gave the reference tokens, then the 192-token think prompt was run 16 more times, 519 s of generation, every reply identical to the reference and decode steady at 5.88 to 5.90 tok/s.
+
+*Where a token's time goes.* An experimental image did every 16 KiB chunk of weight rows two and four times over. A pass over rows already in the L1 cache cost 53 ms per prompt token against 123 ms for the pass that brings them from memory (47 ms with 8 KiB chunks, 81 ms with 128 KiB). So most of a token is waiting for memory, and a second token can share the wait.
+
+*Batched prefill.* `forward_n` takes up to 8 prompt tokens through the layers together, reading each matrix once (docs/DESIGN.md, the thread pool section). Each token's arithmetic is unchanged. All suites pass with it: kernel vectors, engine parity in both kernels at every thread count, the QEMU boots and the protocol suite. On the board, `/bench` (25 prompt tokens):
+
+| Clock, batch | Prefill (tok/s) | Decode (tok/s) |
+| --- | --- | --- |
+| 816 MHz, 1 | 4.96 | 3.72 |
+| 1416 MHz, 1 | 7.55 | 5.53 |
+| 1608 MHz, 1 | 8.09 | 5.94 |
+| 1608 MHz, 2 | 10.90 | 5.93 |
+| 1608 MHz, 4 | 12.51 | 5.95 |
+| 1608 MHz, 6 | 13.11 | 5.92 |
+| 1608 MHz, 8 (shipped) | 13.36 | 5.92 |
+
+The prefill figure includes the one pass over the output layer that every prompt ends with. With the shipped image the five parity prompts again gave the reference tokens (64 of 64, 53 of 53, 64 of 64, 96 of 96, 192 of 192; prefill 13.30 to 13.74 tok/s), and a second turn in the same conversation ran normally.
+
+The batch sizes other than 8 were the same image with one instruction patched in RAM. The image is kept in RAM across resets at `0x0100_0000` and copied back with U-Boot's `cp.b`, so only the first of a series is typed in.
+
+One thing to know from the earlier probe log: the board was power-cycled with the card in, Radxa's Linux started its first boot, and the card was pulled 21 s in, while mounted. The file system recovered from its journal and everything read from the card since has checked out, but the card should come out only with the power off or at U-Boot's prompt.

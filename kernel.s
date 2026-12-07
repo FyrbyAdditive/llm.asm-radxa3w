@@ -468,16 +468,16 @@ fn generate
         mov     x22, #0
         mov     x26, #2
         cbz     x20, 10f
-9:      bl      poll
+9:      bl      poll                            // a batch of tokens at a time
         cbnz    x0, 10f
         ldr     x9, [x19, #CTX_PROMPT]
-        ldr     w0, [x9, x22, lsl #2]
-        mov     x1, x21
-        add     x22, x22, #1
-        cmp     x22, x20
-        cset    x2, eq                          // logits for the last one only
-        bl      forward
-        add     x21, x21, #1
+        add     x0, x9, x22, lsl #2
+        sub     x1, x20, x22
+        mov     x2, x21
+        mov     x3, #1                          // logits for the last one
+        bl      forward_n
+        add     x22, x22, x0
+        add     x21, x21, x0
         cmp     x22, x20
         b.lo    9b
         mov     x26, #0

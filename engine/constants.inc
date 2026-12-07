@@ -52,6 +52,7 @@
         .equ    TOK_NL2, 271
 
         .equ    MAX_TOKENS, 8192                // prompt and reply buffers
+        .equ    BATCH, 8                        // prompt tokens taken through the layers together
 
 // --- g_ctx: everything is a u64 unless noted ---
         .equ    CTX_DIM, 0                      // the eight header shape fields, in order
@@ -78,6 +79,8 @@
         .equ    CTX_LAYERS, 152
         .equ    CTX_FINAL_NORM, 160
         // buffers from the arena, in allocation order
+        // The nine buffers of one token, CTX_X to CTX_UP. There are BATCH sets,
+        // CTX_ROW bytes apart; these slots point into the set in hand.
         .equ    CTX_X, 168                      // residual stream [dim]
         .equ    CTX_XB, 176                     // normed input / projection output [dim]
         .equ    CTX_Q, 184                      // q [q_dim], then k and v [kv_dim] each,
@@ -96,4 +99,5 @@
         .equ    CTX_GEN, 288                    // u32 [MAX_TOKENS]
         .equ    CTX_K_CACHE, 296                // [n_layers][n_kv_heads][max_seq][head_dim]
         .equ    CTX_V_CACHE, 304
-        .equ    CTX_SIZE, 312
+        .equ    CTX_ROW, 312                    // bytes from one token's buffers (x to up) to the next's
+        .equ    CTX_SIZE, 320

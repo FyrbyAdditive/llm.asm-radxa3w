@@ -3,8 +3,11 @@
 //
 // Pool (this part is also linked into the Linux test driver, which starts
 // its threads itself and enters smp_worker on each):
-//   void par_matmul(const void *W, const float *x, float *out, u64 M, u64 K)
-//                  out = W x, all M rows, on every active core
+//   void par_matmul(const void *W, const float *x, float *out, u64 M, u64 K,
+//                   u64 n, u64 stride)
+//                  out = W x, all M rows, on every active core, for n
+//                  vectors: x and out of each are stride bytes after the
+//                  one before
 //   void par_attn(u64 kv_base, u64 pos, u64 n_heads)
 //                  attention for every head, on every active core
 //   void smp_worker(u64 thread)      a core's loop; does not return
@@ -51,31 +54,49 @@
         .equ    POOL_B, 24                      // out, or pos
         .equ    POOL_M, 32                      // rows, or heads
         .equ    POOL_K, 40                      // row length, or 0 for attention
+        .equ    POOL_N, 48                      // vectors
+        .equ    POOL_STRIDE, 56                 // bytes from one vector's out to the next's
 
         .text
 
 // ----------------------------------------------------------------------------
-// void par_matmul(const void *W, const float *x, float *out, u64 M, u64 K)
-// The vector is quantised once, here, before any core starts on the rows.
+// void par_matmul(const void *W, const float *x, float *out, u64 M, u64 K,
+//                 u64 n, u64 stride)
+// The vectors are quantised once, here, before any core starts on the rows.
 // ----------------------------------------------------------------------------
 fn par_matmul
-        stp     x29, x30, [sp, #-48]!
+        stp     x29, x30, [sp, #-80]!
         stp     x19, x20, [sp, #16]
         stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        stp     x25, x26, [sp, #64]
         mov     x19, x0
         mov     x20, x2
         mov     x21, x3
         mov     x22, x4
-        mov     x0, x1
-        mov     x1, x4
+        mov     x23, x5
+        mov     x24, x6
+        mov     x25, x1
+        mov     x26, #0
+1:      mov     x0, x25
+        mov     x1, x22
+        mov     x2, x26
         bl      quant_x
+        add     x25, x25, x24
+        add     x26, x26, #1
+        cmp     x26, x23
+        b.lo    1b
         mov     x0, x19
         mov     x1, x20
         mov     x2, x21
         mov     x3, x22
+        mov     x4, x23
+        mov     x5, x24
+        ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
         ldp     x21, x22, [sp, #32]
         ldp     x19, x20, [sp, #16]
-        ldp     x29, x30, [sp], #48
+        ldp     x29, x30, [sp], #80
         b       run
 
 // ----------------------------------------------------------------------------
@@ -85,12 +106,14 @@ fn par_attn
         mov     x3, #0
         // falls through
 
-// run: publish the job (x0, x1, M x2, K x3), do share 0, wait for the rest.
+// run: publish the job (x0, x1, M x2, K x3, and for a matmul n x4, stride
+// x5), do share 0, wait for the rest.
 run:    stp     x29, x30, [sp, #-32]!
         stp     x19, x20, [sp, #16]
         adrl    x19, g_pool
         stp     x0, x1, [x19, #POOL_A]
         stp     x2, x3, [x19, #POOL_M]
+        stp     x4, x5, [x19, #POOL_N]
         ldr     x9, [x19, #POOL_THREADS]
         mov     w20, #0
         cmp     x9, #1
@@ -136,7 +159,8 @@ share:  adrl    x9, g_pool
         ldp     x0, x1, [x9, #POOL_A]
         cbz     x12, 2f
         mov     x2, x12
-        b       matmul_range                    // (W, out, K, first, last)
+        ldp     x5, x6, [x9, #POOL_N]
+        b       matmul_range                    // (W, out, K, first, last, n, stride)
 2:      mov     x2, x3
         mov     x3, x4
         b       attn_range                      // (kv_base, pos, first, last)

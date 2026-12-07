@@ -121,7 +121,7 @@ Rule 4 forbids a syscall-shaped shim. Upstream's bare-metal build keeps one (`sy
 | Import | Provided by | Purpose |
 | --- | --- | --- |
 | `arena_alloc(size) -> ptr` | `runtime.s` | 64-byte-aligned memory, never freed and not cleared: the engine writes every buffer before it reads it |
-| `par_matmul(W, x, out, M, K)` | `smp.s` | Quantise `x` once, then run `matmul_range` over all rows on all cores |
+| `par_matmul(W, x, out, M, K, n, stride)` | `smp.s` | Quantise each of `n` vectors once (`x` and `out` of each are `stride` bytes after the one before), then run `matmul_range` over all rows on all cores |
 | `par_attn(kv_base, pos, n_heads)` | `smp.s` | Run `attn_range` over all heads on all cores |
 
 The engine never prints and never reads the clock. `tok_bytes(id)` returns a pointer and a length, and the caller writes them to whichever port asked. Timing is taken in `kernel.s`.
@@ -220,7 +220,9 @@ The pool is upstream's, statement for statement: lock-free, spinning, no sleep, 
 - **One thread.** With one active thread, `par_matmul` and `par_attn` tail-call the range routine directly and the pool is not touched.
 - **Stop.** `smp_stop` sets the stop flag and bumps the generation; each worker then calls PSCI `CPU_OFF`. It is called before power-off and reboot.
 
-`par_matmul` quantises the input vector once, on the boot core, before publishing, as upstream's `tp_matmul_q8_0` does.
+`par_matmul` quantises the input vectors once, on the boot core, before publishing, as upstream's `tp_matmul_q8_0` does for its one.
+
+**Batched prefill (added 7 Dec 2026; not upstream's).** `forward_n` takes up to `BATCH` (8) prompt tokens through the layers together. Each matrix is read from memory once for the batch: `matmul_range` takes the rows 8 KiB of weights at a time and uses each chunk for every token's vector while it is in the L1 cache. Everything else runs a token at a time on that token's own set of buffers, so each token's arithmetic, and the reply, is what `forward` alone gives. Decode is `forward`, a batch of one. The console and the LLM port are polled once per batch during prefill.
 
 Every row's result depends only on that row and the shared input, so output is identical at every thread count. That property is tested, not assumed: M2 checks 1 and 4 threads against the references, and M3 repeats it on QEMU at several `-smp` values.
 
@@ -285,7 +287,7 @@ The exact body is selected by one assemble-time symbol, `EXACT=1`, and is the on
 | `model_init`, Linux path (open, fstat, mmap) | **Drop** | | |
 | `model_check` | Reduce to one check (D5) | inside `model_init` | |
 | `model_free` | **Drop**: no caller on bare metal | | |
-| `transformer_forward` | Keep | `forward` | `transformer.s` |
+| `transformer_forward` | Keep, and batched for prefill | `forward`, `forward_n` | `transformer.s` |
 | `gqa_attn_range` | Keep | `attn_range` | `transformer.s` |
 
 **`threads.asm`, `syscalls.asm`**
