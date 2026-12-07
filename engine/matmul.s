@@ -300,6 +300,12 @@ fn matmul_range
 // a row's first half the dot registers and the scales are zero, so its cf
 // adds zero times zero. Activations and their scales are read up to 64 bytes
 // past the row's end, inside g_xq; weights are not read past theirs.
+//
+// Weights come from memory faster than the core's own prefetcher asks for
+// them, so every line of the next row is asked for here, one row ahead: its
+// weights a line per half, after cf, and its scales at the row's start. No
+// line may be left out: on the board one line in seventeen left to the core
+// costs a seventh of the speed, more than asking for none (docs/RADXA3W.md).
 // x12, x3: the first and second eight bytes of the weights' next part; x13,
 // x4: the same for the activations; x0 = 16.
 // v4-v7 activations, v16-v19 weights, v26-v29 dot products, v24 the group's
@@ -321,10 +327,11 @@ rows:   adrl    x9, g_xq
         add     x4, x7, #8
         add     x16, x7, #MAX_K
         add     x14, x11, x8
-        add     x5, x15, x10                    // the next row's scales: the only
-        prfm    pldl1keep, [x5]                 // lines the core's own prefetcher
-        prfm    pldl1keep, [x5, #64]            // does not see coming (three of
-        prfm    pldl1keep, [x5, #128]           // them at K = 3072)
+        sub     x9, x10, #64                    // from x12 in the loop to the line
+        add     x5, x15, x10                    // it has just read, one row on
+        prfm    pldl1keep, [x5]                 // the next row's scales (three
+        prfm    pldl1keep, [x5, #64]            // lines of them at K = 3072)
+        prfm    pldl1keep, [x5, #128]
         movi    d0, #0
         ldr     d4, [x13], #64                  // the first half's activations
         movi    d1, #0
@@ -342,6 +349,7 @@ rows:   adrl    x9, g_xq
         cmp     x12, x14
         b.hs    3f
 2:      cf      2, 3, "ldr d25, [x15], #8"      // and the group's four weight scales
+        prfm    pldl1keep, [x12, x9]
         hi
         dot     v26, v4, v16
         ldr     d4, [x13], #64
@@ -356,6 +364,7 @@ rows:   adrl    x9, g_xq
         fmul    v24.4s, v25.4s, v30.4s          // weight scale x activation scale
         ldr     d30, [x16], #8                  // the next group's
         cf      0, 1, "fmov d29, xzr"
+        prfm    pldl1keep, [x12, x9]
         hi
         dot     v26, v4, v16
         ldr     d4, [x13], #64

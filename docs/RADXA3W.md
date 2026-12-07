@@ -62,16 +62,16 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | --- | --- | --- |
 | `boot.s` | 900 | 1,500 |
 | `fdt.s` | 1,065 | 900 |
-| `drivers.s` | 696 | 1,600 |
+| `drivers.s` | 712 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
 | `smp.s` | 712 | 1,100 |
 | `kernel.s` | 3,159 | 6,000 |
 | `serial.s` | 828 | 1,400 |
 | `engine/math.s` | 2,168 | 3,400 |
-| `engine/matmul.s` | 1,360 | 1,400 |
+| `engine/matmul.s` | 1,372 | 1,400 |
 | `engine/tokenizer.s` | 436 | 800 |
 | `engine/transformer.s` | 1,884 | 4,500 |
-| **Image** | **13,924** | 40,000 |
+| **Image** | **13,948** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
@@ -243,4 +243,59 @@ The shipped row is the image as built, bar the patched trap handler. The five pa
 - Reading the DDR controller (`md.l 0xfe250250`) is an external abort, and U-Boot's reset after it fails ("Please RESET the board"): only a power cycle recovers.
 - After a reset the image at `0x0040_0000`, its copy at `0x0100_0000` and the model at `0x0a20_0000` are intact; the image's own data (around `0x0050_5000`) is cleared.
 
-*Open.* `threads=3` starts two cores (`threads=2` gives two and the default four), the same with a 3 s wait for the cores to arrive; not understood. `tools/console.py` now sends a line for U-Boot whole and checks the echo, falling back to a character at a time; tested against a stand-in for the board, not yet on it.
+*Open when this was written, closed in the next section.* `threads=3` started two cores; `tools/console.py` sent a line for U-Boot whole, untested on the board.
+
+**The cluster's clock, and asking for every line (7 Dec 2026, evening).** Log: `tests/logs/2026-12-07-decode-profile.log`. `/bench` throughout (25 prompt tokens, 53 generated); every run named here gave the reference tokens.
+
+*Where a decoded token went.* A build with a counter around each job (kept outside the repository) showed every matrix shape and the output layer reading at the same 4.3 to 4.4 GB/s, the boot core busy for 96% of each job. No stage was the slow one; the rate itself was.
+
+*The cluster's clock.* The four cores share a block (ARM's DSU: the L3 cache and the way out to memory) with a clock of its own, SCLK, and a bus clock ACLK divided from that. Rockchip's rate table sets SCLK to half the cores' PLL at every rate, never above 900 MHz, and ACLK to half of SCLK. Both dividers are plain fields in the clock unit (`CLKSEL_CON2` bits 3:0, `CON5` bits 12:8), and decode follows SCLK, not the cores:
+
+| Cores (MHz), vdd_cpu | SCLK / ACLK (MHz) | Prefill (tok/s) | Decode (tok/s) |
+| --- | --- | --- | --- |
+| 1416, 1.000 V | 708 / 354, Rockchip's | 17.49 | 6.24 |
+| 1608, 1.050 V | 804 / 402, Rockchip's | 19.57 | 6.86 |
+| 1800, 1.050 V | 900 / 450, Rockchip's | hung in the first prefill | |
+| 1008, 1.000 V | 1008 / 504 | 14.97 | 7.25 |
+| 1200, 1.000 V | 1200 / 600 | 17.46 | 7.87 |
+| 1416, 1.000 V | 1416 / 708 | 20.13 | 8.30 |
+| 1608, 1.050 V | 1608 / 804 | 22.30 | 8.55 |
+| 1416, 1.000 V | 1416 / 1416 | hung before the banner | |
+
+With SCLK undivided, 1200 MHz cores prefill as fast as 1416 MHz cores did with it halved, and decode a quarter faster. `board_init` now writes both dividers itself: SCLK from the cores' PLL undivided, ACLK half of it. That is outside Rockchip's table, on the evidence of this one board: 25 `/bench` runs in a row and the five parity prompts, below. ACLK undivided does not run. With three cores at 1416 / 1416 / 708 decode is 8.06 tok/s and with two 6.86, against 8.30 with four: the fourth core adds 3%, so memory is close to its limit.
+
+*Voltage.* U-Boot's `regulator dev vdd_cpu; regulator value 1050000` raises the cores' supply from 1.000 V to the 1.050 V Radxa's kernel runs this unit at. With it 1608 MHz runs the kernel that trapped at 1.000 V; 1800 MHz hangs. Nothing in the image sets the regulator, so 1416 MHz at U-Boot's 1.000 V stays the shipped rate; 1608 MHz would be worth 11% of prefill and 3% of decode, and needs an I2C write to the RK860 on I2C0.
+
+*Asking for every line.* The row kernel prefetched the next row's scales and nothing else, leaving the weights to the core's own prefetcher. Patching those three `prfm` out, and adding one per 64 bytes of weights at a distance patched in RAM, at 1416 / 1416 / 708:
+
+| Software prefetch | Decode (tok/s) |
+| --- | --- |
+| None | 7.59 |
+| The next row's first scale line | 8.02 |
+| Its three scale lines (the kernel as it was) | 8.30 |
+| Those, and the weights 1024 or 1152 bytes ahead | 8.66, 8.69 |
+| Those, and the weights 512, 768, 896, 1280, 1536, 2048 or 4096 bytes ahead | 8.15, 7.48, 7.70, 7.44, 7.66, 7.36, 7.34 |
+| Every line, 512 bytes ahead | 8.19 |
+| Every line, 1024, 1536, 2048 or 3072 bytes ahead | 8.77, 8.81, 8.87, 8.88 |
+| Every line, one row ahead | 8.88 |
+
+The two good distances in the fourth row are the ones at which, for the commonest row length of 1088 bytes, the per-line prefetches and the three at the row's start together cover every line. At every other distance one line in seventeen is left for the core to fetch when it gets there, and that costs more than prefetching nothing along the weights. Once software asks for most lines the core's own prefetcher has no misses to learn from, so the lines left over are fetched cold. `rows` now asks for every line of the next row: its weights one line per 64 bytes done, its scales at the row's start. Prefill pays 3% (20.13 to 19.55 tok/s), because the two extra instructions per 128 bytes also run on the passes that find the weights in the cache.
+
+The cores' prefetch controls (`CPUECTLR_EL1`) read `0x2808_BC00` from EL2, their reset values: five outstanding prefetches a core, the L3 prefetcher eight lines ahead. Writing the register from EL2 resets the board; the firmware keeps it.
+
+*The image as built now.* 1416 / 1416 / 708 MHz at 1.000 V, every line prefetched:
+
+| Run | Prefill (tok/s) | Decode (tok/s) |
+| --- | --- | --- |
+| `/bench`, 25 times in one boot | 19.54 to 19.55 | 8.90 every time |
+| Five parity prompts (64 of 64, 53 of 53, 64 of 64, 96 of 96, 192 of 192 tokens match) | 19.56 to 20.07 | 8.60 to 8.88 |
+
+Before today's two changes the same bench gave 17.49 and 6.24. A decoded token now takes 110.7 ms: 100.7 ms in the matrix jobs (633 MB, so 6.3 GB/s), 3.9 ms in attention, 2.8 ms in SiLU, 1.2 ms quantising activations, 0.8 ms in the query and key norms, rotation and cache writes, 0.6 ms in the residual adds, and about 1 ms outside the forward pass. Those last figures are from a second counter build; much of the time outside the matrix jobs is one core reading lines the other three have just written.
+
+Prefill batches of 16 and 32 (the same image, 14 words patched) gave 19.82 and 19.84 tok/s against 19.55 at 8: passes over the weights are no longer what prefill waits for.
+
+*Closed.* `threads=3` starts three cores. The earlier two were the bench's doing: Rockchip's U-Boot appends `bootargs` to the ones already in the device tree in RAM, so an earlier run's `threads=2` was still there. The device tree is now loaded afresh before every `booti`. `tools/console.py` is back to typing a character at a time: sent whole, every line came back with bits flipped (`0x` as `0p`, `mw.l` as `mw,l`) and was caught by the echo and typed again, so nothing wrong was written and nothing was gained.
+
+*More to know at U-Boot's prompt.* `mw.q` writes eight bytes a line and numbers need no `0x`, which halves the typing of an image. RAM survives a reset by the firmware (the trap handler's, or the one after a refused register write) but not a power cycle.
+
+*Open.* SCLK at the cores' rate is tried on one board at room temperature and for minutes, not hours. 1608 MHz at 1.050 V is not adopted. The prefetches' two cycles per 128 bytes on cached passes might be placed where they cost nothing. Outside the matrix jobs, SiLU, the quantising and attention are the next places to look.
