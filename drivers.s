@@ -30,6 +30,12 @@
 // longer. Its bus to the rest of the chip stays at half of that; undivided it
 // hangs the board. Nothing here reads the temperature.
 //
+// The port the chip reads memory through (clk_msch) is clocked from the DDR's
+// clock, undivided. Rockchip's DDR set-up divides it by two when the DDR runs
+// faster than the 1056 MHz it gives the RK3566, and the half is then all that
+// memory can deliver: with the DDR at 1332 MHz, 4.9 GB/s against 8.0 with
+// this write (docs/RADXA3W.md). At 1056 MHz the write changes nothing.
+//
 // The UARTs are PL011s on QEMU's virt machine and 16550s (Synopsys
 // DesignWare) on the RK3566; board.inc says which, and the register access
 // here is assembled for the one or the other.
@@ -64,6 +70,7 @@
         .equ    CRU_SEL3, 0x10c
         .equ    CRU_SEL4, 0x110
         .equ    CRU_SEL5, 0x114                 // bits 12:8: the cluster's bus divider
+        .equ    CRU_SEL10, 0x128                // bits 1:0: the memory port's clock divider
         .endif
         .equ    LINE_MAX, 1024
 
@@ -131,7 +138,7 @@ fn llm_init
 fn board_init
         mov     x9, #CRU
         adr     x10, t_clk
-        mov     w13, #9
+        mov     w13, #10
 1:      ldp     w11, w12, [x10], #8
         str     w12, [x9, x11]
         subs    w13, w13, #1
@@ -144,7 +151,8 @@ fn board_init
 
 // Register and value; the high half of a value says which bits to write.
         .balign 4
-t_clk:  .long   CRU_SEL5, 0x1f000100            // the cluster's bus to the chip: half its clock
+t_clk:  .long   CRU_SEL10, 0x00030000           // the memory port: the DDR's clock, undivided
+        .long   CRU_SEL5, 0x1f000100            // the cluster's bus to the chip: half its clock
         .long   CRU_SEL2, 0x830f0000            // the cluster: the cores' PLL, undivided
         .long   CRU_SEL3, 0x1f1f0505            // debug and GIC clocks: a sixth
         .long   CRU_SEL4, 0x1f1f0505            // peripheral clocks: a sixth

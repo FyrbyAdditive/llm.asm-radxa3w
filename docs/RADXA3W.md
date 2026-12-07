@@ -62,7 +62,7 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | --- | --- | --- |
 | `boot.s` | 900 | 1,500 |
 | `fdt.s` | 1,065 | 900 |
-| `drivers.s` | 712 | 1,600 |
+| `drivers.s` | 720 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
 | `smp.s` | 796 | 1,100 |
 | `kernel.s` | 3,159 | 6,000 |
@@ -71,7 +71,7 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | `engine/matmul.s` | 1,608 | 1,400 |
 | `engine/tokenizer.s` | 436 | 800 |
 | `engine/transformer.s` | 1,968 | 4,500 |
-| **Image** | **14,348** | 40,000 |
+| **Image** | **14,356** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. `engine/matmul.s` is over its line by 208: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
@@ -371,3 +371,36 @@ Two banks apart is best and a few KiB off loses it: the cores do not keep step, 
 The image as built now, on the board: `/bench` 25 times in one boot, prefill 20.96 or 20.97 tok/s, decode 9.47 every time, all 25 replies the reference tokens; the five parity prompts match (64 of 64, 53 of 53, 64 of 64, 96 of 96, 192 of 192), prefill 20.96 to 21.51, decode 9.28 to 9.46. A 1000-token reply decodes at 7.78 tok/s (7.59 before) and is token for token the first 1000 of the 1785-token replies above.
 
 *Open.* The banks' layout is measured on this one board, with 8 GB; another memory part may map addresses otherwise, and then this split is merely no better than the balanced one. Four cores' streams stop at 6.6 GB/s where three reach 7.2, for a reason not found; three cores cannot use it, a core alone keeping up with about 2.2 GB/s of weights. The attention walk does not gain the same way: with each kv head's part of the cache 8 KiB further on than the one before, so that the four cores' walks are two banks apart, `/bench` gave 9.49 and a 1000-token reply 7.80 against 7.78, and that is not in. What is left for decode is the memory clock: a DDR set-up faster than 1056 MHz, which is in the SD card's boot loader and has not been tried.
+
+**The memory clock (7 Dec 2026, night).** Log: `tests/logs/2026-12-07-ddr-clock.log`. The one change in the tree is a clock divider in `board_init`; the rest is on the SD card, in the boot loader's DDR set-up, and is this card's state, not something the image does.
+
+*What sets the DDR's clock.* Rockchip's DDR blob, the first thing the boot ROM runs from the card: here v1.23, built for 1056 MHz. The blob Rockchip gives the RK3568 for 1332 and 1560 MHz is the same code: in `rkbin`'s v1.26 the RK3566 1056 MHz and RK3568 1560 MHz files differ in 33 bytes, the frequencies and the build stamp. Rockchip's `ddrbin_tool.py` set `lp4_freq` and `lp4x_freq` to 1332 in the card's own blob: 4 bytes, and 10 of its date. The loader block holds a SHA-256 of the blob and one of its own header, which were recomputed. In all 78 bytes change in sectors 64 to 183 of the card.
+
+*How it was written.* From U-Boot's prompt, nothing on the host: `mmc read` of the 120 sectors into RAM, `crc32` (`15387d33`, the same as those sectors of Radxa's image file on the host, so the original is kept), 78 `mw.b`, `crc32` again (`73f1e5f0`, the same as the block built on the host), `mmc write`, and a read back with the same sum. The way back is the same with the original bytes, and was taken once and checked: 1056 MHz again, and this image there gives the figures it gave before (20.95 and 9.46). Copies of the three 61,440-byte blocks (original, 1332, 1560) are beside Radxa's image, in `llm.asm-refs/radxa-image/ddr-test/`. If a blob ever fails to train, the card will not boot and the original block has to be written back with the card in a reader.
+
+*1332 MHz was slower at first.* The blob trained (`change to: 1332MHz(final freq)`), the model in RAM still summed right, and `/bench` fell to 20.27 and 7.13. The stream test of the section before gave 4.88 GB/s whatever the number of streams, where it had given 6.6. The DDR's PLL was right (666 MHz, half the DDR clock; 528 at 1056). What had changed is the clock of the port the rest of the chip reads memory through, `clk_msch`: the blob leaves its divider (`CRU_CLKSEL_CON10`, bits 1:0) at 1 for 1056 MHz and sets it to 2 for 1332, so the port ran at 333 MHz where it had run at 528. That port moves 16 bytes a cycle at best:
+
+| DDR clock | `clk_msch` | Four streams (GB/s) | `/bench` decode (tok/s) |
+| --- | --- | --- | --- |
+| 1056 MHz | 528 MHz (as the blob leaves it) | 6.6 | 9.47 |
+| 1332 MHz | 222 MHz (divider 3, written from U-Boot) | 3.35 | 4.95 |
+| 1332 MHz | 333 MHz (as the blob leaves it) | 4.88 | 7.13 |
+| 1332 MHz | 666 MHz (divider 1) | 8.0 | 11.32 |
+
+The decode figures in the middle two rows are from the stream-test build, whose split is the balanced one; with divider 1 that build gave 11.09. Three streams reach 8.65 GB/s with divider 1.
+
+*In the tree.* `board_init` writes divider 1. At 1056 MHz that is what is already there. At 1332 MHz it clocks the port a quarter faster than the blob does at 1056 MHz, the fastest the blob was seen to run it.
+
+*The image as built now, with the card's DDR at 1332 MHz.* 1416 MHz cores at 1.000 V as before.
+
+| Run | Result |
+| --- | --- |
+| `/bench`, 50 times in one boot | Prefill 21.51 to 21.53 tok/s, decode 11.32 every time, all 50 replies the reference tokens |
+| `/bench`, 200 times in one boot, 20 minutes | Prefill 21.50 to 21.53 tok/s, decode 11.31 every time, all 200 replies the reference tokens |
+| Five parity prompts | 64 of 64, 53 of 53, 64 of 64, 96 of 96, 192 of 192 match; prefill 21.53 to 21.87, decode 11.05 to 11.32 |
+| The 1785-token reply | Token for token the same as at 1056 MHz; 234 s, 7.62 tok/s (272 s, 6.56) |
+| The model copied to three other places in RAM, one above 4 GiB, with the port at 666 MHz, from U-Boot | Each 643 MB copy sums to the model's CRC |
+
+Against the image of the section before on the stock card: prefill 20.96 to 21.52, decode 9.47 to 11.32. After the second write of the 1332 MHz block the bench gave 11.31: the blob trains anew at each boot.
+
+*Open.* All of this is one board, at room temperature, for under an hour. Radxa ships the board at 1056 MHz, and Rockchip gives the RK3566 no faster blob; the 666 MHz port clock is faster than the blob chose at either frequency tried. 1560 MHz is not tried: the port would have to run at 780 MHz to be worth it, and a blob that fails to train costs a trip to a card reader. A card without the changed block runs this image as before.
