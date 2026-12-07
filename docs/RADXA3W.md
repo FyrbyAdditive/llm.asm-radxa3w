@@ -144,3 +144,16 @@ Why 1416 MHz and no more: vdd_cpu is 1.000 V as U-Boot leaves it (`regulator sta
 Not done, and a risk to know about: nothing reads the temperature, so the clock never drops. The temperature sensor at `0xFE71_0000` accepted Linux's set-up sequence from U-Boot's prompt (clock gates open, its clocks at the kernel's rates, a reset pulse, automatic mode on) and still returned 0 for both channels. Public measurements of this board under Linux at this operating point show about 71 °C after ten minutes of four-core load without a heatsink being stated. Runs so far here have been a few minutes long.
 
 `uart_init` became `board_init`. `tools/console.py` now asks U-Boot for a fresh prompt with Ctrl-C when it starts at one.
+
+**NPU probe (7 Dec 2026).** Log: `tests/logs/2026-12-07-npu-probe.log`. A look only, from U-Boot's prompt, to see whether the register map of mainline Linux's Rocket driver (`drivers/accel/rocket`, which names only the RK3588) fits the RK3566's NPU at `0xFDE4_0000`. No code in the image touches the NPU.
+
+| Step | Result |
+| --- | --- |
+| State after U-Boot | Domain off (PMU `0xFDD9_0098` bit 1 set), clock gates open, resets released, supply vdd_gpu at 0.900 V |
+| Power on: `0xFDD9_00A0` = `0x0002_0000` | Status bit 1 clears |
+| Bus active: `0xFDD9_0050` = `0x0004_0000` | Acknowledge and idle bits 2 clear |
+| Sequencer block, offset 0 | Readable. Version registers at 0 and 4 read 0; `0x10` = 1, `0x18` = `0xF`, `0x20` = `0x8001_FFFF`, `0x3C` = `0x5000` |
+| Blocks at `0x1000`, `0x3000`, `0x4000` | Readable, where Rocket puts its convolution, core and output blocks; `0x300C` = `0x1000`, `0x400C` = `0x18` |
+| Block at `0xF000` | The read never returned and U-Boot hung; the board needed a power cycle. Rocket has a global enable there for the RK3588; this chip has nothing at that address |
+
+So the NPU can be powered and reached from our exception level with two writes, and its blocks sit where Rocket's header says, with at least one difference. What neither kernel driver contains is how to program an operation: they pass on command lists built by Mesa's userspace driver or Rockchip's closed library.
