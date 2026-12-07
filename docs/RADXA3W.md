@@ -157,3 +157,33 @@ Not done, and a risk to know about: nothing reads the temperature, so the clock 
 | Block at `0xF000` | The read never returned and U-Boot hung; the board needed a power cycle. Rocket has a global enable there for the RK3588; this chip has nothing at that address |
 
 So the NPU can be powered and reached from our exception level with two writes, and its blocks sit where Rocket's header says, with at least one difference. What neither kernel driver contains is how to program an operation: they pass on command lists built by Mesa's userspace driver or Rockchip's closed library.
+
+**Radxa's Linux on the board, and Rockchip's matmul on the NPU (7 Dec 2026).** Log: `tests/logs/2026-12-07-linux-npu.log`. The card's Debian was booted once with Radxa's "Enable NPU" overlay switched on and a run-once service that printed what follows. The benchmark and tracer are two small C programs kept outside this repository (`llm.asm-refs/npu-bench/`); they call Rockchip's closed `librknnrt` 2.3.0 through its matmul interface, int8 by int8 to int32.
+
+What Linux knows about this unit:
+
+| Item | Value |
+| --- | --- |
+| Chip | OTP reads `RK` `35 66`; byte `0x22` is `0x51`, and a non-zero low half there is how Radxa's kernel recognises an RK3566T |
+| Silicon bin | The vendor kernel's best of four (`pvtm-volt-sel=3`): 1416 MHz at 0.925 V, 1608 MHz at 1.000 V, 1800 MHz at 1.050 V |
+| What this kernel does | Runs the cores at 1800 MHz and 1.050 V, from the ring oscillator (clock select bit 15 set), not from the PLL directly. It does not apply the T part's 1416 MHz limit |
+| Memory clock | 780 MHz when sampled; Linux scales it. Our image runs at the 1056 MHz U-Boot leaves |
+| Temperature | 34 °C idle. Sensor registers as Linux leaves them: `USER_CON` `0xFC0`, `AUTO_CON` `0x10033`, `INT_EN` `0x303`, clock select `0x1725`, GRF `0x107` |
+
+The sensor still reads 0 from U-Boot's prompt with those same values, all three of its resets pulsed and its thresholds set. Whatever else Linux does to start it has not been found.
+
+Rockchip's library on the NPU, one matmul per run, weights streamed per second:
+
+| A (M x K) times B (K x N) | Time per run | Weights per second |
+| --- | --- | --- |
+| 1 x 1024, 1024 x 1024 | 0.27 ms | 3.8 GB |
+| 1 x 1024, 1024 x 3072 | 0.80 ms | 3.9 GB |
+| 1 x 3072, 3072 x 1024 | 0.77 ms | 4.1 GB |
+| 1 x 1024, 1024 x 151936 (the output layer) | 32.0 ms | 4.9 GB |
+| 4 x 1024, 1024 x 3072 | 1.08 ms | 2.9 GB, for four rows of A at once |
+
+Every result was spot-checked against the same sum on the CPU. For comparison, our image's four cores at 1416 MHz get through the model's 614 MiB 5.53 times a second, 3.4 GB/s, with everything else a token needs included.
+
+The traces: each matmul is one task of 113 register writes, a 1 x 1 convolution. They decode with the register names in Linux's Rocket driver, and between shapes only about fifteen values change, in step with M, K, N and the three buffer addresses.
+
+`tools/console.py` now starts stopping autoboot when U-Boot's banner shows, not at the first byte, so it can ride through a Linux shutdown.

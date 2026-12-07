@@ -8,7 +8,7 @@ some do.
 
 usage: console.py PORT LOG CMDFILE [stop]
 
-"stop" sends Ctrl-C from the board's first byte until U-Boot's prompt shows.
+"stop" sends Ctrl-C from U-Boot's first banner until its prompt shows.
 Command file lines: text to type, ended with Enter; "!repl text" types at our
 image's asm-llm> prompt instead of U-Boot's; "!raw text" types without
 checking echoes; "!rearm" stops the next autoboot; "!prompt" holds the lines
@@ -30,6 +30,7 @@ out = open(log, "ab", buffering=0)
 open(cmd, "a").close()
 pos = os.path.getsize(cmd)
 seen, first, stopped = b"", None, len(sys.argv) < 5
+banner = None                           # when U-Boot first showed
 queue = []
 
 
@@ -116,11 +117,12 @@ while True:
         if first is None:
             first = time.time()
             note("first bytes " + time.strftime("%H:%M:%S"))
-    if first and not stopped:
-        if b"=> " in seen and time.time() - first > 3:
+    if first and not stopped and b"U-Boot" in seen:
+        banner = banner or time.time()
+        if seen.rstrip(b" ").endswith(b"=>") and time.time() - banner > 3:
             stopped = True
             note("at the U-Boot prompt")
-        elif time.time() - first > 40:
+        elif time.time() - banner > 40:
             stopped = True
             note("gave up stopping autoboot")
         else:
@@ -134,7 +136,7 @@ while True:
     while queue and not (queue[0] == b"!prompt" and not stopped):
         line = queue.pop(0)
         if line == b"!rearm":
-            first, stopped, seen = None, False, b""
+            first, stopped, seen, banner = None, False, b"", None
         elif line == b"!prompt":
             pass
         elif line.startswith(b"!repl "):
