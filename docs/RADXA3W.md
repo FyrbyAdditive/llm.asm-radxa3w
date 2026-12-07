@@ -1,6 +1,6 @@
 # llm.asm-radxa3w: status and results
 
-This file records what has been built and verified, milestone by milestone. It becomes the project's README-style guide in M9. Nothing here has run on the board yet.
+This file records what has been built and verified, milestone by milestone. It becomes the project's README-style guide in M9. First light on the board was on 7 Dec 2026; see the log at the end.
 
 The repository is a fork of `llm.asm-pi` at `b9144ed`, reworked on 6 Dec 2026 for the Radxa ZERO 3W only. Milestones 0 to 4 were done before the fork; every suite was re-run after the rework with a Cortex-A55 as the emulated CPU.
 
@@ -16,7 +16,9 @@ Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM
 | M3 | Bare metal on QEMU `virt` | Done |
 | M4 | LLM serial port in QEMU | Done |
 | | Rework for the Radxa ZERO 3W | Done in QEMU; awaiting review |
-| M5, M6, M8, M9 | On the board | Need the bench |
+| M5 | First light on the board | Console part done 7 Dec 2026; UART4 not started |
+| M6 | Model on the board | First tokens match; the five parity prompts not yet run |
+| M8, M9 | On the board | Not started |
 
 ## Verified
 
@@ -92,3 +94,22 @@ Not a result for the board. For orientation only, the image under KVM on the dev
 **Rework for the Radxa ZERO 3W (6 Dec 2026).** `board.inc` describes the RK3566: UART2 as console, UART4 as LLM port, peripherals in the fourth GiB. `drivers.s` assembles its register access for a 16550 on the board and a PL011 in QEMU. The Raspberry Pi target, the planned framebuffer console and the planned SD driver are gone. All suites pass again: kernel vectors, engine parity, QEMU boots and the protocol suite, under KVM and on an emulated Cortex-A55 at EL1 and EL2.
 
 Bench preparation the same day: the SD card carries Radxa's image `rsdk-b1` (its U-Boot is Radxa's vendor build, so the load addresses in the plan, taken from mainline, are to be read from its log), with our image and the model in `/llm/` on the root partition.
+
+**First light (7 Dec 2026).** Log: `tests/logs/2026-12-07-first-power-on.log`. Board: Radxa ZERO 3W, 8 GB, no eMMC, SD card with Radxa's image `rsdk-b1`.
+
+Confirmed or corrected against the plan's facts table:
+
+| Fact | On the board |
+| --- | --- |
+| U-Boot | Radxa's vendor build, `rk2410-2017.09-51-f7a5177`, with Rockchip's BL31 v1.45 and DDR blob v1.23. Not mainline |
+| Load addresses | Kernel `0x0028_0000`, device tree `0x0830_0000`, initrd `0x0A20_0000`. The plan's were mainline's |
+| RAM | `0x0020_0000` to `0xF000_0000`, and `0x1_0000_0000` to `0x2_0000_0000`. The arena took the upper 4 GiB |
+| Memory node | Named `memory`, without an address. `fdt.s` only knew `memory@...` and reported no RAM; fixed |
+| Console UART | The 16550 code works at U-Boot's 1,500,000 baud. Board to host is clean; host to board flips a bit now and then over jumper wires |
+| Cores | 4 of 4 online through PSCI over SMC |
+| Model as initrd (gate G1) | 614 MiB loaded intact (CRC-32 matches the host's) in 147 s, 4.2 MiB/s |
+| CPU clock | U-Boot leaves the cores at 816 MHz |
+
+First generation, `/bench` with `max_tokens=32`: the 25 prompt tokens and all 32 generated tokens equal the first 32 of the oracle's reference for that prompt. Prefill 4.96 tok/s, decode 3.72 tok/s, 4 cores at 816 MHz, shipped `sdot` kernel.
+
+The image was typed into RAM with U-Boot's `mw` for this boot, because the card held the build from before the `fdt.s` fix. `tools/console.py` is the bench console that did it.

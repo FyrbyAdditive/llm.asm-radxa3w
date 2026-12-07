@@ -162,7 +162,8 @@ prop3:  cmp     w9, #3                          // PROP; anything else ends the 
         mov     w26, w0
         b       next
 
-depth2: cmp     x22, #1                         // /memory: reg
+depth2: cmp     x22, #1                         // /memory, with or without an
+        ccmp    x22, #6, #4, ne                 // address in its name: reg
         b.ne    1f
         adrl    x15, g_ram
         mov     x16, #MAX_RAM
@@ -297,6 +298,7 @@ p_nodes:        pat     "memory@"               // 1
                 pat     "reserved-memory\0"     // 3
                 pat     "cpus\0"                // 4
                 pat     "psci\0"                // 5
+                pat     "memory\0"              // 6
                 .byte   0
 p_cpu:          pat     "cpu@"
 p_reg:          pat     "reg\0"

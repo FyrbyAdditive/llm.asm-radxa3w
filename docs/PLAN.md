@@ -72,7 +72,7 @@ These are the facts the design depends on. Each was read on 6 Dec 2026 from the 
 | SoC and CPU | Rockchip RK3566, 4 x Cortex-A55; cores are `cpu@0`, `@100`, `@200`, `@300` | Linux `rk356x-base.dtsi` |
 | Boot chain | Boot ROM, then DDR training and U-Boot SPL, TF-A at EL3, U-Boot proper. Mainline U-Boot has the board as `radxa-zero-3-rk3566_defconfig` | U-Boot v2025.01 |
 | Boot files | U-Boot reads `extlinux/extlinux.conf` from the card and runs `booti` with a kernel, an initrd and a device tree | U-Boot standard boot; to confirm with the U-Boot actually on the board |
-| Load addresses | Kernel at `0x0200_0000`, device tree at `0x1200_0000`, initrd at `0x1218_0000` | U-Boot `rk3568_common.h` |
+| Load addresses | Kernel at `0x0028_0000`, device tree at `0x0830_0000`, initrd at `0x0A20_0000` | Read from the board's U-Boot on 7 Dec 2026 (Radxa's vendor build; mainline's differ) |
 | Image placement | `booti` leaves the image where it was loaded only if bit 3 of the header's flags is set; otherwise it moves it to the base of RAM, address 0, which belongs to the firmware. Our header sets the bit | U-Boot `arch/arm/lib/image.c` |
 | Entry state | EL2, MMU and caches off, device tree pointer in x0 | Standard arm64 boot protocol; verify |
 | Secondary cores | PSCI over SMC, served by TF-A | `rk356x-base.dtsi`: `method = "smc"` |
