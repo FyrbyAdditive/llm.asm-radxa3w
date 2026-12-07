@@ -17,7 +17,7 @@ Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM
 | M4 | LLM serial port in QEMU | Done |
 | | Rework for the Radxa ZERO 3W | Done in QEMU; awaiting review |
 | M5 | First light on the board | Console part done 7 Dec 2026; UART4 not started |
-| M6 | Model on the board | First tokens match; the five parity prompts not yet run |
+| M6 | Model on the board | Five parity prompts match in the verification build (7 Dec 2026); shipped kernel and the protocol over a real wire not yet run |
 | M8, M9 | On the board | Not started |
 
 ## Verified
@@ -113,3 +113,17 @@ Confirmed or corrected against the plan's facts table:
 First generation, `/bench` with `max_tokens=32`: the 25 prompt tokens and all 32 generated tokens equal the first 32 of the oracle's reference for that prompt. Prefill 4.96 tok/s, decode 3.72 tok/s, 4 cores at 816 MHz, shipped `sdot` kernel.
 
 The image was typed into RAM with U-Boot's `mw` for this boot, because the card held the build from before the `fdt.s` fix. `tools/console.py` is the bench console that did it.
+
+**Parity on the board (7 Dec 2026).** Log: `tests/logs/2026-12-07-parity-exact.log`. Verification build (`EXACT=1`), booted with `max_tokens=192 print_tokens=1`, the five reference prompts typed at the console with `/clear` between them and `/think` for the last.
+
+| Prompt | Prompt tokens | Generated tokens | Text | Prefill, decode (tok/s) |
+| --- | --- | --- | --- | --- |
+| phase1-cache-64 | Match | First 64 of 192 match all 64 of the reference | Reference is its prefix | 4.55, 3.25 |
+| en-concise-64 | Match | All 53 match; ends at the same token | Identical | 4.55, 3.31 |
+| ru-utf8-64 | Match | First 64 of 72 match all 64 | Reference is its prefix | 4.55, 3.30 |
+| logic-math-96 | Match | All 96 match | Identical | 4.55, 3.29 |
+| think-mode-192 | Match | All 192 match | Identical | 4.53, 3.28 |
+
+The references were recorded with a token limit per prompt (64, 64, 64, 96, 192); the board ran with one limit of 192, so two replies run on past their reference, and those are compared up to the reference's length. Greedy decoding makes that a strict test.
+
+Also learned: `/reboot` returns the board to U-Boot through PSCI, and the model in RAM survives that reset (its CRC-32 still matches), so a new image needs no reload from the card. This U-Boot has no `loady`, `loadb` or `loadx`; an image goes in with `mw`, about 2.5 minutes. An empty line at U-Boot's prompt repeats the last command.

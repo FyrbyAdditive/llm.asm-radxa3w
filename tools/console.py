@@ -9,7 +9,8 @@ some do.
 usage: console.py PORT LOG CMDFILE [stop]
 
 "stop" sends Ctrl-C from the board's first byte until U-Boot's prompt shows.
-Command file lines: text to type, ended with Enter; "!raw text" types without
+Command file lines: text to type, ended with Enter; "!repl text" types at our
+image's asm-llm> prompt instead of U-Boot's; "!raw text" types without
 checking echoes; "!rearm" stops the next autoboot; "!prompt" holds the lines
 after it until U-Boot's prompt has shown.
 """
@@ -32,6 +33,15 @@ seen, first, stopped = b"", None, len(sys.argv) < 5
 queue = []
 
 
+tail = b""                              # the last bytes the board printed
+
+
+def log(data):
+    global tail
+    out.write(data)
+    tail = (tail + data)[-64:]
+
+
 def note(text):
     out.write(b"\n[console.py: " + text.encode() + b"]\n")
 
@@ -42,34 +52,36 @@ def quiet(seconds=0.3):
     while time.time() < end:
         d = s.read(4096)
         if d:
-            out.write(d)
+            log(d)
             end = time.time() + seconds
 
 
-def at_prompt(seconds=600):
-    """Log output until U-Boot's prompt ends it: the last command is done.
-    While nothing comes, press Enter now and then, which also clears a line
-    that holds stray characters."""
-    tail, end, nudge = b"", time.time() + seconds, 0
+UBOOT, REPL = b"=> ", b"asm-llm> "
+
+
+def at_prompt(prompt, seconds=900):
+    """Log output until the board is silent at the prompt: the last command
+    is done. Stray characters after the prompt are erased. (Never press Enter
+    to ask for a prompt: at U-Boot's, an empty line repeats the last command.)"""
+    end = time.time() + seconds
     while time.time() < end:
         d = s.read(4096)
-        out.write(d)
-        tail = (tail + d)[-8:]
-        if tail.endswith(b"=> ") and not s.in_waiting:
+        log(d)
+        last = tail.rsplit(b"\n", 1)[-1]
+        if last.startswith(prompt) and not d and not s.in_waiting:
+            if len(last) > len(prompt):
+                s.write(b"\b" * (len(last) - len(prompt)))
+                time.sleep(0.1)
+                log(s.read(4096))
             return
-        if d:
-            nudge = time.time() + 2
-        elif time.time() > nudge:
-            s.write(b"\r")
-            nudge = time.time() + 2
     note("no prompt")
 
 
-def typed(line):
-    """Type a line at U-Boot's prompt, one character at a time, each
-    confirmed by its echo."""
+def typed(line, prompt=UBOOT):
+    """Type a line at the prompt, one character at a time, each confirmed by
+    its echo; a wrong one is erased and typed again."""
     bad = 0
-    at_prompt()
+    at_prompt(prompt)
     for c in line:
         for _ in range(8):
             s.write(bytes([c]))
@@ -77,14 +89,14 @@ def typed(line):
             while time.time() < end and not got:
                 got = s.read(1)
             if got:
-                out.write(got)
+                log(got)
             if got == bytes([c]):
                 break
             bad += 1
             if got:
                 s.write(b"\b")
                 time.sleep(0.05)
-                out.write(s.read(64))
+                log(s.read(64))
         else:
             note("could not type %r" % chr(c))
             return
@@ -96,7 +108,7 @@ def typed(line):
 while True:
     d = s.read(4096)
     if d:
-        out.write(d)
+        log(d)
         seen = (seen + d)[-4000:]
         if first is None:
             first = time.time()
@@ -122,6 +134,8 @@ while True:
             first, stopped, seen = None, False, b""
         elif line == b"!prompt":
             pass
+        elif line.startswith(b"!repl "):
+            typed(line[6:], REPL)
         elif line.startswith(b"!raw "):
             s.write(line[5:] + b"\r")
         else:
