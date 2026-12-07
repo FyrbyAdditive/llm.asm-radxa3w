@@ -9,8 +9,9 @@
 //                  vectors: x and out of each are stride bytes after the
 //                  one before. The vectors are quantised first, on every
 //                  active core too
-//   void par_attn(u64 kv_base, u64 pos, u64 n_heads)
-//                  attention for every head, on every active core
+//   void par_attn(u64 kv_base, u64 pos, u64 n_kv_heads)
+//                  attention for every kv head's query heads, on every
+//                  active core
 //   void par_silu(float *gate, const float *up, u64 n)
 //                  gate = silu(gate) * up, on every active core
 //   void smp_worker(u64 thread)      a core's loop; does not return
@@ -60,7 +61,7 @@
         .equ    POOL_THREADS, 8                 // active threads, 0 or 1: none but the caller
         .equ    POOL_A, 16                      // W, kv_base, gate, or a vector's x
         .equ    POOL_B, 24                      // out, pos, up, or the vector's number
-        .equ    POOL_M, 32                      // rows; heads, fours of values, blocks
+        .equ    POOL_M, 32                      // rows; kv heads, fours of values, blocks
         .equ    POOL_K, 40                      // row length; 0 attention, 1 silu, 2 quantising
         .equ    POOL_N, 48                      // vectors
         .equ    POOL_STRIDE, 56                 // bytes from one vector's out to the next's
@@ -119,7 +120,7 @@ fn par_silu
         b       run
 
 // ----------------------------------------------------------------------------
-// void par_attn(u64 kv_base, u64 pos, u64 n_heads)
+// void par_attn(u64 kv_base, u64 pos, u64 n_kv_heads)
 // ----------------------------------------------------------------------------
 fn par_attn
         mov     x3, #0

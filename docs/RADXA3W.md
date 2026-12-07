@@ -64,14 +64,14 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | `fdt.s` | 1,065 | 900 |
 | `drivers.s` | 712 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
-| `smp.s` | 712 | 1,100 |
+| `smp.s` | 764 | 1,100 |
 | `kernel.s` | 3,159 | 6,000 |
 | `serial.s` | 828 | 1,400 |
 | `engine/math.s` | 2,168 | 3,400 |
-| `engine/matmul.s` | 1,372 | 1,400 |
+| `engine/matmul.s` | 1,384 | 1,400 |
 | `engine/tokenizer.s` | 436 | 800 |
-| `engine/transformer.s` | 1,884 | 4,500 |
-| **Image** | **13,948** | 40,000 |
+| `engine/transformer.s` | 1,968 | 4,500 |
+| **Image** | **14,092** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
@@ -298,4 +298,21 @@ Prefill batches of 16 and 32 (the same image, 14 words patched) gave 19.82 and 1
 
 *More to know at U-Boot's prompt.* `mw.q` writes eight bytes a line and numbers need no `0x`, which halves the typing of an image. RAM survives a reset by the firmware (the trap handler's, or the one after a refused register write) but not a power cycle.
 
-*Open.* SCLK at the cores' rate is tried on one board at room temperature and for minutes, not hours. 1608 MHz at 1.050 V is not adopted. The prefetches' two cycles per 128 bytes on cached passes might be placed where they cost nothing. Outside the matrix jobs, SiLU, the quantising and attention are the next places to look.
+*Open.* SCLK at the cores' rate is tried on one board at room temperature and for minutes, not hours. 1608 MHz at 1.050 V is not adopted. The prefetches' two cycles per 128 bytes on cached passes might be placed where they cost nothing.
+
+**Outside the matrix jobs (7 Dec 2026, late).** Same log. Three changes, each checked against the oracle on the host at 1, 2, 3, 4 and 8 threads before the board.
+
+*SiLU and quantising on every core.* Both ran on the boot core and were slow for the same reason: their inputs had just been written by the other three cores, and the boot core had to fetch each line from them. The residual add shows the cost: 14 cycles a value for one `fadd`. SiLU is now a pool job over fours of values; `quant_x` takes a range of blocks and is published as a job once per input vector. The split matches the one the data was written with, so a core mostly reads its own lines.
+
+*Attention reads the cache once.* Two query heads share each kv head. `attn_range` took the query heads one after the other, each walking the kv head's keys and then its values. At a few hundred positions that no longer fits a core's caches and every walk is a read from memory: over a 1000-token reply attention averaged 43 ms a token, against 3.9 ms in `/bench`. The pool now splits attention by kv head, and both query heads take each position's key, then each position's value, together. Each head's sums are in the same order as before. Asking for the cache ahead with `prfm`, as the row kernel does, made this slower at every distance tried (500-token reply: 8.42 tok/s without, 8.06 to 8.07 with) and is not in.
+
+| Image | `/bench` prefill (tok/s) | `/bench` decode (tok/s) | 1000-token reply, decode (tok/s) |
+| --- | --- | --- | --- |
+| Clock and row prefetch (the section above) | 19.55 | 8.90 | 6.68 |
+| SiLU on every core | 20.33 | 9.04 | |
+| Quantising too | 20.67 | 9.11 | |
+| Attention by kv head (as built now) | 20.69 | 9.22 | 7.59 |
+
+The 6.68 is from the counter build, whose counters cost under 1%. The image as built now, on the board: `/bench` 25 times in one boot, prefill 20.68 to 20.71 tok/s, decode 9.22 or 9.23 every time, all 25 replies the reference tokens; the five parity prompts match (64 of 64, 53 of 53, 64 of 64, 96 of 96, 192 of 192), prefill 20.69 to 21.30, decode 9.06 to 9.23. This morning's image gave 13.36 and 5.92. Two replies of 1785 tokens one after the other, 272 s each to a context of 1826, were the same token for token and averaged 6.56 tok/s. At 1608 MHz and 1.050 V set from U-Boot, this image gives 22.98 and 9.35 in `/bench`.
+
+*Open.* A long reply is still a fifth slower than a short one: at position 1000 a token reads 229 MB of keys and values on top of 633 MB of weights, and attention's walk reaches about 4.6 GB/s where the row kernel reaches 6.3. `dot_f32` and `saxpy_f32` load 16 bytes at a time, which this core does slowly. The residual adds (0.6 ms a token) and the search for the largest logit are still on one core.

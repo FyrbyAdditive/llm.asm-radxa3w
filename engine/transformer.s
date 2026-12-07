@@ -15,16 +15,17 @@
 //                  Returns how many it took; CTX_LOGITS is filled, for the
 //                  last one, only when it took all n. Each token's result is
 //                  what forward gives.
-//   void attn_range(u64 kv_base, u64 pos, u64 h0, u64 h1)
-//                  attention for heads h0 <= h < h1 of the current layer.
-//                  Called through par_attn, on any core.
+//   void attn_range(u64 kv_base, u64 pos, u64 g0, u64 g1)
+//                  attention for kv heads g0 <= g < g1 of the current layer,
+//                  each with the query heads that read it. Called through
+//                  par_attn, on any core.
 //   g_ctx          the context struct (engine/constants.inc)
 //
 // Imports, all plain functions (docs/DESIGN.md, section 4):
 //   void *arena_alloc(u64 bytes)          64-byte aligned, never freed
 //   void  par_matmul(const void *W, const float *x, float *out, u64 M, u64 K,
 //                    u64 n, u64 stride)
-//   void  par_attn(u64 kv_base, u64 pos, u64 n_heads)
+//   void  par_attn(u64 kv_base, u64 pos, u64 n_kv_heads)
 //   void  par_silu(float *gate, const float *up, u64 n)
 //
 // One layer, as upstream:
@@ -455,7 +456,7 @@ r_attn: mov     x28, x30
         mov     x30, x28
         mov     x0, x27
         mov     x1, x20
-        ldr     x2, [x19, #CTX_N_HEADS]
+        ldr     x2, [x19, #CTX_N_KV_HEADS]
         b       par_attn
 
 // kv_layer: x27 = this layer's part of the cache, x9 = max_seq.
@@ -523,14 +524,20 @@ norm_heads:
         ret
 
 // ----------------------------------------------------------------------------
-// void attn_range(u64 kv_base, u64 pos, u64 h0, u64 h1)
-// For each head: scores over positions 0..pos = q . k / sqrt(head_dim),
-// softmax, then the output is the score-weighted sum of v. Query head h reads
-// kv head h / (n_heads / n_kv_heads). Each head has its own row of the score
-// buffer and its own part of att_out, so heads can run on different cores.
-// x19 ctx, x20 kv_base, x21 pos, x22 head, x23 h1, x24 bytes in a head,
-// x25 the head's q, then its output, x26 cache cursor, x27 scores, x28 t,
-// s8 scale.
+// void attn_range(u64 kv_base, u64 pos, u64 g0, u64 g1)
+// For each kv head, and each query head that reads it (n_heads / n_kv_heads
+// of them, adjacent): scores over positions 0..pos = q . k / sqrt(head_dim),
+// softmax, then the output is the score-weighted sum of v. The cache is
+// walked once for all of a kv head's query heads, a position at a time:
+// beyond a few hundred positions a kv head's k or v no longer fits a core's
+// caches, and each walk is a read from memory. Each query head has its own
+// row of the score buffer and its own part of att_out, so kv heads can run
+// on different cores.
+// x19 ctx, x20 kv_base, x21 pos, x22 kv head, x23 g1, x24 bytes in a head,
+// x25 the group's first q, then its first output, x26 cache cursor, x27 the
+// group's first row of scores, x28 t, s8 scale; across dot_f32 and saxpy_f32
+// x10 heads to go, x11 and x12 the head's q or output and its score, x13
+// max_seq, x14 query heads to a kv head.
 // ----------------------------------------------------------------------------
 fn attn_range
         stp     x29, x30, [sp, #-112]!
@@ -552,55 +559,71 @@ fn attn_range
         fdiv    s8, s0, s8
         lsl     x24, x24, #2
 1:      cmp     x22, x23
-        b.hs    6f
-        mul     x9, x22, x24
-        ldr     x25, [x19, #CTX_Q]
-        add     x25, x25, x9
-        ldr     x10, [x19, #CTX_MAX_SEQ]
-        mul     x10, x22, x10
-        ldr     x27, [x19, #CTX_ATT_SCR]
-        add     x27, x27, x10, lsl #2
+        b.hs    9f
         ldr     x0, [x19, #CTX_K_CACHE]
         bl      kv_head
+        ldr     x0, [x19, #CTX_Q]
+        bl      group
         mov     x28, #0
-2:      mov     x0, x25
+2:      mov     x10, x14                        // k at this position, for each head
+        mov     x11, x25
+        add     x12, x27, x28, lsl #2
+3:      mov     x0, x11
         mov     x1, x26
         lsr     x2, x24, #2
         bl      dot_f32
         fmul    s0, s0, s8
-        str     s0, [x27, x28, lsl #2]
+        str     s0, [x12]
+        add     x11, x11, x24
+        add     x12, x12, x13, lsl #2
+        subs    x10, x10, #1
+        b.ne    3b
         add     x26, x26, x24
         add     x28, x28, #1
         cmp     x28, x21
         b.ls    2b
-        mov     x0, x27
+
+        mov     x28, x14
+        mov     x26, x27
+4:      mov     x0, x26
         add     x1, x21, #1
         bl      softmax
+        ldr     x13, [x19, #CTX_MAX_SEQ]
+        add     x26, x26, x13, lsl #2
+        subs    x28, x28, #1
+        b.ne    4b
 
-        mul     x9, x22, x24
-        ldr     x25, [x19, #CTX_ATT_OUT]
-        add     x25, x25, x9
+        ldr     x0, [x19, #CTX_ATT_OUT]
+        bl      group
+        mul     x10, x14, x24
         movi    v0.2d, #0
         mov     x9, #0
-3:      str     q0, [x25, x9]
+5:      str     q0, [x25, x9]
         add     x9, x9, #16
-        cmp     x9, x24
-        b.lo    3b
+        cmp     x9, x10
+        b.lo    5b
         ldr     x0, [x19, #CTX_V_CACHE]
         bl      kv_head
         mov     x28, #0
-4:      ldr     s0, [x27, x28, lsl #2]
-        mov     x0, x25
+6:      mov     x10, x14                        // v at this position, for each head
+        mov     x11, x25
+        add     x12, x27, x28, lsl #2
+7:      ldr     s0, [x12]
+        mov     x0, x11
         mov     x1, x26
         lsr     x2, x24, #2
         bl      saxpy_f32
+        add     x11, x11, x24
+        add     x12, x12, x13, lsl #2
+        subs    x10, x10, #1
+        b.ne    7b
         add     x26, x26, x24
         add     x28, x28, #1
         cmp     x28, x21
-        b.ls    4b
+        b.ls    6b
         add     x22, x22, #1
         b       1b
-6:      ldr     d8, [sp, #96]
+9:      ldr     d8, [sp, #96]
         ldp     x27, x28, [sp, #80]
         ldp     x25, x26, [sp, #64]
         ldp     x23, x24, [sp, #48]
@@ -609,15 +632,24 @@ fn attn_range
         ldp     x29, x30, [sp], #112
         ret
 
-// kv_head: x26 = position 0 of head x22's kv head in the cache x0.
+// kv_head: x26 = position 0 of kv head x22 in the cache x0.
 kv_head:
-        ldp     x9, x10, [x19, #CTX_N_HEADS]
-        udiv    x9, x9, x10                     // query heads per kv head
-        udiv    x9, x22, x9
         ldr     x10, [x19, #CTX_MAX_SEQ]
         mul     x10, x10, x24
-        madd    x9, x9, x10, x20
+        madd    x9, x22, x10, x20
         add     x26, x0, x9
+        ret
+
+// group: for kv head x22's query heads: x14 = how many, x25 = the first
+// one's part of the buffer x0, x27 = its row of scores; x13 = max_seq.
+group:  ldp     x9, x10, [x19, #CTX_N_HEADS]
+        udiv    x14, x9, x10
+        mul     x9, x22, x14
+        ldr     x13, [x19, #CTX_MAX_SEQ]
+        madd    x25, x9, x24, x0
+        mul     x9, x9, x13
+        ldr     x27, [x19, #CTX_ATT_SCR]
+        add     x27, x27, x9, lsl #2
         ret
 
         .section .rodata

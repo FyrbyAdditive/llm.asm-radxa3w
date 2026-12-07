@@ -105,7 +105,7 @@ A file may define a macro of its own for a kernel body that is repeated with dif
 | `fdt.s` | Device-tree reader: `/memory`, `/reserved-memory` and the memory reservation block, `/chosen` bootargs and initrd range, `/cpus` core list, `/psci` method | None upstream (Multiboot); written fresh |
 | `drivers.s` | UART access for two ports (16550 on the board, PL011 on `virt`), generic timer, PSCI reset and power-off, `con_*` console output and line input | Upstream `drivers.asm`, written fresh |
 | `runtime.s` | Arena, model binding, bootargs parsing, number parsing and printing | Upstream `runtime.asm` |
-| `smp.s` | Core discovery and PSCI start, spin-barrier pool, `par_matmul`, `par_attn`, `smp_stop` | Upstream `smp.asm` |
+| `smp.s` | Core discovery and PSCI start, spin-barrier pool, `par_matmul`, `par_attn`, `par_silu`, `smp_stop` | Upstream `smp.asm` |
 | `kernel.s` | Banner, REPL, slash commands, chat loop, generation loop shared by both ports | Upstream `kernel.asm` |
 | `serial.s` | LLM port: COBS, CRC, frame receive and send, request handling | Ours; no reference |
 | `board.inc` | Assemble-time constants for `BOARD=radxa3w` or `BOARD=virt` | Ours |
@@ -121,8 +121,9 @@ Rule 4 forbids a syscall-shaped shim. Upstream's bare-metal build keeps one (`sy
 | Import | Provided by | Purpose |
 | --- | --- | --- |
 | `arena_alloc(size) -> ptr` | `runtime.s` | 64-byte-aligned memory, never freed and not cleared: the engine writes every buffer before it reads it |
-| `par_matmul(W, x, out, M, K, n, stride)` | `smp.s` | Quantise each of `n` vectors once (`x` and `out` of each are `stride` bytes after the one before), then run `matmul_range` over all rows on all cores |
-| `par_attn(kv_base, pos, n_heads)` | `smp.s` | Run `attn_range` over all heads on all cores |
+| `par_matmul(W, x, out, M, K, n, stride)` | `smp.s` | Quantise each of `n` vectors once (`x` and `out` of each are `stride` bytes after the one before), a job a vector with `quant_x` over its blocks on all cores, then run `matmul_range` over all rows on all cores |
+| `par_attn(kv_base, pos, n_kv_heads)` | `smp.s` | Run `attn_range` over all kv heads on all cores; a kv head's query heads go with it |
+| `par_silu(gate, up, n)` | `smp.s` | Run `silu_mul` over the `n` values on all cores |
 
 The engine never prints and never reads the clock. `tok_bytes(id)` returns a pointer and a length, and the caller writes them to whichever port asked. Timing is taken in `kernel.s`.
 
@@ -212,15 +213,15 @@ The banner prints online and detected cores, as upstream's does. Nothing about c
 
 The pool is upstream's, statement for statement: lock-free, spinning, no sleep, the boot core working alongside the others.
 
-- **Job block.** One shared record: weights, input, output, row count `M`, width `K`, on its own 64-byte line with the generation counter. `K = 0` marks an attention job, where `M` is the head count.
+- **Job block.** One shared record: weights, input, output, row count `M`, width `K`, on its own 64-byte line with the generation counter. `K = 0` marks an attention job, where `M` is the kv head count; `K = 1` a SiLU job, `M` in fours of values; `K = 2` the quantising of one input vector, `M` in 32-value blocks.
 - **Publish.** The caller fills the job block and increments the generation with `ldaddal` (upstream: `lock xadd`).
 - **Worker.** Spins reading the generation with `ldar` (upstream: plain load, sufficient under x86 ordering). On a change it checks the stop flag, runs its slice if its thread number is below the active count, and writes the generation it served to its own done flag with `stlr`. Each done flag has a 64-byte line to itself.
 - **Boot core.** Runs slice 0, then spins on each worker's done flag in turn until it equals the new generation.
 - **Partition.** Upstream's balanced split, unchanged: thread `t` of `n` takes rows `[ceil(t*M/n), ceil((t+1)*M/n))`, and the last thread ends at `M`.
-- **One thread.** With one active thread, `par_matmul` and `par_attn` tail-call the range routine directly and the pool is not touched.
+- **One thread.** With one active thread every job runs whole on the caller and no worker is told.
 - **Stop.** `smp_stop` sets the stop flag and bumps the generation; each worker then calls PSCI `CPU_OFF`. It is called before power-off and reboot.
 
-`par_matmul` quantises the input vectors once, on the boot core, before publishing, as upstream's `tp_matmul_q8_0` does for its one.
+`par_matmul` quantises the input vectors once before publishing the matmul, as upstream's `tp_matmul_q8_0` does for its one. Upstream does that, and SiLU, on the calling core. On the RK3566 the calling core then spends most of the time fetching lines the other cores have just written, so both are pool jobs here, split so that a core mostly reads what it wrote (docs/RADXA3W.md, 7 Dec 2026). Attention is split by kv head, not query head: the query heads sharing a kv head walk its part of the cache together, a position at a time, so the cache is read once.
 
 **Batched prefill (added 7 Dec 2026; not upstream's).** `forward_n` takes up to `BATCH` (8) prompt tokens through the layers together. Each matrix is read from memory once for the batch: `matmul_range` takes the rows 8 KiB of weights at a time and uses each chunk for every token's vector while it is in the L1 cache. Everything else runs a token at a time on that token's own set of buffers, so each token's arithmetic, and the reply, is what `forward` alone gives. Decode is `forward`, a batch of one. The console and the LLM port are polled once per batch during prefill.
 
