@@ -24,7 +24,11 @@
 // The RK3566's cores are raised from the 816 MHz U-Boot leaves to 1416 MHz,
 // the rate the RK3566T is sold for, at the 1.000 V U-Boot has already set on
 // vdd_cpu. At 1608 MHz and this voltage the cores misexecute the matmul
-// kernel (docs/RADXA3W.md). Nothing here reads the temperature.
+// kernel (docs/RADXA3W.md). The cluster's own clock, which everything a core
+// reads from memory passes through, is set to the same 1416 MHz: Rockchip
+// runs it at half the cores' rate, and at half, a decoded token takes a third
+// longer. Its bus to the rest of the chip stays at half of that; undivided it
+// hangs the board. Nothing here reads the temperature.
 //
 // The UARTs are PL011s on QEMU's virt machine and 16550s (Synopsys
 // DesignWare) on the RK3566; board.inc says which, and the register access
@@ -56,8 +60,10 @@
         .equ    CRU_APLL0, 0x000                // the cores' PLL: multiplier, first divider
         .equ    CRU_APLL1, 0x004                // dividers; bit 10 locked, bit 13 off
         .equ    CRU_MODE, 0x0c0                 // bits 1:0: 0 crystal, 1 PLL
+        .equ    CRU_SEL2, 0x108                 // the cluster's clock: source, divider
         .equ    CRU_SEL3, 0x10c
         .equ    CRU_SEL4, 0x110
+        .equ    CRU_SEL5, 0x114                 // bits 12:8: the cluster's bus divider
         .endif
         .equ    LINE_MAX, 1024
 
@@ -120,11 +126,12 @@ fn llm_init
 // the PLL is off, and back when it has locked. Called with the MMU off.
 // After rk3568_armclk_set_clk and rk3036_pll_set_rate in Rockchip's U-Boot
 // (drivers/clk/rockchip, GPL-2.0), in the order of the writes only; the
-// values are from its rate tables.
+// values are from its rate tables, but for the cluster's clock, which those
+// tables divide by two.
 fn board_init
         mov     x9, #CRU
         adr     x10, t_clk
-        mov     w13, #7
+        mov     w13, #9
 1:      ldp     w11, w12, [x10], #8
         str     w12, [x9, x11]
         subs    w13, w13, #1
@@ -137,7 +144,9 @@ fn board_init
 
 // Register and value; the high half of a value says which bits to write.
         .balign 4
-t_clk:  .long   CRU_SEL3, 0x1f1f0505            // debug and GIC clocks: a sixth
+t_clk:  .long   CRU_SEL5, 0x1f000100            // the cluster's bus to the chip: half its clock
+        .long   CRU_SEL2, 0x830f0000            // the cluster: the cores' PLL, undivided
+        .long   CRU_SEL3, 0x1f1f0505            // debug and GIC clocks: a sixth
         .long   CRU_SEL4, 0x1f1f0505            // peripheral clocks: a sixth
         .long   CRU_MODE, 0x00030000            // cores on the crystal
         .long   CRU_APLL1, 0x20002000           // PLL off
