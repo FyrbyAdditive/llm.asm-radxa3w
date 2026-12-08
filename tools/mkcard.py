@@ -5,7 +5,9 @@ The image holds what the RK3566 needs to reach our image and nothing else:
 
   sector 1         GPT, one partition
   sector 64        the board's boot loader as its maker ships it (Rockchip's DDR
-                   set-up, U-Boot SPL, TF-A, U-Boot), copied from --loader
+                   set-up, U-Boot SPL, TF-A, U-Boot), copied from --loader; the
+                   120 sectors at 64 are replaced with --ddr (docs/RADXA3W.md,
+                   "The memory clock")
   sector 32768     a FAT32 partition, marked bootable for U-Boot:
                      boot.scr                 what U-Boot runs: --script, wrapped
                      settings.txt             the image's settings, for the script
@@ -17,7 +19,7 @@ The image holds what the RK3566 needs to reach our image and nothing else:
 The partition table is sgdisk's and the empty file system mkfs.vfat's; this
 file adds the files to it, each in one run of clusters, with long names.
 
-usage: mkcard.py --out FILE --loader FILE --image FILE --model FILE
+usage: mkcard.py --out FILE --loader FILE [--ddr FILE] --image FILE --model FILE
                  --dtb FILE --script FILE --settings FILE --readme FILE
 """
 import argparse
@@ -143,10 +145,15 @@ def main():
     ap = argparse.ArgumentParser()
     for a in ("out", "loader", "image", "model", "dtb", "script", "settings", "readme"):
         ap.add_argument("--" + a, required=True)
+    ap.add_argument("--ddr")
     a = ap.parse_args()
 
     loader = open(a.loader, "rb").read()
     assert len(loader) == PART * SECTOR and loader[LOADER * SECTOR:][:4] == b"RKNS", "not a loader area"
+    if a.ddr:
+        ddr = open(a.ddr, "rb").read()
+        assert ddr[:4] == b"RKNS" and len(ddr) == 120 * SECTOR, "not a 120-sector loader block"
+        loader = loader[:LOADER * SECTOR] + ddr + loader[LOADER * SECTOR + len(ddr):]
 
     files = [a.script, a.settings, a.image, a.model, a.dtb, a.readme]
     need = sum(-(-os.path.getsize(p) // 4096) * 4096 for p in files) + (16 << 20)

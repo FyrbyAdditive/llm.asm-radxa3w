@@ -203,7 +203,7 @@ card:
 	@$(MAKE) --no-print-directory BOARD=radxa3w image
 	@mkdir -p $(BUILD)/card
 	python3 tools/mkcard.py --out $(CARD) --loader $(CARD_REFS)/loader-area.bin \
-	  --image $(BUILD)/radxa3w/image.img --model $(MODEL) \
+	  --ddr $(CARD_REFS)/ddr-test/region-1332.bin --image $(BUILD)/radxa3w/image.img --model $(MODEL) \
 	  --dtb $(CARD_REFS)/rk3566-radxa-zero-3w-aic8800ds2.dtb --script sdcard/boot.cmd --settings sdcard/settings.txt \
 	  --readme sdcard/README.txt
 

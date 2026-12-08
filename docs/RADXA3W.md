@@ -89,14 +89,14 @@ On the board, 8 Dec 2026: the same prompt (25 tokens, "Explain how a CPU cache w
 
 | | Cores | Memory | Prompt, tok/s | Decode, tok/s |
 | --- | --- | --- | --- | --- |
-| This image as built and as on the card: Rockchip's settings for every RK3566 | 1416 MHz, 1.025 V | 1056 MHz | 79.7 | 10.3 |
-| The image of tag `npu`: this unit's fast settings | 1416 MHz, 1.000 V | 1332 MHz | 96.7 | 13.2 |
+| This image as built and as on the card | 1416 MHz, 1.025 V | 1332 MHz | 96.7 | 13.2 |
+| This image on Rockchip's settings for every RK3566 (commit `3718c13`) | 1416 MHz, 1.025 V | 1056 MHz | 79.7 | 10.3 |
 | llama.cpp under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 1332 MHz | 37.2 | 6.4 |
 | llama.cpp, cores held to 1416 MHz | 1416 MHz, 0.925 V | 1332 MHz | 29.9 | 6.05 |
 | The reference engine under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 1332 MHz | 8.9 | 6.6 |
 | The reference engine, cores held to 1416 MHz | 1416 MHz, 0.925 V | 1332 MHz | 8.3 | 6.1 |
 
-The Linux rows were measured from a card whose memory set-up had been changed to 1332 MHz; Linux on Radxa's stock 1056 MHz was not measured. Like for like, with memory at 1332 MHz, the image of tag `npu` takes the prompt 2.6 times as fast as llama.cpp and generates twice as fast: the first token comes after 0.26 s where llama.cpp takes 0.67 s, once llama.cpp has spent its 8 s starting. The image as built gives up that memory clock and one bus divider to stay inside Rockchip's figures on any board (log, "The card boots by a script, on settings every board can take"), and is still 2.1 and 1.6 times as fast as llama.cpp was with the faster memory.
+The Linux rows were measured from a card whose memory set-up had been changed to 1332 MHz; Linux on Radxa's stock 1056 MHz was not measured. Like for like, with memory at 1332 MHz, the image takes the prompt 2.6 times as fast as llama.cpp and generates twice as fast: the first token comes after 0.26 s where llama.cpp takes 0.67 s, once llama.cpp has spent its 8 s starting. Without that memory clock and with Rockchip's own bus divider, the settings any RK3566 is specified for (log, "The card boots by a script, on settings every board can take"), it is still 2.1 and 1.6 times as fast as llama.cpp was with the faster memory.
 
 ## The card
 
@@ -105,21 +105,21 @@ The Linux rows were measured from a card whose memory set-up had been changed to
 | Where | What | Whose |
 | --- | --- | --- |
 | Sector 1 | GPT with one partition, marked bootable (attribute bit 2), which is how Radxa's U-Boot picks the partition to look in | `sgdisk` |
-| Sectors 64 to 19589 | The board's boot loader exactly as in Radxa's image `radxa-zero3_bookworm_kde_b1`; its memory set-up trains the memory at 1056 MHz | Rockchip's DDR blob v1.23 and BL31 v1.45 (binaries from `rkbin`); Radxa's U-Boot 2017.09 with its SPL (GPL-2.0) |
+| Sectors 64 to 19589 | The board's boot loader exactly as in Radxa's image `radxa-zero3_bookworm_kde_b1`, except the 120 sectors at 64, which are the block that trains the memory at 1332 MHz ("The memory clock" in the log) | Rockchip's DDR blob v1.23 and BL31 v1.45 (binaries from `rkbin`); Radxa's U-Boot 2017.09 with its SPL (GPL-2.0) |
 | Sector 32768, FAT32, 630 MiB, label `LLMASM` | `boot.scr`, `settings.txt`, `image.img`, `model.asmbin`, `rk3566-radxa-zero-3w.dtb`, `README.txt` | Ours (`sdcard/`, `build/radxa3w/image.img`); the model is Qwen3-0.6B (Apache-2.0) in upstream's `.asmbin` form; the device tree is from Radxa's kernel package 6.1.84-10-rk2410 (GPL-2.0) |
 
-`tools/mkcard.py` puts it together and writes only that file. The boot loader and the device tree are not in this repository; `CARD_REFS` (default `../llm.asm-refs/radxa-image`) names the directory with `loader-area.bin` (the first 32,768 sectors of Radxa's image) and the device tree. FAT, because Radxa's U-Boot reads the model from it at 11.5 MiB/s, 53 s, where it read it from the Linux card's ext4 at 4.2 MiB/s, 147 s. Two builds give the same bytes.
+`tools/mkcard.py` puts it together and writes only that file. The boot loader and the device tree are not in this repository; `CARD_REFS` (default `../llm.asm-refs/radxa-image`) names the directory with `loader-area.bin` (the first 32,768 sectors of Radxa's image), `ddr-test/region-1332.bin` and the device tree. FAT, because Radxa's U-Boot reads the model from it at 11.5 MiB/s, 53 s, where it read it from the Linux card's ext4 at 4.2 MiB/s, 147 s. Two builds give the same bytes.
 
 *How it boots.* U-Boot finds `boot.scr` on the flagged partition and runs it. The script is `sdcard/boot.cmd` behind U-Boot's 64-byte script header, which `mkcard.py` writes. It reads `settings.txt` (one line, `bootargs=` and the image's settings; without the file, `threads=4`), the model, the image and the device tree, sets the cores' supply to 1.025 V with U-Boot's `regulator` command, and starts the image with `booti`, the model as the initrd. It is a script and not the `extlinux.conf` the plan named (R1) because Radxa's U-Boot cuts an `extlinux.conf` entry's initrd size to nine characters, which loses the last digit of any size of 256 MiB or more: the image was handed `0x265a90c` for the model's `0x265a90c0` and refused it.
 
-*Settings every RK3566 can take.* The card is for any Radxa ZERO 3W with enough memory, so what it sets is what Rockchip gives for every chip: the memory at 1056 MHz from Radxa's own set-up, the cores at 1416 MHz, 1.025 V on their supply (the table's figure for the slowest chips; U-Boot leaves 1.000 V), the cluster's clock at half the cores' as Rockchip's boot loader sets it, and the NPU at the 600 MHz and 0.9 V U-Boot leaves. This unit takes the prompt a fifth faster and generates a quarter faster with its memory at 1332 MHz and the cluster's clock undivided (tag `npu`), and that is one board's evidence.
+*Fast settings, by decision.* Tim Ellis chose on 8 Dec 2026 ("fast obviously") that the card carries this unit's fast settings and not the ones Rockchip gives every chip: the memory at 1332 MHz from the changed set-up block, and the cluster's clock undivided at the cores' 1416 MHz. Both are outside Rockchip's settings and were soaked on one board, of the fastest of the four grades Rockchip sorts chips into. The settings inside Rockchip's figures were built, booted and measured first (commit `3718c13`): 79.7 and 10.28 tok/s against 96.7 and 13.2. The 1.025 V on the cores stays from that work: it is Rockchip's figure for the slowest chips at 1416 MHz, where U-Boot leaves 1.000 V.
 
 Writing it to a card erases the card, and is done by a person: `sudo dd if=build/card/llm-radxa3w.img of=/dev/sdX bs=4M conv=fsync` with the card's device for `sdX`, or any card-writing program. `sdcard/README.txt`, which is also on the card, is the guide for whoever gets one.
 
 To know before handing a card on:
 
 - It carries other people's binaries (the table). U-Boot's and the device tree's licence asks for the source to be offered with them; Rockchip's two binaries come under the terms in `rkbin`. Read those before publishing the image.
-- It has run on one board. That its settings are Rockchip's makes it likely, not shown, that another board runs it. Rockchip's table asks 75 mV more on the cores below 0 °C, which nothing here does, and nothing reads the temperature.
+- It has run on one board, and its memory clock and cluster clock are that board's (above). On a board where the memory does not train at 1332 MHz the card does not boot; where the cluster's clock does not hold, replies go wrong or the board hangs. The way back is tag `card-stock` (commit `3718c13`): `make card` there builds the card on Rockchip's settings. Rockchip's table asks 75 mV more on the cores below 0 °C, which nothing here does, and nothing reads the temperature.
 - A board with a boot loader on its eMMC may start from that and not from the card's. Untried: this board has no eMMC.
 - Only the 8 GB board has run it. The image stops with a message where it does not find about 870 MiB free in one piece; going by the memory map that is the case on 1 GB and 2 GB boards, and the 4 GB board is untried.
 - The plan's M9 said to package the card's files without the model. This image has the model in it, as asked for on 8 Dec 2026 ("so others can plug and play with the card").
@@ -840,3 +840,20 @@ Against this unit's fast settings the card's are 18% slower on the prompt and 22
 *Not done.* A second board, a 4 GB board, a board with a loader on its eMMC. A soak at these settings (the long ones were at 1332 MHz and 1.000 V). The check image (`NPU_CHECK=1`) at these settings. Editing `settings.txt` on a card and booting it.
 
 *Tests.* `make test test-qemu` on this tree: every suite passed (the QEMU image has no board clock code and is unchanged).
+
+**Decided: the card carries the fast settings (8 Dec 2026, 22:30).** Log: `tests/logs/2026-12-08-npu-main.log`, its end, after the boot of the entry before. Shown the table of the entry before and asked which settings the card should carry, Tim Ellis answered "fast obviously". Tag `card-stock` marks the commit with Rockchip's settings.
+
+*In the tree.* `drivers.s` has the cluster's divider word back at `0x830f0000`, undivided, and comments for the script's 1.025 V; the image is byte for byte tag `npu`'s again (CRC-32 `dec699ed`, 23,716 bytes, per file as in the size table). `make card` puts the 1332 MHz block in the loader again (`mkcard.py --ddr`). The script, `settings.txt` and the 1.025 V stay. `sdcard/README.txt` says what is outside Rockchip's settings and what the sign of trouble is.
+
+*The card as built, with no one typing.* `make card` (SHA-256 `c8393c2d...b459`), written in a reader with `dd` and read back equal, then power on:
+
+| | |
+| --- | --- |
+| Memory | Trained to 1332 MHz |
+| U-Boot | `Found U-Boot script /boot.scr`; `settings.txt` read; the model in 53.4 s |
+| Power-on to `Starting kernel ...` | 57.3 s by U-Boot's count; then the banner, 4 of 4 cores, `asm-llm>` |
+| `/bench`, 5 times | Prompt 96.5 to 96.8 tok/s, decode 13.18 to 13.21; the same reply each time |
+
+*Tests.* `make test test-qemu`: every suite passed.
+
+*Not done.* As the entry before: another board, a soak with the supply at 1.025 V (the long ones were at 1.000 V), the check image booted from this card, an edited `settings.txt`.

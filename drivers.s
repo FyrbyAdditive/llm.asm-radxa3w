@@ -22,20 +22,23 @@
 // firmware set; the LLM port's is set here.
 //
 // The RK3566's cores are raised from the 816 MHz U-Boot leaves to 1416 MHz,
-// the highest rate Rockchip's table gives every RK3566, the RK3566T included.
-// The table asks up to 1.025 V on vdd_cpu for it; the card's boot script sets
-// that from U-Boot (sdcard/boot.cmd), and nothing here touches the regulator.
-// The cluster's own clock, which everything a core reads from memory passes
-// through, stays at half the cores' rate, as Rockchip's boot loader sets it.
-// Undivided it gave a tenth more tokens a second on the one board it was
-// tried on, and its bus to the rest of the chip undivided hung that board
-// (docs/RADXA3W.md). Nothing here reads the temperature.
+// the rate the RK3566T is sold for. Nothing here touches vdd_cpu: U-Boot
+// leaves 1.000 V and the card's boot script (sdcard/boot.cmd) sets 1.025 V,
+// Rockchip's figure for the slowest chips at this rate. At 1608 MHz and
+// 1.000 V the cores misexecute the matmul kernel, and at 1.050 V they do
+// within two minutes (docs/RADXA3W.md). The cluster's own clock, which
+// everything a core reads from memory passes through, is set to the same
+// 1416 MHz: Rockchip runs it at half the cores' rate, and at half this image
+// gives a tenth fewer tokens a second. That is outside Rockchip's settings,
+// on the evidence of one board. Its bus to the rest of the chip stays at
+// half of that; undivided it hangs the board. Nothing here reads the
+// temperature.
 //
 // The port the chip reads memory through (clk_msch) is clocked from the DDR's
-// clock, undivided. At the 1056 MHz Rockchip's DDR set-up gives the RK3566
-// that is what the set-up leaves, and the write changes nothing. A set-up
-// changed to 1332 MHz leaves it halved, and the half is then all that memory
-// can deliver, 4.9 GB/s against 8.0 with this write (docs/RADXA3W.md). With
+// clock, undivided. Rockchip's DDR set-up divides it by two when the DDR runs
+// faster than the 1056 MHz it gives the RK3566, and the half is then all that
+// memory can deliver: with the DDR at 1332 MHz, 4.9 GB/s against 8.0 with
+// this write (docs/RADXA3W.md). At 1056 MHz the write changes nothing. With
 // the DDR at 1560 MHz the port does not run undivided, at 780 MHz: the board
 // hangs at this write.
 //
@@ -136,7 +139,8 @@ fn llm_init
 // the PLL is off, and back when it has locked. Called with the MMU off.
 // After rk3568_armclk_set_clk and rk3036_pll_set_rate in Rockchip's U-Boot
 // (drivers/clk/rockchip, GPL-2.0), in the order of the writes only; the
-// values are from its rate tables and rk3568_clk_init.
+// values are from its rate tables, but for the cluster's clock, which those
+// tables divide by two.
 fn board_init
         mov     x9, #CRU
         adr     x10, t_clk
@@ -155,7 +159,7 @@ fn board_init
         .balign 4
 t_clk:  .long   CRU_SEL10, 0x00030000           // the memory port: the DDR's clock, undivided
         .long   CRU_SEL5, 0x1f000100            // the cluster's bus to the chip: half its clock
-        .long   CRU_SEL2, 0x830f0001            // the cluster: half the cores' PLL
+        .long   CRU_SEL2, 0x830f0000            // the cluster: the cores' PLL, undivided
         .long   CRU_SEL3, 0x1f1f0505            // debug and GIC clocks: a sixth
         .long   CRU_SEL4, 0x1f1f0505            // peripheral clocks: a sixth
         .long   CRU_MODE, 0x00030000            // cores on the crystal

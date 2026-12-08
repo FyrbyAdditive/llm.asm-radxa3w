@@ -47,8 +47,8 @@ Type a message and press Enter. Commands:
   /help      this list
 
 After each reply a line shows the speed. On the board it was measured on, a
-25-token prompt is read at about 80 tokens a second and the reply is written
-at about 10 tokens a second.
+25-token prompt is read at about 96 tokens a second and the reply is written
+at about 13 tokens a second.
 
 Settings
 --------
@@ -79,9 +79,13 @@ What is on the card, and whose it is
                              build of U-Boot 2017.09 (GPL-2.0; source at
                              github.com/radxa/u-boot).
 
-The memory set-up, the clocks and the voltages are the ones Rockchip gives
-for every RK3566: memory at 1056 MHz as Radxa ships the board, the cores at
-1416 MHz, and 1.025 V on the cores' supply, which the boot loader is told to
-set before the program starts. Below 0 degrees C Rockchip asks for a higher
-voltage, which this card does not set. Nothing here is written to the board
-itself: take the card out and the board is as it was.
+Two things on this card are faster than what Radxa and Rockchip ship, and
+are outside what Rockchip specifies for this chip:
+- The memory set-up is changed to run the memory at 1332 MHz, where the stock
+  setting for the RK3566 is 1056 MHz.
+- The program clocks the path the cores read memory through at the cores'
+  1416 MHz, where Rockchip runs it at half that.
+Both were soaked on one board. On another board they may not hold; a board
+that does not start, or gives garbled replies, is the sign. The cores' supply
+is set to 1.025 V, which is Rockchip's figure for this speed. Nothing here is
+written to the board itself: take the card out and the board is as it was.
