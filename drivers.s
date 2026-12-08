@@ -34,7 +34,9 @@
 // clock, undivided. Rockchip's DDR set-up divides it by two when the DDR runs
 // faster than the 1056 MHz it gives the RK3566, and the half is then all that
 // memory can deliver: with the DDR at 1332 MHz, 4.9 GB/s against 8.0 with
-// this write (docs/RADXA3W.md). At 1056 MHz the write changes nothing.
+// this write (docs/RADXA3W.md). At 1056 MHz the write changes nothing. With
+// the DDR at 1560 MHz the port does not run undivided, at 780 MHz: the board
+// hangs at this write.
 //
 // The UARTs are PL011s on QEMU's virt machine and 16550s (Synopsys
 // DesignWare) on the RK3566; board.inc says which, and the register access

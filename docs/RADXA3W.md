@@ -484,3 +484,19 @@ Two things from that work that hold beyond it:
 | `/bench`, meant to be 100 times in one boot | Benches 1 to 12 and 14 to 19 the reference tokens at 24.27 to 24.29 and 12.88 or 12.89. Bench 13 gave a different reply, 52 tokens, the same as the reference for 19 tokens and then not: a wrong result with no trap. Bench 20 printed the prompt's tokens and nothing more: the board hung in that prefill, about 100 s of generation into the boot |
 
 So the rate that is 12% of prefill and 2.6% of decode faster computes wrongly within two minutes at this voltage, on this board in open air. The two benches of 7 Dec at this setting were too few to show it. The chip's temperature is not read, so whether it is heat is not known; the three benches of the first boot, from a cooler start, were right. Nothing above 1.050 V has been tried, and 1800 MHz hung at once on 7 Dec. 1416 MHz at U-Boot's 1.000 V stays the image's rate. The board was left hung and needs its power cycled.
+
+**1560 MHz memory is slower, not faster (8 Dec 2026).** Log: `tests/logs/2026-12-08-ddr-1560.log`. Asked for by Tim Ellis. The image of tag `head2` from RAM, 1416 MHz cores at 1.000 V. Only a comment in `drivers.s` changed in the tree; the card's loader block was changed and changed back.
+
+*The write.* As on 7 Dec, from U-Boot's prompt: the 120 sectors read into RAM (`crc32` `73f1e5f0`, the 1332 MHz block), 68 `mw.b`, `crc32` `4e6195cb` (the 1560 MHz block built on the host on 7 Dec), `mmc write`, a read back with the same sum, `reset`.
+
+| Step | Result |
+| --- | --- |
+| The blob at 1560 MHz | Trained: `change to: 1560MHz(final freq)`, DDR PLL 780 MHz. U-Boot ran, and the model loaded from the card summed right (`2e1495b4`), at both boots that loaded it |
+| The memory port as the blob leaves it | `CRU_CLKSEL_CON10` reads 1: half the DDR's clock, 390 MHz |
+| The image as built (the port undivided, 780 MHz) | Hung after U-Boot's `Starting kernel ...`, before the banner. Power cycle |
+| The image with that one word patched in RAM to leave the port at 390 MHz (`mw.l 0x00280798 0x00030001`) | `/bench` three times: prefill 21.04 tok/s, decode 9.29, the reference tokens each time |
+| The card back at 1332 MHz (the same steps, sums `4e6195cb`, `73f1e5f0`, `73f1e5f0`) | Trained to 1332 MHz; `/bench` three times: 21.68 and 12.56, the reference tokens, as before |
+
+So the memory itself takes 1560 MHz, and the port the chip reads it through does not follow: undivided, at 780 MHz, the board hangs at `board_init`'s write, and the only other choice the divider gives is half, 390 MHz, where decode is 9.29 tok/s against 12.56 with the DDR at 1332 MHz and the port at 666. The port's limit on this board is somewhere above 666 MHz and at or below 780. 1332 MHz memory with the port undivided stays. An image as built must not be booted from a card set to 1560 MHz: it hangs.
+
+*Open.* A DDR clock between the two, with the port undivided between 666 and 780 MHz, is not tried: Rockchip gives no blob for one, so `lp4_freq` would be a value its blob was not built for, and a blob that fails to train needs the card in a reader.
