@@ -32,6 +32,10 @@ No file was copied; every routine was rewritten to docs/DESIGN.md.
   boot.s, drivers.s, runtime.s, kernel.s
                         written after the files of the same names in
                         alesha-pro/llm.asm 02-baremetal-os
+  drivers.s         the places of the RK3566's clock and pin registers are
+                        from Rockchip's U-Boot (drivers/clk/rockchip) and
+                        Linux (pinctrl-rockchip.c, clk-rk3568.c), GPL-2.0;
+                        no code of theirs
   tests/kt.s        record format of jpr5/llm.asm aarch64/tests (test-time only)
 
 Both projects are distributed under the MIT licence below.

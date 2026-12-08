@@ -21,6 +21,11 @@ Unix socket, driven by tools/llmserial.py. Checks, by name:
 
 Usage: protocol.py --image build/virt-llm/image.img --model models/....asmbin
                    [--only name[,name]] [--a55] [--soak N]
+       protocol.py --port /dev/ttyUSB1 [--baud N] [--only ...] [--soak N]
+
+With --port the checks of the main boot run over a real wire, on a board that
+is already at its prompt and was started with threads=4 max_tokens=5. The
+power-on READY is not seen then; PING's stands in for it.
 """
 import argparse
 import json
@@ -369,12 +374,16 @@ OWN = [("context", check_context), ("modes", check_modes)]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--image", required=True)
-    ap.add_argument("--model", required=True)
+    ap.add_argument("--image")
+    ap.add_argument("--model")
+    ap.add_argument("--port", help="a board's LLM port, in place of QEMU")
+    ap.add_argument("--baud", type=int, default=115200)
     ap.add_argument("--only", default="")
     ap.add_argument("--a55", action="store_true", help="emulated Cortex-A55 instead of KVM; shorter fuzz and soak")
     ap.add_argument("--soak", type=int, default=1000)
     args = ap.parse_args()
+    if not args.port and not (args.image and args.model):
+        ap.error("--image and --model, or --port")
     only = set(args.only.split(",")) - {""}
     failed = False
 
@@ -391,8 +400,12 @@ def main():
 
     todo = [(n, f) for n, f in MAIN if not only or n in only]
     if todo:
-        with Machine(args, "max_tokens=5") as llm:
-            first = llm.ready()
+        with (L.LLM(args.port, args.baud, timeout=120) if args.port else Machine(args, "max_tokens=5")) as llm:
+            if args.port:
+                settle(llm)
+                first = llm.ping()
+            else:
+                first = llm.ready()
             for name, fn in todo:
                 ok = report(name, fn, llm, args, *([first] if name == "ready" else []))
                 if not ok:
@@ -402,7 +415,7 @@ def main():
                         print("        the port no longer answers; stopping this boot")
                         break
     for name, fn in OWN:
-        if not only or name in only:
+        if not args.port and (not only or name in only):
             report(name, fn, args)
     sys.exit(1 if failed else 0)
 

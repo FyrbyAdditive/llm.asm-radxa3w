@@ -1,0 +1,17 @@
+# The LLM port on the board, second run: UART4, header pins 16 and 18, 115200 baud, FTDI FT232R. 9 Dec 2026 00:09.
+# The image from the card (make card, SHA-256 014e167d...a2ec; image CRC-32 32388f62), settings.txt as built: threads=4.
+# Before this: 250 /bench runs on the console, tests/logs/2026-12-08-llm-port-console.log.
+$ tools/llmserial.py PORT ping
+READY: protocol 1, 4 threads, context 2048
+exit 0
+$ tests/protocol.py --port PORT --only ready,parity,cancel,errors,resync,fuzz,soak
+# started 00:09:37
+  ok    ready       0.0 s  protocol 1, 4 threads, context 2048
+  ok    parity     37.8 s  5 prompts match the recordings
+  ok    cancel      3.0 s  in decode after 4 tokens; in prefill after 0 and 62 prompt tokens
+  ok    errors     26.2 s  5 bad frames, 6 bad types, 6 bad bodies, BUSY twice, largest request
+  ok    resync      2.5 s  zeros, garbage, a cut frame, 280 single-bit flips
+  ok    fuzz       59.5 s  400 rounds of bytes, 400 of frames (79 generations)
+  ok    soak      608.1 s  1000 requests in 608 s, no framing error
+exit 0
+# ended 00:21:54

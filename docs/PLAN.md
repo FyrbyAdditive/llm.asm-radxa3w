@@ -80,7 +80,7 @@ These are the facts the design depends on. Each was read on 6 Dec 2026 from the 
 | Peripherals | Between `0xFC00_0000` and 4 GiB: inside the fourth GiB, which also holds RAM on 4 GB and 8 GB boards | `rk356x-base.dtsi`. The image maps that GiB as devices and does not use its RAM |
 | Console UART | UART2 at `0xFE66_0000`, header pin 8 TX and pin 10 RX, 1,500,000 baud 8N1, 24 MHz clock. A 16550 (Synopsys DesignWare), registers 4 bytes apart; not a PL011 | U-Boot defconfig; Radxa hardware-interface page |
 | Header UART for the LLM port | UART4 at `0xFE68_0000`: pin 18 is GPIO3\_B2, UART4 TX; pin 16 is GPIO3\_B1, UART4 RX; both pin function 4 | Radxa hardware-interface page; Linux `rk3568-pinctrl.dtsi` |
-| Bringing UART4 up | U-Boot does not set it up. The image must select the pins' function and ungate the UART's clock itself. The register addresses and values are not yet collected | To work out in M5 from Linux's pinctrl and clock drivers |
+| Bringing UART4 up | U-Boot does not set it up. The image must select the pins' function and ungate the UART's clock itself. Collected and in `drivers.s` since 8 Dec 2026: U-Boot leaves the clock running from the crystal and the pins as inputs | To work out in M5 from Linux's pinctrl and clock drivers |
 | Timer | Generic timer; U-Boot is built for a 24 MHz counter | U-Boot defconfig; read `CNTFRQ_EL0` |
 | Screen | No firmware framebuffer service. Display is the VOP2 controller at `0xFE04_0000` and a DesignWare HDMI transmitter at `0xFE0A_0000` | `rk356x-base.dtsi`; see R3 |
 | SD card | DesignWare MMC controller at `0xFE2B_0000`. Not driven by the image: U-Boot loads everything | `rk356x-base.dtsi` |

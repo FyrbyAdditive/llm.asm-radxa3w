@@ -1,0 +1,27 @@
+# The LLM port on the board: UART4, header pins 16 and 18, 115200 baud, FTDI FT232R. 8 Dec 2026.
+# Image from RAM, CRC-32 32388f62 (run u24 in 2026-12-08-npu-main.log), bootargs threads=4 max_tokens=5.
+$ tools/llmserial.py PORT ping
+READY: protocol 1, 4 threads, context 2048
+exit 0
+$ tools/llmserial.py PORT --max-tokens 64 ask "Explain how a CPU cache works in 3 concise sentences."
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[end of turn] prefill 25 tok 96.40 tok/s, decode 47 tok 13.02 tok/s, ctx 74
+exit 0
+$ tests/protocol.py --port PORT
+  ok    ready       0.0 s  protocol 1, 4 threads, context 2048
+  ok    parity     37.9 s  5 prompts match the recordings
+  ok    turns      10.8 s  follow-up, reset, default max_tokens, seeded sampling
+  ok    cancel      3.0 s  in decode after 4 tokens; in prefill after 0 and 62 prompt tokens
+  ok    errors     26.2 s  5 bad frames, 6 bad types, 6 bad bodies, BUSY twice, largest request
+  ok    resync      2.6 s  zeros, garbage, a cut frame, 280 single-bit flips
+  ok    fuzz       59.5 s  400 rounds of bytes, 400 of frames (79 generations)
+  FAIL  soak      611.7 s  TimeoutError: no frame from the board
+        the port no longer answers; stopping this boot
+exit 1
+# After the failed soak: PING unanswered. Probing the line from the host at 115200:
+#   idle 2 s: nothing received
+#   sent b'UUUUUUUU'          received b'UUUUUUUU\x00'
+#   sent b'hello\r'           received b'\xa9\x12\x12RV\x10\x00'
+#   sent b'\xff\xff\xff\xff'  received b'\x00\x00\x00\x00'
+#   sent b'\x01\x02\x03\x04'  received b'@\x81@A\x00'
+# A distorted echo of what the adapter sends: the adapter's receive wire is not being driven by the board.

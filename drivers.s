@@ -77,6 +77,12 @@
         .equ    CRU_SEL4, 0x110
         .equ    CRU_SEL5, 0x114                 // bits 12:8: the cluster's bus divider
         .equ    CRU_SEL10, 0x128                // bits 1:0: the memory port's clock divider
+        .equ    CRU_SEL58, 0x1e8                // bits 13:12: UART4's clock; 2 is the crystal
+        .equ    CRU_GATE28, 0x370               // bit 8 UART4's bus clock off, bit 11 its baud clock
+        .equ    GRF, 0xfdc60000                 // the RK3566's pin and option registers
+        .equ    GRF_MUX3B, 0x048                // GPIO3_B0 to B3: 4 bits of function each
+        .equ    GRF_PULL3B, 0x0a4               // GPIO3_B0 to B7: 2 bits each; 1 pulls up
+        .equ    GRF_SEL3, 0x30c                 // bit 14: UART4 on its second set of pins
         .endif
         .equ    LINE_MAX, 1024
 
@@ -111,8 +117,19 @@ on:     mov     w10, #0x70                      // 8 bits, FIFOs
         str     w10, [x9, #UART_CR]
 2:      ret
         .else
-// void llm_init(u64 baud, u64 text)
+// void llm_init(u64 baud, u64 text): UART4 on header pins 16 and 18, which
+// U-Boot leaves as inputs pulled down, and its clock, which U-Boot leaves as
+// set here. After rk3568_mux_route_data and the bank tables in Linux's
+// pinctrl-rockchip.c and the UART4 branches in its clk-rk3568.c (GPL-2.0),
+// for the registers' places only.
 fn llm_init
+        mov     x9, #GRF
+        adr     x10, t_llm
+        mov     w13, #5
+0:      ldp     w11, w12, [x10], #8
+        str     w12, [x9, x11]
+        subs    w13, w13, #1
+        b.ne    0b
         ldr     x9, k_llm
         cbz     x1, 1f
         adrl    x10, g_text
@@ -157,6 +174,11 @@ fn board_init
 
 // Register and value; the high half of a value says which bits to write.
         .balign 4
+t_llm:  .long   CRU - GRF + CRU_SEL58, 0x30002000       // UART4's clock: the 24 MHz crystal
+        .long   CRU - GRF + CRU_GATE28, 0x09000000      // its bus and baud clocks on
+        .long   GRF_PULL3B, 0x003c0014                  // pins 16 and 18 pulled up
+        .long   GRF_SEL3, 0x40004000                    // UART4 on its second set of pins
+        .long   GRF_MUX3B, 0x0ff00440                   // GPIO3_B1 its receive, B2 its transmit
 t_clk:  .long   CRU_SEL10, 0x00030000           // the memory port: the DDR's clock, undivided
         .long   CRU_SEL5, 0x1f000100            // the cluster's bus to the chip: half its clock
         .long   CRU_SEL2, 0x830f0000            // the cluster: the cores' PLL, undivided

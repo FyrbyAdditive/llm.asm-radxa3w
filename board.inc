@@ -18,8 +18,8 @@
         .ifdef  BOARD_RADXA3W
         .equ    UART_PL011, 0
         .equ    UART_CON, 0xfe660000            // UART2: header pins 8 (TX), 10 (RX); 1,500,000 baud from U-Boot
-        .equ    UART_LLM, 0xfe680000            // UART4: header pins 18 (TX), 16 (RX) (to bring up in M5)
-        .equ    UART_LLM_CLK, 24000000          // its clock in Hz (to confirm in M5)
+        .equ    UART_LLM, 0xfe680000            // UART4: header pins 18 (TX), 16 (RX); drivers.s sets the pins up
+        .equ    UART_LLM_CLK, 24000000          // its clock in Hz: the crystal, as drivers.s selects
         .equ    MAP_RAM_LO, 0                   // RAM from 0, up to 8 GiB of it
         .equ    MAP_RAM_HI, 16
         .equ    MAP_DEV_LO, 3                   // peripherals at 0xfc00_0000 and up

@@ -16,8 +16,8 @@ Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM
 | M3 | Bare metal on QEMU `virt` | Done |
 | M4 | LLM serial port in QEMU | Done |
 | | Rework for the Radxa ZERO 3W | Done in QEMU; awaiting review |
-| M5 | First light on the board | Console part done 7 Dec 2026; UART4 not started |
-| M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire not yet run |
+| M5 | First light on the board | Console part done 7 Dec 2026; UART4, the LLM port, on 8 Dec 2026 |
+| M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire run on 8 Dec 2026 |
 | M8, M9 | On the board | Not started |
 
 ## Verified
@@ -48,13 +48,11 @@ Since 8 Dec 2026 (design decision D11) that holds for the verification engine on
 
 ## Not verified
 
-- Anything on the board. Every board address in `board.inc` was read from Linux's and U-Boot's sources and is unconfirmed.
-- The 16550 UART code: QEMU's `virt` has PL011s, so those instructions have never run.
-- UART4's pin and clock set-up, which is not written yet.
 - More than 7 cores, and a core that fails to start.
 - The exception handler's output in a test (it printed correctly once, for a bug during M4).
-- Two UARTs at once: QEMU 8.2.2 has one, so the console and the LLM port have only run in separate images. `llm_baud=` sets divisors that QEMU ignores.
-- Serial bytes lost on a real wire: QEMU never drops one.
+- The console and the LLM port in use at the same moment: QEMU 8.2.2 has one UART, and the board has been tested with one adapter, on one port at a time.
+- `llm_baud=` other than 115200, and `llm_port=text`, on the board.
+- Serial bytes lost on a real wire: none were in 1,000 requests at 115200 baud; nothing provokes a loss.
 - `raw=1` and `single_turn=1` beyond a smoke run.
 
 ## Size
@@ -65,7 +63,7 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, on 8 Dec 2026
 | --- | --- | --- |
 | `boot.s` | 900 | 1,500 |
 | `fdt.s` | 1,065 | 900 |
-| `drivers.s` | 720 | 1,600 |
+| `drivers.s` | 788 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
 | `smp.s` | 1,444 | 1,100 |
 | `kernel.s` | 3,199 | 6,000 |
@@ -77,7 +75,7 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, on 8 Dec 2026
 | `npu.s` | 2,232 | 2,300 |
 | `engine/tokenizer.s` | 436 | 800 |
 | `engine/transformer.s` | 2,408 | 4,500 |
-| **Image** | **23,716** | 40,000 |
+| **Image** | **23,796** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. `engine/matmul.s` is over its line by 468: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes, and `matmul_list` and `dequant_x`, which the two-stage output layer calls, are 260. The two-stage output layer (8 Dec 2026, design decision D10) added 3,504 bytes to the image in all. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
@@ -857,3 +855,31 @@ Against this unit's fast settings the card's are 18% slower on the prompt and 22
 *Tests.* `make test test-qemu`: every suite passed.
 
 *Not done.* As the entry before: another board, a soak with the supply at 1.025 V (the long ones were at 1.000 V), the check image booted from this card, an edited `settings.txt`.
+
+**The LLM port on the board (8 and 9 Dec 2026).** Logs: `tests/logs/2026-12-08-llm-port.log` and `tests/logs/2026-12-09-llm-port.log` (the host's side of the port), `tests/logs/2026-12-08-llm-port-console.log` (the console), and runs `u20` to `u24` at the end of `tests/logs/2026-12-08-npu-main.log`. Asked for by Tim Ellis ("so the LLM port does not work for its intended purpose? can we fix that?"). Until now the port had run only in QEMU: on the board nothing came out of header pins 16 and 18.
+
+*What was missing.* Read from U-Boot's prompt (`u20`): UART4's bus and baud clocks are on and its clock is already the 24 MHz crystal (`CRU_CLKSEL_CON58` `0x200b`, gate register 28 zero); the two pins are inputs, pulled down, with no function selected (`GRF_GPIO3B_IOMUX_L` 0, pull register `0xaaaa`), and the chip's choice between UART4's two sets of pins is at the first set (`GRF` `0x30c` 0). So `llm_init` had been setting up a UART whose pins were not connected to it. Set by hand with `mw` (`u21`): function 4 on GPIO3_B1 and B2, bit 14 of `0x30c` for the second set, pull-ups; 115200 baud; then a byte through the UART's own loopback came back (`0x55`, line status `0x61` then `0x60`). The UART's parameter register reads `0x00043ff2`: a 64-byte FIFO.
+
+*In the tree.* `llm_init` in `drivers.s` writes five words before it sets the baud rate: the clock's source and gates, as U-Boot leaves them, so that another boot loader's state does not matter; the pull-ups; the pin set; the pins' function. The places are from Linux's `pinctrl-rockchip.c` and `clk-rk3568.c`. 80 bytes: `drivers.s` 788, the image 23,796. `llm_port=off` skips `llm_init` and leaves the pins as they were. `tests/protocol.py --port DEVICE` runs the checks of the main boot against a board in place of QEMU.
+
+*From RAM first* (`u23`, `u24`): the image typed in at U-Boot's prompt, 2,975 `mw.q`, CRC-32 `32388f62` as built; it boots, and `/bench` is as before (96.5 to 96.7 and 13.18 to 13.21 tok/s).
+
+*Over the wire.* One FTDI FT232R, moved from the console's pins to pin 16 (the board's receive) and pin 18 (its transmit); 115200 baud. `make test test-qemu test-serial` passed on the same tree.
+
+| | 8 Dec, the image from RAM, `threads=4 max_tokens=5` | 9 Dec, the card as built (`make card`, SHA-256 `014e167d...a2ec`) |
+| --- | --- | --- |
+| `llmserial.py ping` | `READY: protocol 1, 4 threads, context 2048` | The same |
+| `llmserial.py ask`, the bench prompt | The console's 47-token reply; 96.40 and 13.02 tok/s | Not run |
+| `ready`, `parity` (the five prompts against the recordings) | Pass | Pass |
+| `turns` (follow-up, reset, default `max_tokens`, seeded sampling) | Pass | Not run: it needs `max_tokens=5` at boot |
+| `cancel` (in decode after 4 tokens; in prefill after 0 and 62 prompt tokens) | Pass | Pass |
+| `errors` (5 bad frames, 6 bad types, 6 bad bodies, BUSY twice, the largest request) | Pass | Pass |
+| `resync` (zeros, garbage, a cut frame, 280 single-bit flips) | Pass | Pass |
+| `fuzz` (400 rounds of bytes, 400 of frames) | Pass | Pass |
+| `soak`, 1,000 requests | **Failed**: no frame after about 8 minutes, and none after | Pass: 608 s, no framing error |
+
+*The failed soak was the board losing power, cause not found.* After it the adapter read back its own bytes, first distorted and then exactly, at any baud rate, and the green LED was dark: the board was off, and stayed off across a replug of its supply until the adapter's wires were taken off the header. The adapter's transmit line had been feeding the unpowered board through pin 16. The LED is GPIO0_A0, switched by software, so a dark LED says that no boot loader is running, not that there is no supply. Nothing in the image can cut the power during a soak: `sys_off` and `sys_reset` are called only from the console's `/halt` and `/reboot`. With one adapter the console cannot be watched while the port is in use, so what the board printed, if anything, was not seen.
+
+*What was ruled out.* From the card with the new image, console attached: 250 `/bench` runs back to back, 1,001 s, the cores at the script's 1.025 V; every reply the recorded one, 96.46 to 96.85 and 13.18 to 13.21 tok/s (`2026-12-08-llm-port-console.log`). That is twice the time the first soak ran, at a higher load. Then the second run of the table, 12 minutes on the port, without a fault. So neither the load, the supply voltage nor the port's traffic repeats it; a disturbed supply or wire is the likeliest and is not shown.
+
+*Not done.* `llm_baud=` at another rate; `llm_port=text` on the board; the console and the port in use together, which needs a second adapter; the cause of the power loss.

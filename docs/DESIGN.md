@@ -447,7 +447,7 @@ Everything that differs between the two targets and is not in the device tree is
 | --- | --- | --- |
 | UART kind | 16550 (Synopsys DesignWare), registers 4 bytes apart | PL011 |
 | Console UART base | `0xFE66_0000` (UART2), left at U-Boot's 1,500,000 baud | `0x0900_0000` |
-| LLM UART base and clock | `0xFE68_0000` (UART4), 24 MHz (to confirm) | none in QEMU 8.2.2 (D8) |
+| LLM UART base and clock | `0xFE68_0000` (UART4), 24 MHz: the crystal, which `llm_init` selects, with the pins' function (docs/RADXA3W.md, "The LLM port on the board") | none in QEMU 8.2.2 (D8) |
 | Device entries of the translation table | 3 | 0 |
 | Normal-memory entries | 0 to 15, less the device entry | 0 to 255, less the device entry |
 | Model source | initrd, loaded by U-Boot | initrd, loaded by QEMU |
@@ -501,7 +501,7 @@ All test code is in `tests/` and none of it is linked into the image.
 | Image checks | No relocations; GNU `as` and clang produce the same image; nothing from the dropped list; no syscall in `engine/` or `smp.s` | M2 |
 | QEMU boot (`make test-qemu`, `make test-qemu-a55`) | Under KVM at 1, 4 and 7 cores: the five prompts as batch boots, and a console session typed at the prompt (two reference prompts, `/clear`, `/think`, `/nothink`, a follow-up turn, `/halt`); boots that must stop with a message. Under an emulated Cortex-A55 entered at EL1 and at EL2, 1 and 4 cores: batch boots | M3 |
 | Protocol (`make test-serial`, `make test-serial-a55`) | On the `virt-llm` image through `tools/llmserial.py`: every message, every error code, cancel in prefill and decode, corrupted frames and resynchronisation, every single-bit flip of a frame, fuzz, a 1,000-request soak on the real model, `llm_port=text` and `off` | M4 |
-| Hardware | The same scripts over real serial ports, with logs saved under `tests/logs/` | M5 onward |
+| Hardware | The same scripts over real serial ports, with logs saved under `tests/logs/`. `tests/protocol.py --port DEVICE` runs the protocol checks of the main boot on a board started with `threads=4 max_tokens=5` | M5 onward; the protocol on 8 Dec 2026 |
 
 The full 614 MiB model runs natively in `make test`. Under `qemu-aarch64 -cpu cortex-a55` the five prompts take about five minutes at 4 threads, so that run is its own target, `make test-a55`, and no synthetic model is needed.
 
@@ -509,5 +509,5 @@ The full 614 MiB model runs natively in `make test`. Under `qemu-aarch64 -cpu co
 
 - Whether the U-Boot on the board loads a 614 MiB initrd intact, and how long it takes (gate G1).
 - The real RAM layout and reservations on 2 GB, 4 GB and 8 GB boards.
-- UART4's pin and clock registers, its FIFO depth, and whether its clock is 24 MHz.
+- (Known since 8 Dec 2026: UART4's pin and clock registers are in `drivers.s`, its FIFO holds 64 bytes, and its clock is the 24 MHz crystal.)
 - The CPU clock U-Boot leaves the cores at.
