@@ -97,6 +97,27 @@ On the board, 8 Dec 2026: the same prompt (25 tokens, "Explain how a CPU cache w
 
 Memory ran at 1332 MHz under load in all five. Against the faster of the two Linux programs at each, the image takes the prompt 2.6 times as fast and generates twice as fast: the first token comes after 0.26 s where llama.cpp takes 0.67 s, once llama.cpp has spent its 8 s starting.
 
+## The card
+
+`make card` builds `build/card/llm-radxa3w.img`, 647 MiB: an SD card as a file, with no operating system on it. Written to a card, it is meant to take a Radxa ZERO 3W from power-on to the `asm-llm>` prompt on the serial console (header pin 8 the board's transmit, pin 10 its receive, pin 6 ground; 1,500,000 baud 8N1). **Built and checked on the development machine on 8 Dec 2026; not yet booted** (log below, "A card without Linux").
+
+| Where | What | Whose |
+| --- | --- | --- |
+| Sector 1 | GPT with one partition, marked bootable (attribute bit 2), which is how Radxa's U-Boot picks the partition to look in | `sgdisk` |
+| Sectors 64 to 19589 | The board's boot loader exactly as in Radxa's image `radxa-zero3_bookworm_kde_b1`, except the 120 sectors at 64, which are the block that trains the memory at 1332 MHz ("The memory clock" in the log) | Rockchip's DDR blob v1.23 and BL31 v1.45 (binaries from `rkbin`); Radxa's U-Boot 2017.09 with its SPL (GPL-2.0) |
+| Sector 32768, FAT32, 630 MiB, label `LLMASM` | `extlinux/extlinux.conf`, `image.img`, `model.asmbin`, `rk3566-radxa-zero-3w.dtb`, `README.txt` | Ours (`sdcard/`, `build/radxa3w/image.img`); the model is Qwen3-0.6B (Apache-2.0) in upstream's `.asmbin` form; the device tree is from Radxa's kernel package 6.1.84-10-rk2410 (GPL-2.0) |
+
+`tools/mkcard.py` puts it together and writes only that file. The boot loader and the device tree are not in this repository; `CARD_REFS` (default `../llm.asm-refs/radxa-image`) names the directory with `loader-area.bin` (the first 32,768 sectors of Radxa's image), `ddr-test/region-1332.bin` and the device tree. FAT, because Radxa's U-Boot read the model from the Linux card's ext4 at 4.2 MiB/s, 147 s, where it read the kernel at 11.4; whether FAT is faster is to be measured at the first boot. Two builds give the same bytes (SHA-256 `b00d5204...97db` with tag `npu`'s image).
+
+Writing it to a card erases the card, and is done by a person: `sudo dd if=build/card/llm-radxa3w.img of=/dev/sdX bs=4M conv=fsync` with the card's device for `sdX`, or any card-writing program. `sdcard/README.txt`, which is also on the card, is the guide for whoever gets one.
+
+To know before handing a card on:
+
+- It carries other people's binaries (the table). U-Boot's and the device tree's licence asks for the source to be offered with them; Rockchip's two binaries come under the terms in `rkbin`. Read those before publishing the image.
+- The memory at 1332 MHz and the cores at 1416 MHz and 1.000 V are outside Rockchip's figures for the RK3566 and were soaked on one board. On a board where the memory does not train the card will not boot; `make card` with the stock block (`region-orig.bin`) is the way back to 1056 MHz, and the image as built has not been run there since the NPU went in.
+- Only the 8 GB board has run it. The image stops with a message where it does not find about 870 MiB free in one piece; going by the memory map that is the case on 1 GB and 2 GB boards, and the 4 GB board is untried.
+- The plan's M9 said to package the card's files without the model. This image has the model in it, as asked for on 8 Dec 2026 ("so others can plug and play with the card").
+
 ## Log
 
 **M0.** Oracle built, model exported, references and kernel vectors recorded, hello image booted in QEMU. Found: QEMU 8.2.2 `virt` has one PL011; PSCI is `hvc` when entered at EL1 and `smc` at EL2.
@@ -742,3 +763,19 @@ In `C1` the clocks were sampled 6 s into each run, which is still inside that st
 *Not run.* Other thread counts for llama.cpp; other quantisations; its Vulkan backend; our own engine as a Linux program on the board; power drawn.
 
 *For a repeat.* The build, the model and the script (`llb.sh`) are on the card in `/llm/llama/`, and kept on the development machine in `llm.asm-refs/linux-bench/` (`llama/`, `gguf/`). `sudo sh /llm/llama/llb.sh TAG RUNS THREADS` under the board's Linux.
+
+**A card without Linux (8 Dec 2026, 19:50).** Asked for by Tim Ellis ("prepare this for clean distribution without linux ... so others can plug and play with the card"). No serial log: nothing of this has run on the board yet.
+
+*First, on the Linux card.* `/boot/extlinux/extlinux.conf` on the card was given a first entry, the default, that loads `/llm/image.img` as the kernel and `/llm/model.asmbin` as the initrd with the device tree used all day; Debian is entries 2 and 3 and the menu waits 3 s. The file as it was is beside it as `extlinux.conf.before-llm` and on the development machine. Not booted: the card stayed in the reader.
+
+*Then the image.* `tools/mkcard.py`, `sdcard/extlinux/extlinux.conf`, `sdcard/README.txt` and `make card`; what the image holds is in "The card" above. Checked on the development machine:
+
+| Check | Result |
+| --- | --- |
+| `sgdisk -v` | No problems; one partition, sectors 32768 to 1323007, attribute flags 4 |
+| `fsck.vfat -n` on the partition | Clean; 7 entries, 157,148 of 160,960 clusters used |
+| The kernel's own FAT driver, the image on a read-only loop device | Mounts as `LLMASM`; all five files compare equal to their sources, names and sizes as written |
+| Boot loader area | Sectors 64 to 183 have the CRC-32 of the 1332 MHz block that is on the working card (`73f1e5f0`); sectors 184 to 32767 equal Radxa's image |
+| Built twice | The same bytes |
+
+*What is not known until a card is written and booted.* Whether Radxa's U-Boot takes the partition (it scanned only the two flagged partitions of the Linux card, so the flag is set here), finds `/extlinux/extlinux.conf` at the top of a FAT partition, and boots the entry without a menu; how long it takes to read the model from FAT; and whether anything in the day's boots depended on a file elsewhere on the Linux card. The extlinux route itself, as against commands typed at U-Boot's prompt, has not been taken with our image at all.
