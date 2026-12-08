@@ -117,7 +117,7 @@ _start: ldr     x9, [sp]
         add     x0, x9, x25, lsl #2
         sub     x1, x24, x25
         mov     x2, x25
-        mov     x3, #1                          // logits for the last one
+        mov     x3, #2                          // logits for the last one, for a greedy pick
         bl      forward_n
         add     x25, x25, x0
         cmp     x25, x24
@@ -148,7 +148,7 @@ _start: ldr     x9, [sp]
         b.hs    6f                              // enough, or the context is full
         mov     x0, x27
         mov     x1, x25
-        mov     x2, #1
+        mov     x2, #2
         bl      forward
         add     x25, x25, #1
         b       5b

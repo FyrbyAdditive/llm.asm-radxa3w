@@ -8,7 +8,10 @@
 //                  this is not a complete .asmbin v2 Qwen3 Q8_0 model.
 //   void forward(u64 token, u64 pos, u64 want_logits)
 //                  run one token at position pos through every layer, adding
-//                  it to the KV cache; with want_logits, fill CTX_LOGITS.
+//                  it to the KV cache; with want_logits, fill CTX_LOGITS:
+//                  with the logits (1), or for a greedy pick (2) with
+//                  numbers whose largest is the logits' largest, in the same
+//                  place (engine/head2.s).
 //   u64  forward_n(const u32 *tokens, u64 n, u64 pos, u64 want_logits)
 //                  the same for the first min(n, BATCH) of n tokens at pos
 //                  and up, reading each matrix once for all of them.
@@ -195,6 +198,17 @@ fn model_init
         ldr     x1, [x20, #CTX_HEAD_DIM]
         ldr     s0, [x20, #CTX_ROPE_THETA]
         bl      rope_init
+        ldr     x0, [x20, #CTX_VOCAB]           // the output layer's coarse copy
+        ldr     x1, [x20, #CTX_DIM]
+        bl      head2_size
+        bl      arena_alloc
+        mov     x4, x0
+        ldr     x0, [x20, #CTX_EMB]
+        ldr     x1, [x20, #CTX_FINAL_NORM]
+        ldr     x2, [x20, #CTX_VOCAB]
+        ldr     x3, [x20, #CTX_DIM]
+        bl      head2_init
+        bl      par_head2_rows
         mov     x0, #0
 9:      pop2    x23, x24
         pop2    x21, x22
@@ -328,7 +342,14 @@ fn forward_n
         mov     x3, x25
         ldr     s0, [x19, #CTX_RMS_EPS]
         bl      rmsnorm
-        ldr     x0, [x19, #CTX_EMB]
+        ldr     x9, [x29, #F_WANT]              // 2: only the largest is wanted
+        cmp     x9, #2
+        b.ne    41f
+        ldr     x0, [x19, #CTX_X]
+        ldr     x1, [x19, #CTX_LOGITS]
+        bl      par_head2
+        b       42f
+41:     ldr     x0, [x19, #CTX_EMB]
         ldr     x1, [x19, #CTX_X]
         ldr     x2, [x19, #CTX_LOGITS]
         ldr     x3, [x19, #CTX_VOCAB]
@@ -336,7 +357,7 @@ fn forward_n
         mov     x5, #1
         mov     x6, #0
         bl      par_matmul
-        neg     x0, x27
+42:     neg     x0, x27
         bl      shift
 5:      mov     x0, x21
         ldp     x27, x28, [sp, #80]

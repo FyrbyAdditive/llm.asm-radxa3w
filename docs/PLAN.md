@@ -37,7 +37,7 @@ The image is written in the spirit of upstream `02-baremetal-os`: as small and c
 
 1. **Pure assembly.** A64 only, no C, no libc, no runtime dependencies. Nothing third-party is linked in. Beyond the board's boot firmware (R1), the SD card holds only our image, the model and one text file.
 2. **Size is a tracked number.** Budget: 40 KB stripped, against upstream's 27 KB on x86. Every milestone reports the size, and a change that adds bytes says what they buy.
-3. **One of everything.** One board, with QEMU `virt` as a test double chosen at assemble time. One model format (`.asmbin` v2, Qwen3 Q8\_0). One matmul kernel in the shipped image. No run-time feature selection, no config file, no option without a user.
+3. **One of everything.** One board, with QEMU `virt` as a test double chosen at assemble time. One model format (`.asmbin` v2, Qwen3 Q8\_0). One matmul kernel in the shipped image. No run-time feature selection, no config file, no option without a user. (One exception was decided on 8 Dec 2026: the output layer's coarse first pass for a greedy pick, `docs/DESIGN.md` D10.)
 4. **Direct calls.** The REPL calls the tokenizer and transformer as plain functions. No syscall emulation, no interface structs, no layer whose only job is to adapt another layer.
 5. **Upstream's machine model.** Identity map with large blocks, interrupts masked, everything polled, a bump arena, a spin-barrier thread pool.
 6. **One file per concern**, mirroring upstream: boot, drivers, fbcon, runtime, smp, kernel.

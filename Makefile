@@ -16,10 +16,10 @@ CLANG   := clang --target=aarch64-linux-gnu -march=armv8.2-a+dotprod -I. -c
 BUILD   := build
 A55     := qemu-aarch64 -cpu cortex-a55
 
-ENGINE  := math matmul tokenizer transformer
+ENGINE  := math matmul head2 tokenizer transformer
 MODEL   := models/qwen3-0.6b-q8_0.asmbin
 # File-private routines the test driver calls directly.
-PRIVATE := expf4 expf1 sincos64 log64 exp64 g_xq g_xs g_pool
+PRIVATE := expf4 expf1 sincos64 log64 exp64 g_xq g_xs g_pool g_h2l
 
 ENGINE_O := $(ENGINE:%=$(BUILD)/engine/%.o) $(BUILD)/engine/smp.o
 T        := $(BUILD)/test
@@ -58,7 +58,7 @@ $(T)/run.o: tests/run.s macros.inc engine/constants.inc
 	@mkdir -p $(T)
 	$(AS) $(ASFLAGS) $< -o $@
 
-KERNELS := math matmul
+KERNELS := math matmul head2
 $(T)/kt: $(T)/kt.o $(KERNELS:%=$(T)/%.o)
 	ld -static $^ -o $@
 
@@ -81,6 +81,10 @@ test: $(T)/kt $(T)/kt-exact $(T)/run $(T)/run-exact
 	@echo "== matmul kernels, verification build (EXACT=1), native and $(A55)"
 	@python3 tests/kernels.py --driver $(T)/kt-exact --kernel matmul_q8_0_range,quantize_x_q8_0
 	@python3 tests/kernels.py --driver $(T)/kt-exact --kernel matmul_q8_0_range --run "$(A55)"
+	@echo "== the output layer in two stages against the kernel's logits, native and $(A55)"
+	@python3 tests/head2.py --driver $(T)/kt
+	@python3 tests/head2.py --driver $(T)/kt --run "$(A55)"
+	@python3 tests/head2.py --driver $(T)/kt-exact
 	@sh tests/checks.sh $(BUILD)
 	@echo "== parity with the oracle, verification build (EXACT=1)"
 	@python3 tests/parity.py --run $(T)/run-exact --model $(MODEL) --threads 1,4

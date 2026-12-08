@@ -14,6 +14,11 @@
 //                  active core
 //   void par_silu(float *gate, const float *up, u64 n)
 //                  gate = silu(gate) * up, on every active core
+//   void par_head2(const float *x, float *out)
+//                  the output layer for a greedy pick (engine/head2.s): out's
+//                  largest is the logits' largest, in the same place
+//   void par_head2_rows(void)
+//                  the output layer's coarse copy, after head2_init
 //   void smp_worker(u64 thread)      a core's loop; does not return
 //   void smp_stop(void)              every worker leaves through cpu_off
 //
@@ -23,7 +28,8 @@
 //   smp_enter                        where boot.s sends a woken core
 //   g_online                         u32, cores in the pool
 //
-// Imports: quant_x, matmul_range, matmul_banks, attn_range, silu_mul (engine), cpu_off (the
+// Imports: quant_x, matmul_range, matmul_banks, matmul_list, attn_range, silu_mul, head2_prep,
+// head2_range, head2_scan, head2_rows and g_h2 (engine), cpu_off (the
 // caller's way to end a core: PSCI CPU_OFF in the image); for bring-up psci, timer_ns,
 // secondary_entry and g_cpus.
 //
@@ -66,7 +72,8 @@
         .equ    POOL_A, 16                      // W, kv_base, gate, or a vector's x
         .equ    POOL_B, 24                      // out, pos, up, or the vector's number
         .equ    POOL_M, 32                      // rows; kv heads, fours of values, blocks
-        .equ    POOL_K, 40                      // row length; 0 attention, 1 silu, 2 quantising
+        .equ    POOL_K, 40                      // row length; 0 attention, 1 silu, 2 quantising; the
+                                                // output layer's 3 first pass, 4 listed rows, 5 copy
         .equ    POOL_N, 48                      // vectors
         .equ    POOL_STRIDE, 56                 // bytes from one vector's out to the next's
 
@@ -112,6 +119,44 @@ fn par_matmul
         ldp     x21, x22, [sp, #32]
         ldp     x19, x20, [sp, #16]
         ldp     x29, x30, [sp], #80
+        b       run
+
+// ----------------------------------------------------------------------------
+// void par_head2(const float *x, float *out)
+// ----------------------------------------------------------------------------
+fn par_head2
+        stp     x29, x30, [sp, #-32]!
+        stp     x19, x20, [sp, #16]
+        mov     x20, x1
+        adrl    x19, g_h2
+        mov     x1, #0                          // quantised as for the kernel,
+        ldr     x2, [x19, #8]
+        lsr     x2, x2, #5
+        mov     x3, #2
+        bl      run
+        bl      head2_prep                      // and from that to 15 bits
+        mov     x0, x20                         // the first pass, every four of rows
+        ldr     x2, [x19]
+        lsr     x2, x2, #2
+        mov     x3, #3
+        bl      run
+        mov     x0, x20
+        bl      head2_scan
+        mov     x2, x0                          // the rows listed, by the kernel
+        mov     x0, x20
+        mov     x3, #4
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #32
+        b       run
+
+// ----------------------------------------------------------------------------
+// void par_head2_rows(void)
+// ----------------------------------------------------------------------------
+fn par_head2_rows
+        adrl    x9, g_h2
+        ldr     x2, [x9]                        // N: its fours of rows
+        lsr     x2, x2, #2
+        mov     x3, #5
         b       run
 
 // ----------------------------------------------------------------------------
@@ -191,7 +236,28 @@ share:  adrl    x9, g_pool
         mov     x3, x4
         b.hi    quant_x                         // (x, vector, first, last)
         b       attn_range                      // (kv_base, pos, first, last)
-4:      mov     x2, x12
+4:      cmp     x12, #5
+        b.hi    41f
+        b.eq    7f
+        cmp     x12, #4
+        b.eq    6f
+        mov     x1, x3                          // the output layer's first pass:
+        mov     x2, x4                          // (out, q0, q1, thread)
+        mov     x3, x14
+        b       head2_range
+6:      mov     x5, x4                          // its listed rows:
+        mov     x4, x3                          // (E, out, K, list, c0, c1)
+        mov     x1, x0
+        adrl    x9, g_h2
+        ldr     x0, [x9, #16]
+        ldr     x2, [x9, #8]
+        ldr     x3, [x9, #24]
+        b       matmul_list
+7:      mov     x0, x3                          // its coarse copy's rows, once:
+        mov     x1, x4                          // (q0, q1, thread)
+        mov     x2, x14
+        b       head2_rows
+41:     mov     x2, x12
         ldp     x5, x6, [x9, #POOL_N]
         cmp     x5, #1                          // one vector on four cores is
         ccmp    x10, #4, #0, eq                 // shared out by memory bank
