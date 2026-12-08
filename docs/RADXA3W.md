@@ -510,7 +510,9 @@ So the memory itself takes 1560 MHz, and the port the chip reads it through does
 | The list | Rockchip's 113 register writes, as traced on 7 Dec, with the values that follow the shape worked out from the seven traces and from the runs here |
 | Layouts | Vectors: plain, M rows of K int8. Results: plain, M rows of N int32. Weights: groups of 16 rows, and in a group the rows' 32-byte blocks in turn (`[N/16][K/32][16][32]`). Rockchip's header describes other layouts for the vectors and results; with these register values the NPU takes plain ones |
 | More than one vector | `0x3010` is (M - 1) << 16, `0x4038` is N/2 - 2 in both halves, `0x107C` is K/8, `0x1040` gives the vectors one of the buffer's eight 32 KiB banks for each 32 KiB of M x K and the weights the rest. Any of these wrong and the task never ends |
-| A task that never ends | The NPU takes no further task. Its two resets (`0xFDD2_0408`, bits 11 and 12, set and cleared) bring it back |
+| A task that never ends | The NPU takes no further task. Its two resets (`0xFDD2_0408`, bits 11 and 12, set and cleared) bring it back. The same resets in the middle of a running task do not: every task after that timed out, until the next boot |
+| Vectors further apart than K | Lines 4096 bytes apart (`0x107C` = 512) for K of 1024 and 3072: right, and as fast |
+| Burst lengths (`0x1078`, traced as `0x171C07`) | Longer ones stall it or give wrong sums; shorter (`0x131C03`) is right and 3% slower |
 | Rows in one task | 8192 runs, 12288 does not |
 | Several tasks from one start | A list's tail can name the next list (its address at `0x10`, 116 at `0x14`, both with target `0x0101`) and `0x30` the number of tasks. A list that names itself ran 2962 times in a row |
 | Its clock | U-Boot leaves 600 MHz. With `CRU_CLKSEL_CON07` switched to the half divider, 800 MHz by the clock tree, every time was the same to 0.2% |
@@ -530,18 +532,18 @@ So the memory itself takes 1560 MHz, and the port the chip reads it through does
 
 So the NPU reads weights at 4.4 GB/s whatever its clock, and a further vector over the same weights costs it almost nothing: 32 vectors take 1.4 times as long as one. The cores' kernel reads weights at about 7 GB/s for one vector, and each further vector of a prompt batch costs it 0.4 of the first.
 
-*Beside the cores.* The NPU ran the 9.4 MB task over and over while `/bench` ran:
+*Beside the cores.* The NPU ran one task over and over while `/bench` ran, in two runs: the 9.4 MB task with two vectors, and a 6.3 MB task with sixteen (16 x 1024, 1024 x 6144, 1.70 ms alone).
 
-| | Cores alone | NPU alone | Both |
+| | Cores alone | Beside the two-vector task | Beside the sixteen-vector task |
 | --- | --- | --- | --- |
-| Prefill (tok/s) | 21.69 | | 20.19 |
-| Decode (tok/s) | 12.56 | | 8.48 |
-| NPU, weights read (GB/s) | | 4.4 | 3.7, over the 7.6 s of the bench |
+| Prefill (tok/s) | 21.69 | 20.19 | 19.87 |
+| Decode (tok/s) | 12.56 | 8.48 | 8.91 |
+| NPU, weights read over the whole bench (GB/s) | | 3.7 (4.4 alone) | 2.1 (3.7 alone) |
 
-Decode alone reads about 7.1 GB/s. With the NPU beside it the cores read about 4.8 GB/s and the NPU 3.7: 8.5 GB/s together, a fifth more than the cores get alone.
+Decode alone reads about 7.1 GB/s. Beside the two-vector task the cores read about 4.8 GB/s and the NPU 3.7, 8.5 GB/s together, a fifth more than the cores get alone. Beside the sixteen-vector task the cores read about 5.0 and the NPU 2.1, no more together than the cores alone. The NPU's figure is a mean over prefill and decode, which were not timed apart, so what memory gives the two together is between nothing and a fifth more, by the task.
 
 *What it could do.* Nothing that keeps the reference tokens. The NPU returns one integer sum for a row. The shipped arithmetic, upstream's, converts eight sums of four products to float in each 32-weight block, each with the block's scale, so the NPU would have to return as many numbers as there are weights. With the row-scaled weights that are set aside (one scale a row, on `lab/rowq`), its sum is the row's result, the same integer the cores' row-scaled kernel computes:
 
 - For the prompt, the NPU alone would take the matmuls of a batch of 8 tokens (16 digit vectors) in about 115 ms, of 16 tokens in about 135 ms, where the cores' row-scaled kernel takes an estimated 110 ms for 8 tokens. Sharing each matrix between the two, an estimate of 75 to 100 tok/s against 49.9 for the cores' row-scaled kernel and 21.7 for main. Not built.
-- For decode, the fifth more memory is an estimate of 14 to 15 tok/s against 12.56, also with row-scaled weights only. Not built.
+- For decode, the most the extra memory could give is 14 to 15 tok/s against 12.56, and the second run above says it may be nothing; also with row-scaled weights only. Not built.
 
