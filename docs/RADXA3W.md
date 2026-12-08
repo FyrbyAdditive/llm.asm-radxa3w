@@ -33,6 +33,7 @@ All comparisons are byte for byte against the oracle: jpr5/llm.asm@251f38d, exac
 | Image in QEMU under KVM, console session | Two reference prompts with `/clear` and `/think` between, a follow-up turn, `/halt` | Match; conversation continues |
 | Image with the verification kernel, under KVM | Five prompts and the session, 4 cores | Match |
 | Image under an emulated Cortex-A55 (`-cpu cortex-a55`), entered at EL1 and at EL2 | Five prompts at 4 cores at each level; one prompt at 1 core at each level; the console session at EL2 | Match |
+| The output layer in two stages (`engine/head2.s`) | `tests/head2.py`: 126 random cases against the kernel's own logits, with the shipped and the verification kernel, natively and on an emulated Cortex-A55. Every parity run in this table takes it, being greedy | The kernel's largest logit, in the same place; parity unchanged |
 | Sampling (`temp=0.7 topp=0.9 seed=7`) | Image under KVM against the oracle, 40 tokens | Same tokens |
 | Failure paths | No model; 1 GiB of RAM | Stops with a message |
 | LLM port, five parity prompts through `tools/llmserial.py` | `virt-llm` image under KVM, 4 cores | TOKEN bytes and DONE counts match the oracle |
@@ -64,16 +65,17 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | `fdt.s` | 1,065 | 900 |
 | `drivers.s` | 720 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
-| `smp.s` | 796 | 1,100 |
-| `kernel.s` | 3,159 | 6,000 |
+| `smp.s` | 1,004 | 1,100 |
+| `kernel.s` | 3,183 | 6,000 |
 | `serial.s` | 828 | 1,400 |
 | `engine/math.s` | 2,168 | 3,400 |
-| `engine/matmul.s` | 1,608 | 1,400 |
+| `engine/matmul.s` | 1,868 | 1,400 |
+| `engine/head2.s` | 2,936 | 3,000 |
 | `engine/tokenizer.s` | 436 | 800 |
-| `engine/transformer.s` | 1,968 | 4,500 |
-| **Image** | **14,356** | 40,000 |
+| `engine/transformer.s` | 2,040 | 4,500 |
+| **Image** | **17,860** | 40,000 |
 
-`fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. `engine/matmul.s` is over its line by 208: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
+`fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. `engine/matmul.s` is over its line by 468: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes, and `matmul_list` and `dequant_x`, which the two-stage output layer calls, are 260. The two-stage output layer (8 Dec 2026, design decision D10) added 3,504 bytes to the image in all. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
 ## Speed
 
@@ -420,3 +422,55 @@ Decode did not drift: the first and the last cycle's benches are the same to 0.0
 *Two earlier starts are in the same log.* The first was stopped by hand after its 200 benches (all the reference tokens, 11.32) to give the board to another test; its long reply finished at 7.62 tok/s and was not checked. The second stopped after one bench saying the board did not answer. The board was idle at its prompt: the test script had reused a run label and counted the first start's lines. The run above uses labels of its own (`zb1` and so on).
 
 *Open.* Still one board at room temperature, in open air; the chip's temperature is not read, so how near the cores run to their limit is not known. 1560 MHz is not tried.
+
+**The output layer in two stages (8 Dec 2026).** Log: `tests/logs/2026-12-08-head2.log`. Design: `docs/DESIGN.md` D10 and section 6, accepted by Tim Ellis on 8 Dec 2026 as the one exception to rule 3. 1416 MHz cores, 1332 MHz memory, as the section before.
+
+A decode step ended with the output layer: 148 MiB of weights read for one index, 21.0 ms of each token's 88. For a greedy pick the image now reads a coarse copy of half the size first, which gives every logit an upper and a lower limit, and then has the kernel compute only the rows that could hold the largest. The token picked is the one the whole matmul would pick; the proof is in the header of `engine/head2.s` and the test is `tests/head2.py`. With a temperature the whole matmul runs as before.
+
+| `/bench`, 4 cores | Before (tag `ddr1332`) | Now |
+| --- | --- | --- |
+| Decode, tok/s | 11.33 | 12.56 |
+| Prefill, tok/s | 21.5 | 21.68 |
+| The 1785-token reply, decode tok/s | 7.62 | 8.19 |
+| Output layer, ms a token (counter build) | 21.0 | 12.1 |
+| U-Boot's "Starting kernel" to the prompt, s | 0.01 | 1.30 |
+| Arena taken by the engine beyond the model | | 82 MiB more |
+| Image, bytes | 14,356 | 17,860 |
+
+Prefill gains only its one output layer per prompt. The long reply gains less than `/bench` in proportion: the saving is the same 9 ms a token, and a token late in a long context takes longer in attention.
+
+*Soak.* 46 minutes in three cycles, each of three boots, stopping at the first check that fails. None did.
+
+| Each cycle | Over the three |
+| --- | --- |
+| `/bench`, 100 times in one boot | 300 replies, all the reference tokens; prefill 21.66 to 21.70 tok/s, decode 12.55 or 12.56 |
+| The 1785-token reply | Three times the same 1785 tokens as before the change; 217.8 to 217.9 s, 8.19 tok/s |
+| Five parity prompts, to 192 tokens | All match, three times; prefill 21.67 to 21.98, decode 12.20 to 12.56 |
+| The model's CRC as U-Boot loads it, each boot | Right at all 9 boots |
+
+The parity replies were compared over their whole length here, up to 192 tokens, against the host build's; the repository's references stop at each prompt's own limit and are the first tokens of the same replies.
+
+*What was measured on the way* (counter builds of the lab tree, in the lab branch's log, below). The rows the kernel recomputes were 1,540 a step on `/bench`'s prompt, 2,450 on a long history and 5,680 on the Russian prompt, of 151,936. The first pass is close to what memory gives on four cores: its ticks at 2, 3 and 4 cores were 27.5M, 18.7M and 15.1M for the 52 steps. Asking for its weights 512, 1,024 or 2,048 bytes ahead made under 1% of difference and not asking cost the pass 8%; sharing its rows out by memory bank, as `matmul_banks` does, made none, so it is not done. The coarse copy was first built on one core in 5.3 s; it is built by the pool in 1.3 s.
+
+*Not done.* A sampled token (`temp` above 0) still pays the whole output layer. The chip's temperature is still not read.
+
+**Set aside, kept as a possible option: row-scaled weights for the prompt (8 Dec 2026).** Decided by Tim Ellis on 8 Dec 2026: not for main; keep it findable. Branch `lab/rowq` in this repository (local, five commits on `cc64b1a`, not pushed): `engine/rowq.s`, its tests and tools under `lab/rowq/` and `lab/head2/`, and its board log `tests/logs/2026-12-08-rowq.log` on that branch.
+
+What it is: every layer matrix is kept a second time with one scale a row instead of one per 32 weights, its weights rounded again to that scale, and activations are quantised to 15 bits with one scale a vector. A row's result is then one integer, and a kernel made for the Cortex-A55's issue rules computes eight prompt tokens against sixteen bytes of weights per load. Row-scaled batches are 2.3 times as fast as the kernel's.
+
+| On the board, final lab image | Prefill tok/s | Decode tok/s | Replies |
+| --- | --- | --- | --- |
+| main, with the two-stage output layer | 21.68 | 12.56 | The oracle's |
+| Prompt batches row-scaled (`RQ_MIN_N=2`) | 49.93 | 12.55 | Not the oracle's; the same as a host build of this arithmetic |
+| Every batch row-scaled (`RQ_MIN_N=1`) | 49.94 | 12.75 | The same |
+
+Each of the three was soaked: 100 benches, a 2,000-token reply and the five prompts a cycle, every reply compared with the host build's tokens (`lab/head2/soak-*.out` on the branch).
+
+Why it is not on main. The second rounding of the weights changes the model's output: replies differ from the oracle's after a few tokens, so rule 8's byte-for-byte check would have nothing to compare with, and it is a second matmul kernel (rule 3). How much it changes, measured against the same weights with float activations on 1,743 positions of the model's own replies (`lab/head2/qref.py`): the shipped arithmetic is 0.0013 nats of KL divergence from that reference and picks a different top token at 1.15% of positions; row-scaled prompt batches 0.0022 and 1.72%; every batch row-scaled 0.0030 and 2.01%; for scale, the same weights rounded to 7 bits 0.0053 and 3.04%. All of the difference is the weights' second rounding; 15-bit activations alone are closer to float than the shipped 8-bit ones. It also costs 1.5 s at boot and 420 MiB of the arena for the copies.
+
+Two things from that work that hold beyond it:
+
+- *Where a buffer lies can cost 10%.* Prefill fell from 49.8 to 45.0 tok/s when the lab image grew past a page: `.bss` moved 4 KiB against the arena, and with it the batch's digits against the eight rows of weights the kernel keeps beside them, which are exactly 8 KiB, one way of the L1 cache, so the two always met in the same sets. The branch pins the digits at a measured place within 64 KiB (`lab/head2/scan-*.out`). The kernel on main is not exposed in this way: its rows are 1,088 bytes, so they fall differently against its buffers every row, and decode has stayed within 0.02 tok/s across images of different sizes.
+- *Measured and not worth building.* Skipping zero activations: under 5% of them are zero. Guessing the next token from the text so far and verifying two tokens in one pass over the weights: right for 14% of tokens on ordinary replies (46% to 64% on a 2,000-token reply that repeats itself), which is 5 to 7% of decode, and only with row-scaled decode, where a second token in a pass is nearly free; with the kernel on main a second token costs half a pass more.
+
+*Open.* 1560 MHz memory and 1608 MHz cores at 1.05 V are still not tried with this image.
