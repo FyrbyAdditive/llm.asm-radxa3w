@@ -607,7 +607,7 @@ What path 6 gives up, knowingly:
 
 The exceptions to the design rules this needs are recorded as D11 in `docs/DESIGN.md`.
 
-**On main: row-scaled layers and the NPU (8 Dec 2026, night).** Design decision D11, tag `npu-chosen` for the decision and `npu` for this state. Asked for by Tim Ellis ("then tag and make it so"). No serial log: the board was off, its card in the reader, so **this image has not run on the board yet**. What ran on the board is the lab build it was ported from (`lab/rowq`, the entries above); main differs from it in having the two-stage output layer as well, and in the lab's options and counters being gone.
+**On main: row-scaled layers and the NPU (8 Dec 2026, night).** Design decision D11, tag `npu-chosen` for the decision and `npu` for this state. Asked for by Tim Ellis ("then tag and make it so"). When this was written the board was off, its card in the reader; the image's first run on the board is the next entry. What had run on the board until then was the lab build it was ported from (`lab/rowq`, the entries above); main differs from it in having the two-stage output layer as well, and in the lab's options and counters being gone.
 
 *What main has now.* `engine/rowq.s`, the row-scaled kernel; `npu.s` and `npu-list.inc`, the NPU, board only; `par_rowq` in `smp.s`; `rowq_init` and the layers' matmuls through it in `engine/transformer.s`; `BATCH` 32 with batches of about one size; `NPU_MEM` kept out of the arena. Described in `docs/DESIGN.md`, sections 4 to 6, 10 and 12.
 
@@ -624,7 +624,7 @@ The exceptions to the design rules this needs are recorded as D11 in `docs/DESIG
 | `make test-serial` | All ten groups, with the 1,000-request soak in 94 s |
 | GNU `as` against clang | Same image |
 
-Not run: `make test-a55`, `test-qemu-a55` and `test-serial-a55` (the whole engine on an emulated Cortex-A55), and anything on the board.
+Not run: `make test-a55`, `test-qemu-a55` and `test-serial-a55` (the whole engine on an emulated Cortex-A55).
 
 *The recordings.* The reference replies changed with the arithmetic: `en-concise-64`, the bench prompt, now ends after 47 tokens where the oracle's reply has 53; the two agree for the first 13. The oracle's are kept in `tests/expected/parity/` for the verification engine.
 
@@ -637,4 +637,18 @@ load mmc 1:3 0x08300000 /usr/lib/linux-image-6.1.84-10-rk2410-nocsf/rockchip/rk3
 booti 0x00280000 0x0a200000:265a90c0 0x08300000
 ```
 
-*To do at the next power-on.* Boot as before, `/bench`: the lab build gave 96.7 tok/s for the prompt, 13.2 for decode and the 47-token reply. Then the check image, `make BOARD=radxa3w NPU_CHECK=1`, whose `/bench` prints how many of the NPU's results were compared with the cores' and how many differed. Save the log under `tests/logs/` and record both here.
+*At the next power-on.* Done the same evening: the next entry.
+
+**Main's image on the board (8 Dec 2026, 18:00).** Log: `tests/logs/2026-12-08-npu-main.log`, runs `m1a`, `m1c`, `m1s`. Tag `npu`, the image as on the card. The board was powered on with the card in and came up in Radxa's Linux; it was rebooted to U-Boot's prompt from its serial console, and each run loaded the image, the model and the device tree from the card with the four lines of the entry above. In every run U-Boot's CRC-32 of the loaded image was the built file's (`dec699ed`; check image `bbb43c96`), the model's was `2e1495b4`, and 4 of 4 cores came up. Clock word `0x7fff2076` (1416 MHz), memory at 1332 MHz.
+
+| Run | Image | `/bench` | Prompt, tok/s | Decode, tok/s | Reply |
+| --- | --- | --- | --- | --- | --- |
+| `m1a` | `/llm/image.img` | 3 | 96.47, 96.70, 96.67 | 13.18, 13.20, 13.20 | 47 tokens, the recorded reply, 3 of 3 |
+| `m1s` | `/llm/image.img` | 30 | 96.51 to 96.76 | 13.18 to 13.21 | The recorded reply, 30 of 30 |
+| `m1c` | `/llm/image-check.img` | 5 | 40.5 to 42.0 | 8.48 | The recorded reply, 5 of 5 |
+
+The check image, in which the cores compute every row and each of the NPU's results is compared with theirs: 28,000 NPU tasks, 103,605,696 results compared, none different, none given up. Its rates are not the image's: the cores do all the work twice over.
+
+So main gives what the lab build gave (96.7 and 13.2), with the two-stage output layer in the same image, and its reply on the board is the host build's recording byte for byte. Before D11, on the same clocks: 21.7 tok/s for the prompt and 12.56 for decode.
+
+Not run on the board: the other four reference prompts, a prompt longer than one batch, a console conversation, and the NPU's give-up path (it has never failed to answer).
