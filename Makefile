@@ -16,10 +16,10 @@ CLANG   := clang --target=aarch64-linux-gnu -march=armv8.2-a+dotprod -I. -c
 BUILD   := build
 A55     := qemu-aarch64 -cpu cortex-a55
 
-ENGINE  := math matmul tokenizer transformer
+ENGINE  := math matmul rowq tokenizer transformer
 MODEL   := models/qwen3-0.6b-q8_0.asmbin
 # File-private routines the test driver calls directly.
-PRIVATE := expf4 expf1 sincos64 log64 exp64 g_xq g_xs g_pool
+PRIVATE := expf4 expf1 sincos64 log64 exp64 g_xq g_xs g_pool g_rqx g_rqx1 g_rqs g_rqp
 
 ENGINE_O := $(ENGINE:%=$(BUILD)/engine/%.o) $(BUILD)/engine/smp.o
 T        := $(BUILD)/test
@@ -58,7 +58,7 @@ $(T)/run.o: tests/run.s macros.inc engine/constants.inc
 	@mkdir -p $(T)
 	$(AS) $(ASFLAGS) $< -o $@
 
-KERNELS := math matmul
+KERNELS := math matmul rowq
 $(T)/kt: $(T)/kt.o $(KERNELS:%=$(T)/%.o)
 	ld -static $^ -o $@
 

@@ -115,6 +115,77 @@ fn par_matmul
         b       run
 
 // ----------------------------------------------------------------------------
+// LAB: void par_rowq_add(the same): out += W x.
+// LAB: void par_rowq(const s8 *Wn, const float *S, const float *x, float *out,
+//                    u64 N, u64 K, u64 n, u64 stride)
+// out = W x from the row-scaled copy (engine/rowq.s): the vectors are
+// quantised here, then the cores share out the weights' 16 KiB quarters.
+// ----------------------------------------------------------------------------
+fn par_rowq_add
+        mov     x8, #1
+        b       par_rowq0
+fn par_rowq
+        mov     x8, #0
+par_rowq0:
+        stp     x29, x30, [sp, #-96]!
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        stp     x25, x26, [sp, #64]
+        stp     x27, x28, [sp, #80]
+        mov     x19, x0
+        mov     x27, x1
+        mov     x21, x2
+        mov     x22, x3
+        mov     x23, x4
+        mov     x24, x5
+        mov     x25, x6
+        mov     x26, x7
+        mov     x28, x8
+q_begin:
+        mov     x0, x21                         // each core's largest |x| of its
+        mov     x1, #0                          // sixteens of values,
+        lsr     x2, x24, #4
+        mov     x3, #1 << 33
+        mov     x4, x25
+        mov     x5, x26
+        bl      run
+        mov     x0, x25                         // the scales,
+        bl      rowq_scales
+        mov     x0, x21                         // and the digits
+        mov     x1, #0
+        lsr     x2, x24, #4
+        mov     x3, #1 << 34
+        mov     x4, x25
+        mov     x5, x26
+        bl      run
+        mov     x20, x25
+11:     tst     x20, #3                         // no vector: zeros
+        b.eq    12f
+        mov     x0, x20
+        mov     x1, x24
+        bl      rowq_blank
+        add     x20, x20, #1
+        b       11b
+12:
+q_end:  adrl    x9, g_rqp
+        stp     x27, x28, [x9]
+        mov     x0, x19
+        mov     x1, x22
+        lsr     x2, x23, #3                     // eights of rows
+        orr     x3, x24, #1 << 32
+        mov     x4, x25
+        mov     x5, x26
+        bl      run
+        ldp     x27, x28, [sp, #80]
+        ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #96
+        ret
+
+// ----------------------------------------------------------------------------
 // void par_silu(float *gate, const float *up, u64 n)
 // The job's rows are vectors of four values.
 // ----------------------------------------------------------------------------
@@ -191,7 +262,10 @@ share:  adrl    x9, g_pool
         mov     x3, x4
         b.hi    quant_x                         // (x, vector, first, last)
         b       attn_range                      // (kv_base, pos, first, last)
-4:      mov     x2, x12
+4:      tbnz    x12, #32, 5f
+        tst     x12, #3 << 33
+        b.ne    6f
+        mov     x2, x12
         ldp     x5, x6, [x9, #POOL_N]
         cmp     x5, #1                          // one vector on four cores is
         ccmp    x10, #4, #0, eq                 // shared out by memory bank
@@ -199,6 +273,22 @@ share:  adrl    x9, g_pool
         mov     x3, x14
         mov     x4, x11
         b       matmul_banks                    // (W, out, K, thread, M)
+5:      ldp     x5, x6, [x9, #POOL_N]           // row-scaled: (Wn, out, K, g0, g1, n, stride, thread)
+        and     x2, x12, #0xffffffff
+        mov     x7, #4
+        cmp     x5, #1                          // one vector on four cores is
+        ccmp    x10, #4, #0, eq                 // shared out by memory bank
+        b.ne    rowq_range
+        mov     x3, #0
+        mov     x4, x11
+        mov     x7, x14
+        b       rowq_range
+6:      mov     x1, x3                          // quantising: (x, c0, c1, n, stride, thread)
+        mov     x2, x4
+        ldp     x3, x4, [x9, #POOL_N]
+        mov     x5, x14
+        tbnz    x12, #34, rowq_digits
+        b       rowq_max
 3:      add     x0, x0, x3, lsl #4
         add     x1, x1, x3, lsl #4
         sub     x2, x4, x3

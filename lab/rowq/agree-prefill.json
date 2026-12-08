@@ -1,0 +1,322 @@
+[
+ [
+  19,
+  10,
+  10,
+  10,
+  true,
+  "What is the capital of Australia?",
+  "The capital of Australia is **Canberra**.\n",
+  "The capital of Australia is **Canberra**.\n"
+ ],
+ [
+  23,
+  2,
+  13,
+  19,
+  false,
+  "Write a haiku about rain on a tin roof.",
+  "Raindrops  \nWhispered through the tin roof's crack.\n",
+  "Raindrops on a tin roof,  \nSoft whispers in the sky,  \nA quiet song.\n"
+ ],
+ [
+  24,
+  23,
+  48,
+  48,
+  false,
+  "Explain what a mutex is to a ten-year-old.",
+  "Sure! Here's a simple explanation for a ten-year-old:\n\nA **mutex** is like a special lock that helps protect something from being used at the same time. Imagine you have a toy car, and you want to play with it\n",
+  "Sure! Here's a simple explanation for a ten-year-old:\n\nA **mutex** is like a special lock that only one person can use at a time. It helps keep things safe and orderly. Imagine it's a door that you can\n"
+ ],
+ [
+  20,
+  0,
+  48,
+  27,
+  false,
+  "List three uses for a paperclip.",
+  "Three uses for a paperclip are:\n\n1. To hold or fasten something in place, such as a paperclip to a pen or a paperclip to a notebook.  \n2. To fasten a paper, such as a paper\n",
+  "1. To hold a paper together.  \n2. To fasten a paper.  \n3. To fasten a paper clip.\n"
+ ],
+ [
+  26,
+  6,
+  18,
+  17,
+  false,
+  "Translate 'good morning, how are you?' into French and German.",
+  "\"Bonjour, comment ça va ?\"  \n\"Guten Tag, wie geht es?\"\n",
+  "\"Bonjour, comment ça va?\"  \n\"Guten Tag, wie geht es?\"\n"
+ ],
+ [
+  21,
+  22,
+  22,
+  22,
+  true,
+  "Why is the sky blue? Answer briefly.",
+  "The sky is blue because it contains a mixture of nitrogen and oxygen gases, which scatter light in the atmosphere.\n",
+  "The sky is blue because it contains a mixture of nitrogen and oxygen gases, which scatter light in the atmosphere.\n"
+ ],
+ [
+  34,
+  48,
+  48,
+  48,
+  true,
+  "What is 144 divided by 12, and what is the square root of the result?",
+  "We are asked to:\n\n1. **Divide 144 by 12**  \n   $$\n   \\frac{144}{12} = 12\n   $$\n\n2. **Find the square\n",
+  "We are asked to:\n\n1. **Divide 144 by 12**  \n   $$\n   \\frac{144}{12} = 12\n   $$\n\n2. **Find the square\n"
+ ],
+ [
+  25,
+  37,
+  37,
+  37,
+  true,
+  "Summarise the plot of Romeo and Juliet in two sentences.",
+  "Romeo and Juliet are two young lovers from opposing families, who meet in a tragic love story set in Verona, Italy, where their families are locked in a deadly feud.\n",
+  "Romeo and Juliet are two young lovers from opposing families, who meet in a tragic love story set in Verona, Italy, where their families are locked in a deadly feud.\n"
+ ],
+ [
+  20,
+  19,
+  48,
+  48,
+  false,
+  "Give me a recipe for scrambled eggs.",
+  "Sure! Here's a simple and delicious recipe for **Scrambled Eggs**:\n\n### **Ingredients:**\n- 2 large eggs\n- 1/2 cup milk (or plant-based milk)\n- 1/2 cup chopped\n",
+  "Sure! Here's a simple and delicious recipe for **Scrambled Eggs**:\n\n### **Scrambled Eggs Recipe**\n\n**Ingredients:**\n- 2 large eggs\n- 1/2 cup milk (or plant-based milk)\n\n"
+ ],
+ [
+  21,
+  48,
+  48,
+  48,
+  true,
+  "What is the difference between TCP and UDP?",
+  "TCP (Transmission Control Protocol) and UDP (User Datagram Protocol) are both transport protocols used in networking, but they differ in several key aspects:\n\n### 1. **Purpose**\n- **TCP**: Used for reliable, connection-oriented communication.\n",
+  "TCP (Transmission Control Protocol) and UDP (User Datagram Protocol) are both transport protocols used in networking, but they differ in several key aspects:\n\n### 1. **Purpose**\n- **TCP**: Used for reliable, connection-oriented communication.\n"
+ ],
+ [
+  22,
+  48,
+  48,
+  48,
+  true,
+  "Write a Python function that reverses a string.",
+  "Here's a simple Python function that reverses a string:\n\n```python\ndef reverse_string(s):\n    return s[::-1]\n```\n\n### Example usage:\n```python\nprint(reverse_string(\"hello\"))  # Output: \"olleh\n",
+  "Here's a simple Python function that reverses a string:\n\n```python\ndef reverse_string(s):\n    return s[::-1]\n```\n\n### Example usage:\n```python\nprint(reverse_string(\"hello\"))  # Output: \"olleh\n"
+ ],
+ [
+  28,
+  30,
+  30,
+  30,
+  true,
+  "Who wrote 'Pride and Prejudice', and when was it published?",
+  "The novel *Pride and Prejudice* was written by **Jane Austen**. It was published in **1813**.\n",
+  "The novel *Pride and Prejudice* was written by **Jane Austen**. It was published in **1813**.\n"
+ ],
+ [
+  20,
+  48,
+  48,
+  48,
+  true,
+  "Explain photosynthesis in one paragraph.",
+  "Photosynthesis is the process by which plants, algae, and some bacteria convert light energy from the sun into chemical energy stored in glucose. This process occurs in the chloroplasts of plant cells, which are located in the thylakoid\n",
+  "Photosynthesis is the process by which plants, algae, and some bacteria convert light energy from the sun into chemical energy stored in glucose. This process occurs in the chloroplasts of plant cells, which are located in the thylakoid\n"
+ ],
+ [
+  20,
+  48,
+  48,
+  48,
+  true,
+  "What are the first ten prime numbers?",
+  "The first ten prime numbers are:\n\n1. 2  \n2. 3  \n3. 5  \n4. 7  \n5. 11  \n6. 13  \n7. 17  \n8. \n",
+  "The first ten prime numbers are:\n\n1. 2  \n2. 3  \n3. 5  \n4. 7  \n5. 11  \n6. 13  \n7. 17  \n8. \n"
+ ],
+ [
+  17,
+  48,
+  48,
+  48,
+  true,
+  "Describe the water cycle.",
+  "The **water cycle**, also known as the **hydrological cycle**, is the continuous movement of water on Earth, including the movement between the **surface**, the **atmosphere**, and the **ocean**. It is a natural\n",
+  "The **water cycle**, also known as the **hydrological cycle**, is the continuous movement of water on Earth, including the movement between the **surface**, the **atmosphere**, and the **ocean**. It is a natural\n"
+ ],
+ [
+  24,
+  15,
+  48,
+  48,
+  false,
+  "Write a limerick about a cat who loves cheese.",
+  "Oh, there’s a cat who loves cheese,  \nWith a paws that dance and a paws that dance,  \nHe’s got a cheese he eats with a paws that dance,  \nAnd he’s got a cheese he eats\n",
+  "Oh, there’s a cat who loves cheese,  \nWith a paws full of cream and cheese,  \nHe’s always happy and full of cheer,  \nAnd he’s got a heart full of joy,  \nAnd he’s always happy\n"
+ ],
+ [
+  30,
+  48,
+  48,
+  48,
+  true,
+  "What does the acronym RISC stand for, and how does it differ from CISC?",
+  "The acronym **RISC** stands for **Reduced Instruction Set Computing**. It is a type of computer architecture that is designed to be more efficient and easier to use than **CISC** (Complex Instruction Set Computing). Here's a\n",
+  "The acronym **RISC** stands for **Reduced Instruction Set Computing**. It is a type of computer architecture that is designed to be more efficient and easier to use than **CISC** (Complex Instruction Set Computing). Here's a\n"
+ ],
+ [
+  40,
+  48,
+  48,
+  48,
+  true,
+  "If a train leaves at 3 pm travelling 60 km/h, how far has it gone by 5:30 pm?",
+  "To find out how far the train has traveled by 5:30 pm, we need to calculate the time it has been traveling and then multiply by its speed.\n\n- The train leaves at **3:00 pm**.\n-\n",
+  "To find out how far the train has traveled by 5:30 pm, we need to calculate the time it has been traveling and then multiply by its speed.\n\n- The train leaves at **3:00 pm**.\n-\n"
+ ],
+ [
+  25,
+  48,
+  48,
+  48,
+  true,
+  "Name the planets of the solar system in order from the sun.",
+  "The planets of the solar system, in order from the Sun, are:\n\n1. **Mercury**  \n2. **Venus**  \n3. **Earth**  \n4. **Mars**  \n5. **Jupiter**\n",
+  "The planets of the solar system, in order from the Sun, are:\n\n1. **Mercury**  \n2. **Venus**  \n3. **Earth**  \n4. **Mars**  \n5. **Jupiter**\n"
+ ],
+ [
+  26,
+  14,
+  48,
+  48,
+  false,
+  "What is an interrupt in a computer, and why are interrupts useful?",
+  "An **interrupt** is a signal sent by a device or program to notify the CPU that something important is happening. This is a way for the CPU to respond to events that are not immediately handled by the CPU itself.\n\n### Why are interrupts\n",
+  "An **interrupt** is a signal sent by a device or program to the CPU to request a specific action or operation. It is a way for the CPU to respond to external events or requests without having to pause the execution of the program.\n\n\n"
+ ],
+ [
+  26,
+  14,
+  48,
+  44,
+  false,
+  "Write a short thank-you note to a colleague who covered my shift.",
+  "Dear [Colleague's Name],\n\nThank you for covering my shift! Your dedication and support made a huge difference during the day. I truly appreciate your effort and willingness to help. If there's anything specific I need, feel free to reach\n",
+  "Dear [Colleague's Name],\n\nThank you for covering my shift! I truly appreciate your support and dedication to the team. Your efforts have made a big difference in our work.\n\nWarm regards,  \n[Your Name]\n"
+ ],
+ [
+  21,
+  8,
+  48,
+  48,
+  false,
+  "Explain the rules of chess castling.",
+  "**Chess Castling Rules** are a specific move in chess that allows a king to move from one square to a square adjacent to a rook, but only in a diagonal direction. Here's a clear and concise explanation:\n\n### **What\n",
+  "**Chess Castling Rules** are a special move in chess that allows a king to move from one square to a square adjacent to a rook, but only in a specific way. Here's a clear and concise explanation:\n\n### **What\n"
+ ],
+ [
+  29,
+  40,
+  40,
+  40,
+  true,
+  "What is the boiling point of water at sea level in Celsius, Fahrenheit and Kelvin?",
+  "The boiling point of water at sea level is **100°C** in Celsius, **212°F** in Fahrenheit, and **373.15 K** in Kelvin.\n",
+  "The boiling point of water at sea level is **100°C** in Celsius, **212°F** in Fahrenheit, and **373.15 K** in Kelvin.\n"
+ ],
+ [
+  24,
+  17,
+  48,
+  48,
+  false,
+  "Give three tips for learning a new language as an adult.",
+  "1. **Practice daily**: Consistent practice is key to mastering a language. Even short sessions can make a big difference.  \n2. **Use native speakers**: Engage with native speakers to hear and understand the language naturally.  \n3\n",
+  "1. **Practice daily**: Consistent practice is key to mastering a language. Even a short session each day can make a big difference.  \n2. **Use a language learning app**: Apps like Duolingo, Babbel, or\n"
+ ],
+ [
+  29,
+  48,
+  48,
+  48,
+  true,
+  "What is a linked list, and when would you use one instead of an array?",
+  "A **linked list** is a data structure that consists of a sequence of nodes, where each node contains a value and a pointer to the next node in the sequence. Unlike an **array**, which stores elements in contiguous memory locations, a\n",
+  "A **linked list** is a data structure that consists of a sequence of nodes, where each node contains a value and a pointer to the next node in the sequence. Unlike an **array**, which stores elements in contiguous memory locations, a\n"
+ ],
+ [
+  18,
+  4,
+  48,
+  48,
+  false,
+  "Describe how a refrigerator works.",
+  "A refrigerator works by removing heat from the inside of the refrigerator and transferring it to the outside environment. This process is achieved through a combination of **cooling agents** and **heat exchange**. Here's a simplified description:\n\n1. **\n",
+  "A refrigerator works by using **cold energy** to **cool and preserve food**. Here's a simplified description:\n\n1. **Inside the refrigerator**:  \n   - There is a **cooling system** inside, which uses **electric power\n"
+ ],
+ [
+  26,
+  48,
+  48,
+  48,
+  true,
+  "What is the Pythagorean theorem? Give an example with numbers.",
+  "The **Pythagorean theorem** is a fundamental principle in mathematics that relates the lengths of the sides of a right triangle. It states that in a right-angled triangle, the square of the length of the hypotenuse (the side\n",
+  "The **Pythagorean theorem** is a fundamental principle in mathematics that relates the lengths of the sides of a right triangle. It states that in a right-angled triangle, the square of the length of the hypotenuse (the side\n"
+ ],
+ [
+  21,
+  11,
+  20,
+  19,
+  false,
+  "Compose a two-line poem about autumn leaves.",
+  "Golden leaves fall like whispers in the wind,  \nA fleeting dance of time in the autumn air.\n",
+  "Golden leaves fall like whispers in the wind,  \nA season of change, a quiet song.\n"
+ ],
+ [
+  30,
+  48,
+  48,
+  48,
+  true,
+  "How many days are there in a leap year, and why do we have leap years?",
+  "A **leap year** has **366 days**, not 365. Leap years occur every 4 years, but there are exceptions when the year is divisible by 100, unless it's also divisible by\n",
+  "A **leap year** has **366 days**, not 365. Leap years occur every 4 years, but there are exceptions when the year is divisible by 100, unless it's also divisible by\n"
+ ],
+ [
+  21,
+  4,
+  48,
+  48,
+  false,
+  "What is the difference between weather and climate?",
+  "Weather refers to the small-scale, short-term atmospheric conditions, such as temperature, precipitation, humidity, wind, and other local conditions. It is influenced by factors like local geography, time of day, and season.\n\nClimate, on the other\n",
+  "Weather refers to the short-term atmospheric conditions in a particular place and time, such as temperature, precipitation, humidity, wind, and other conditions. It is influenced by factors like local geography, topography, and local conditions.\n\nClimate, on\n"
+ ],
+ [
+  21,
+  48,
+  48,
+  48,
+  true,
+  "Explain what an operating system kernel does.",
+  "The **operating system kernel** is a core component of a computer system that manages and controls the resources (like memory, CPU, input/output, and file systems) and provides a unified interface for the user and application programs. Here's\n",
+  "The **operating system kernel** is a core component of a computer system that manages and controls the resources (like memory, CPU, input/output, and file systems) and provides a unified interface for the user and application programs. Here's\n"
+ ],
+ [
+  69,
+  48,
+  48,
+  48,
+  true,
+  "I have a meeting at 9, a dentist appointment at 11 and lunch with Sam at 1. Write this as a tidy schedule, then suggest when I could fit in a 45 minute run and explain why that slot is the best one given the other commitments.",
+  "Here is a **tidy schedule**:\n\n- **9:00 AM** – Meeting  \n- **11:00 AM** – Dentist Appointment  \n- **1:00 PM** – Lunch with Sam  \n\n---\n\n\n",
+  "Here is a **tidy schedule**:\n\n- **9:00 AM** – Meeting  \n- **11:00 AM** – Dentist Appointment  \n- **1:00 PM** – Lunch with Sam  \n\n---\n\n\n"
+ ]
+]
