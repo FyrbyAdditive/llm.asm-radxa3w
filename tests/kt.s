@@ -3,8 +3,9 @@
 //
 // Reads a stream of records on stdin, calls one engine routine per record and
 // writes each record's output bytes to stdout. tests/kernels.py compares that
-// with the oracle's bytes; op 40 is this tree's own, for tests/head2.py. The
-// record layout is the one the vectors in
+// with the oracle's bytes; ops 30 to 34 are this tree's own, for
+// tests/rowq.py, and op 40, for tests/head2.py. The record layout is the one
+// the vectors in
 // tests/expected/kernels were recorded with (jpr5/llm.asm aarch64/tests):
 //
 //   +0  u64 op        +8  u64 record length    +16 u64 offset of the output
@@ -300,6 +301,153 @@ h_saxpy:
         call    saxpy_f32
         b       after
 
+h_rq_convert:                                   // a0 W, a1 N, a2 K; out: dst [N K], S [N]
+        buf     x0, A0
+        buf     x1, OUT_OFF
+        ldr     x3, [x19, #A1]
+        ldr     x4, [x19, #A2]
+        mul     x9, x3, x4
+        add     x2, x1, x9
+        call    rowq_convert
+        b       after
+h_rq_quant:                                     // a0 x, a1 K; out: a vector's own digits [2 K], scale
+        mov     x22, #1
+        str     x22, [sp, #-16]!                // one vector
+        buf     x25, A0
+        bl      rq_quant
+        add     sp, sp, #16
+        buf     x0, OUT_OFF
+        adrl    x1, g_rqx1
+        ldr     x2, [x19, #A1]
+        lsl     x2, x2, #1
+        bl      copy
+        adrl    x1, g_rqs
+        mov     x2, #4
+        bl      copy
+        b       after
+// rq_quant: quantise [sp] vectors of a1 or a4 values at x25, as two threads would
+rq_quant:
+        mov     x24, x30
+        ldr     x23, [sp]
+        ldr     x22, [x19, #A4]
+        cmp     x23, #1
+        b.ne    1f
+        ldr     x9, [x19, #0]
+        cmp     x9, #31
+        b.ne    1f
+        ldr     x22, [x19, #A1]
+1:      mov     x0, x25                         // x22 K, x23 n
+        mov     x1, #0
+        lsr     x2, x22, #5
+        mov     x3, x23
+        lsl     x4, x22, #2
+        mov     x5, #0
+        call    rowq_max
+        mov     x0, x25
+        lsr     x1, x22, #5
+        lsr     x2, x22, #4
+        mov     x3, x23
+        lsl     x4, x22, #2
+        mov     x5, #3
+        call    rowq_max
+        mov     x0, x23
+        call    rowq_scales
+        mov     x0, x25
+        mov     x1, #0
+        lsr     x2, x22, #5
+        mov     x3, x23
+        lsl     x4, x22, #2
+        call    rowq_digits
+        mov     x0, x25
+        lsr     x1, x22, #5
+        lsr     x2, x22, #4
+        mov     x3, x23
+        lsl     x4, x22, #2
+        call    rowq_digits
+        ret     x24
+h_rq_matmul:                                    // a0 Wn, a1 S, a2 x [n][K], a3 N, a4 K, a5 n, a6 shares; out [n][N]
+        ldr     x22, [x19, #A5]
+        str     x22, [sp, #-16]!
+        buf     x25, A2
+        bl      rq_quant
+        add     sp, sp, #16
+        ldr     x22, [x19, #A5]
+2:      tst     x22, #3
+        b.eq    21f
+        mov     x0, x22
+        ldr     x1, [x19, #A4]
+        bl      rowq_blank
+        add     x22, x22, #1
+        b       2b
+21:     adrl    x9, g_rqp
+        buf     x10, A1
+        stp     x10, xzr, [x9]
+        mov     x22, #0
+3:      buf     x0, A0
+        buf     x1, OUT_OFF
+        ldr     x2, [x19, #A4]
+        ldr     x9, [x19, #A3]
+        lsr     x9, x9, #3                      // eights of rows, in a6 shares
+        ldr     x10, [x19, #80]
+        mul     x3, x22, x9
+        udiv    x3, x3, x10
+        add     x4, x22, #1
+        mul     x4, x4, x9
+        udiv    x4, x4, x10
+        ldr     x5, [x19, #A5]
+        ldr     x6, [x19, #A3]
+        lsl     x6, x6, #2
+        mov     x7, #4
+        ldr     x11, [x19, #88]                 // a7: by bank, in four shares
+        cbz     x11, 31f
+        mov     x3, #0
+        mov     x4, x9
+        mov     x7, x22
+31:     call    rowq_range
+        add     x22, x22, #1
+        ldr     x9, [x19, #80]
+        cmp     x22, x9
+        b.lo    3b
+        b       after
+
+h_rq_fin:                                       // a0 C [2 n][N], a1 S, a2 x [n][K], a3 N, a4 K, a5 n, a6 add; out [n][N], as given
+        ldr     x22, [x19, #A5]
+        str     x22, [sp, #-16]!
+        buf     x25, A2
+        bl      rq_quant                        // for the vectors' scales
+        add     sp, sp, #16
+        adrl    x9, g_rqp
+        buf     x10, A1
+        ldr     x11, [x19, #80]
+        stp     x10, x11, [x9]
+        mov     x22, #0
+1:      buf     x0, A0                          // the fours of rows, in two shares
+        buf     x1, OUT_OFF
+        ldr     x9, [x19, #A3]
+        lsl     x2, x9, #2
+        lsr     x9, x9, #2
+        mul     x3, x22, x9
+        lsr     x3, x3, #1
+        add     x4, x22, #1
+        mul     x4, x4, x9
+        lsr     x4, x4, #1
+        ldr     x5, [x19, #A5]
+        mov     x6, x2
+        call    rowq_fin
+        add     x22, x22, #1
+        cmp     x22, #2
+        b.lo    1b
+        b       after
+h_rq_row:                                       // a0 a filed row, a1 K; out: the row [K], its scale
+        buf     x0, A0
+        buf     x1, OUT_OFF
+        ldr     x2, [x19, #A1]
+        call    rowq_row
+        buf     x1, OUT_OFF
+        ldr     x2, [x19, #A1]
+        str     s0, [x1, x2]
+        b       after
+
 h_head2:                                        // a0 E, a1 gain, a2 x, a3 N, a4 K, a5 shares; out [N], lower limit, rows redone
         buf     x0, A0
         buf     x1, A1
@@ -402,6 +550,11 @@ ops:
         op      19, h_matmul
         op      20, h_dot
         op      21, h_saxpy
+        op      30, h_rq_convert
+        op      31, h_rq_quant
+        op      32, h_rq_matmul
+        op      33, h_rq_fin
+        op      34, h_rq_row
         op      40, h_head2
         .word   0, 0
 

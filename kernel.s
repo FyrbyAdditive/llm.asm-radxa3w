@@ -96,6 +96,11 @@ fn kernel_main
         mov     x0, #MAP_DEV_LO << 30           // nor is RAM mapped as devices
         mov     x1, #(MAP_DEV_HI - MAP_DEV_LO) << 30
         bl      mem_exclude
+        .ifdef  BOARD_RADXA3W
+        mov     x0, #NPU_MEM                    // nor is the NPU's memory (npu.s)
+        mov     x1, #NPU_MEM_SIZE
+        bl      mem_exclude
+        .endif
         bl      arena_init
 
         adrl    x25, g_opt                      // x25 stays the options, for good
@@ -126,7 +131,11 @@ fn kernel_main
         cbz     x0, 2f
 1:      mov     x0, x9
         bl      fatal
-2:      bl      banner
+2:
+        .ifdef  BOARD_RADXA3W
+        bl      npu_init                        // the NPU and its copy of the weights
+        .endif
+        bl      banner
 
         ldp     x9, x0, [x25, #O_LLM]           // the LLM port: frames, text or off
         cmp     x9, #'o'
@@ -208,6 +217,11 @@ bench:  str     xzr, [x25, #O_POS]
         adr     x0, s_bench
         mov     x1, #s_bench_end - s_bench
         bl      turn
+        .ifdef  BOARD_RADXA3W
+        .ifdef  NPU_CHECK
+        bl      npu_stats                       // the board's verification build: its counts
+        .endif
+        .endif
         b       repl
 help:   adr     x0, s_help
 say:    bl      con_puts

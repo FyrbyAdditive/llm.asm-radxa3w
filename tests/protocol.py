@@ -5,7 +5,7 @@ The image is the BOARD=virt-llm build: QEMU's one UART is the LLM port, on a
 Unix socket, driven by tools/llmserial.py. Checks, by name:
 
   ready      READY at power-on and after PING
-  parity     the five reference prompts give the oracle's bytes and counts
+  parity     the five reference prompts give the recorded bytes and counts
   turns      a follow-up continues the conversation; the reset flag ends it;
              max_tokens 0 is the boot default
   cancel     CANCEL during decode and during prefill
@@ -124,7 +124,7 @@ def check_parity(llm, args):
         need(r.gen_tokens == p["gen_tokens"], f"{p['name']}: {r.gen_tokens} generated tokens")
         need(r.reason == (1 if r.gen_tokens == p["max_tokens"] else 0), f"{p['name']}: stop reason {r.reason}")
         need(r.position == r.prompt_tokens + r.gen_tokens + 2, f"{p['name']}: position {r.position}")
-    return f"{len(prompts)} prompts match the oracle"
+    return f"{len(prompts)} prompts match the recordings"
 
 
 def check_turns(llm, args):
@@ -359,7 +359,7 @@ def check_modes(args):
     need(len(got) == 1 and not qemu.differs(got[0], qemu.expected(p["name"])), "llm_port=text: the typed prompt's reply differs")
     out, _ = qemu.boot(args, "virt", accel, 4, f'llm_port=off prompt="{p["prompt"]}" max_tokens=4 shutdown=1')
     need(out == b"", f"llm_port=off: the port sent {len(out)} bytes")
-    return "text: REPL on the port matches the oracle; off: silent"
+    return "text: REPL on the port matches the recording; off: silent"
 
 
 MAIN = [("ready", check_ready), ("parity", check_parity), ("turns", check_turns), ("cancel", check_cancel),

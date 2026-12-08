@@ -52,7 +52,7 @@
         .equ    TOK_NL2, 271
 
         .equ    MAX_TOKENS, 8192                // prompt and reply buffers
-        .equ    BATCH, 8                        // prompt tokens taken through the layers together
+        .equ    BATCH, 32                       // prompt tokens taken through the layers together, at most
 
 // --- g_ctx: everything is a u64 unless noted ---
         .equ    CTX_DIM, 0                      // the eight header shape fields, in order

@@ -24,6 +24,8 @@ Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM
 
 All comparisons are byte for byte against the oracle: jpr5/llm.asm@251f38d, exact build, on Qwen3-0.6B Q8_0 exported with upstream's exporter (`.asmbin` SHA-256 `14dc92c1...2796`).
 
+Since 8 Dec 2026 (design decision D11) that holds for the verification engine only. The shipped image computes the layers in its own arithmetic, and where a row below says the oracle, the shipped image is now compared with `tests/expected/rowq/`, recordings of that arithmetic made by the host build. What was run on the day is in the log at the end, "On main: row-scaled layers and the NPU".
+
 | What | How | Result |
 | --- | --- | --- |
 | 19 engine routines | Kernel vectors, natively and under `qemu-aarch64 -cpu cortex-a55` | Match |
@@ -57,7 +59,7 @@ All comparisons are byte for byte against the oracle: jpr5/llm.asm@251f38d, exac
 
 ## Size
 
-Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rework.
+Bytes of code and constants per file in the `BOARD=radxa3w` image, on 8 Dec 2026 with the row-scaled layers and the NPU (D11).
 
 | File | Bytes | Budget |
 | --- | --- | --- |
@@ -65,17 +67,21 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, after the rew
 | `fdt.s` | 1,065 | 900 |
 | `drivers.s` | 720 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
-| `smp.s` | 1,004 | 1,100 |
-| `kernel.s` | 3,183 | 6,000 |
+| `smp.s` | 1,444 | 1,100 |
+| `kernel.s` | 3,199 | 6,000 |
 | `serial.s` | 828 | 1,400 |
 | `engine/math.s` | 2,168 | 3,400 |
 | `engine/matmul.s` | 1,868 | 1,400 |
 | `engine/head2.s` | 2,936 | 3,000 |
+| `engine/rowq.s` | 2,800 | 2,900 |
+| `npu.s` | 2,232 | 2,300 |
 | `engine/tokenizer.s` | 436 | 800 |
-| `engine/transformer.s` | 2,040 | 4,500 |
-| **Image** | **17,860** | 40,000 |
+| `engine/transformer.s` | 2,408 | 4,500 |
+| **Image** | **23,716** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. `engine/matmul.s` is over its line by 468: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes, and `matmul_list` and `dequant_x`, which the two-stage output layer calls, are 260. The two-stage output layer (8 Dec 2026, design decision D10) added 3,504 bytes to the image in all. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
+
+The row-scaled layers and the NPU (8 Dec 2026, design decision D11) added 5,856 bytes: `engine/rowq.s` 2,800, `npu.s` 2,232 (968 of them the register list), and 824 in `smp.s`, `engine/transformer.s` and `kernel.s`. `smp.s` is over its line by 344: `par_rowq`, with the quantising jobs and the NPU's part of a matmul, is 440 of its bytes. The `BOARD=virt` image has no NPU code and is 21,220 bytes; the board's check image (`NPU_CHECK=1`) is 24,036.
 
 ## Speed
 
@@ -601,3 +607,27 @@ What path 6 gives up, knowingly:
 
 The exceptions to the design rules this needs are recorded as D11 in `docs/DESIGN.md`.
 
+**On main: row-scaled layers and the NPU (8 Dec 2026, night).** Design decision D11, tag `npu-chosen` for the decision and `npu` for this state. Asked for by Tim Ellis ("then tag and make it so"). No serial log: the board was off, its card in the reader, so **this image has not run on the board yet**. What ran on the board is the lab build it was ported from (`lab/rowq`, the entries above); main differs from it in having the two-stage output layer as well, and in the lab's options and counters being gone.
+
+*What main has now.* `engine/rowq.s`, the row-scaled kernel; `npu.s` and `npu-list.inc`, the NPU, board only; `par_rowq` in `smp.s`; `rowq_init` and the layers' matmuls through it in `engine/transformer.s`; `BATCH` 32 with batches of about one size; `NPU_MEM` kept out of the arena. Described in `docs/DESIGN.md`, sections 4 to 6, 10 and 12.
+
+*Run on the development machine, all passing.*
+
+| Test | Result |
+| --- | --- |
+| `make test`: kernel vectors, head2 | As before |
+| `tests/rowq.py`: the kernel against its arithmetic in numpy | 316 cases natively, 266 on an emulated Cortex-A55, none failed |
+| Verification engine (`ROWQ=0`) against the oracle | Five prompts, with the verification and the `sdot` kernel: match |
+| Shipped engine against `tests/expected/rowq/` | Five prompts at 1, 2, 3, 4 and 8 threads: match |
+| The bench prompt's reply | 47 tokens, the same as the lab build's with decode through the row-scaled kernel, which is what the board gave in run `n7r1` |
+| `make BOARD=virt test-qemu` | Five prompts at 1 and 4 cores, one at 7, the console session, the two failure boots: match |
+| `make test-serial` | All ten groups, with the 1,000-request soak in 94 s |
+| GNU `as` against clang | Same image |
+
+Not run: `make test-a55`, `test-qemu-a55` and `test-serial-a55` (the whole engine on an emulated Cortex-A55), and anything on the board.
+
+*The recordings.* The reference replies changed with the arithmetic: `en-concise-64`, the bench prompt, now ends after 47 tokens where the oracle's reply has 53; the two agree for the first 13. The oracle's are kept in `tests/expected/parity/` for the verification engine.
+
+*On the card.* `/llm/image.img` on the card's root partition is this image, 23,716 bytes; the image that was there, 13,068 bytes of 7 Dec, is kept on the development machine. The model on the card is unchanged.
+
+*To do at the next power-on.* Boot as before, `/bench`: the lab build gave 96.7 tok/s for the prompt, 13.2 for decode and the 47-token reply. Then the check image, `make BOARD=radxa3w NPU_CHECK=1`, whose `/bench` prints how many of the NPU's results were compared with the cores' and how many differed. Save the log under `tests/logs/` and record both here.

@@ -14,6 +14,13 @@
 //                  active core
 //   void par_silu(float *gate, const float *up, u64 n)
 //                  gate = silu(gate) * up, on every active core
+//   void par_rowq(const s8 *Wn, const float *S, const float *x, float *out,
+//                 u64 N, u64 K, u64 n, u64 stride)
+//                  out = W x from a row-scaled copy (engine/rowq.s), all N
+//                  rows, for n vectors, on every active core and, on the
+//                  board, the NPU (npu.s)
+//   void par_rowq_add(the same)
+//                  out += W x
 //   void par_head2(const float *x, float *out)
 //                  the output layer for a greedy pick (engine/head2.s): out's
 //                  largest is the logits' largest, in the same place
@@ -29,7 +36,9 @@
 //   g_online                         u32, cores in the pool
 //
 // Imports: quant_x, matmul_range, matmul_banks, matmul_list, attn_range, silu_mul, head2_prep,
-// head2_range, head2_scan, head2_rows and g_h2 (engine), cpu_off (the
+// head2_range, head2_scan, head2_rows and g_h2, rowq_max, rowq_scales, rowq_digits,
+// rowq_blank, rowq_range and g_rqp (engine); on the board npu_plan, npu_go, npu_wait and
+// npu_fin (npu.s); cpu_off (the
 // caller's way to end a core: PSCI CPU_OFF in the image); for bring-up psci, timer_ns,
 // secondary_entry and g_cpus.
 //
@@ -73,7 +82,10 @@
         .equ    POOL_B, 24                      // out, pos, up, or the vector's number
         .equ    POOL_M, 32                      // rows; kv heads, fours of values, blocks
         .equ    POOL_K, 40                      // row length; 0 attention, 1 silu, 2 quantising; the
-                                                // output layer's 3 first pass, 4 listed rows, 5 copy
+                                                // output layer's 3 first pass, 4 listed rows, 5 copy;
+                                                // with bit 32 a row-scaled matmul's row length, bit
+                                                // 33 its vectors' maxima, 34 their digits, 38 the
+                                                // NPU's sums
         .equ    POOL_N, 48                      // vectors
         .equ    POOL_STRIDE, 56                 // bytes from one vector's out to the next's
 
@@ -120,6 +132,150 @@ fn par_matmul
         ldp     x19, x20, [sp, #16]
         ldp     x29, x30, [sp], #80
         b       run
+
+// ----------------------------------------------------------------------------
+// void par_rowq_add(the same): out += W x.
+// void par_rowq(const s8 *Wn, const float *S, const float *x, float *out,
+//               u64 N, u64 K, u64 n, u64 stride)
+// The vectors are quantised first, in three steps: each core's largest |x|
+// of its sixteens of values, the scales from those, the digits. Then the
+// rows, in eights; a decode step's are shared out by the 16 KiB quarter of
+// memory their weights start in (rowq_range), a prompt batch's evenly.
+//
+// On the board the NPU takes the matrix's first rows at the same time, as
+// many as npu_go says, and the cores the rest; when both are done the cores
+// turn its sums into results, in fours of rows (job bit 38). If it does not
+// answer, the cores compute its rows as well. With NPU_CHECK=1, the board's
+// verification build, the cores compute every row and each of the NPU's
+// results is compared with theirs (npu.s).
+// ----------------------------------------------------------------------------
+fn par_rowq_add
+        mov     x8, #1
+        b       par_rowq0
+fn par_rowq
+        mov     x8, #0
+par_rowq0:
+        stp     x29, x30, [sp, #-96]!
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        stp     x25, x26, [sp, #64]
+        stp     x27, x28, [sp, #80]
+        mov     x19, x0
+        mov     x27, x1
+        mov     x21, x2
+        mov     x22, x3
+        mov     x23, x4
+        mov     x24, x5
+        mov     x25, x6
+        mov     x26, x7
+        mov     x28, x8
+        .ifdef  BOARD_RADXA3W
+        mov     x0, x23                         // the NPU's share, and where its
+        mov     x1, x24                         // copy of the digits goes
+        mov     x2, x25
+        bl      npu_plan
+        .endif
+        mov     x0, x21                         // each core's largest |x|,
+        mov     x1, #0
+        lsr     x2, x24, #4
+        mov     x3, #1 << 33
+        mov     x4, x25
+        mov     x5, x26
+        bl      run
+        mov     x0, x25                         // the scales,
+        bl      rowq_scales
+        mov     x0, x21                         // and the digits
+        mov     x1, #0
+        lsr     x2, x24, #4
+        mov     x3, #1 << 34
+        mov     x4, x25
+        mov     x5, x26
+        bl      run
+        mov     x20, x25
+1:      tst     x20, #3                         // no vector: zeros
+        b.eq    2f
+        mov     x0, x20
+        mov     x1, x24
+        bl      rowq_blank
+        add     x20, x20, #1
+        b       1b
+2:      adrl    x21, g_rqp
+        .ifdef  BOARD_RADXA3W
+        bl      npu_go                          // the NPU has the first x20 rows
+        mov     x20, x0
+        .ifdef  NPU_CHECK
+        mov     x0, x22
+        mov     x1, x20
+        mov     x2, x25
+        mov     x3, x26
+        bl      npu_check0
+        stp     x27, x28, [x21]
+        mov     x0, x19
+        mov     x1, x22
+        lsr     x2, x23, #3
+        .else
+        add     x10, x27, x20, lsl #2           // and the cores the rest
+        stp     x10, x28, [x21]
+        madd    x0, x20, x24, x19
+        add     x1, x22, x20, lsl #2
+        sub     x2, x23, x20
+        lsr     x2, x2, #3
+        .endif
+        .else
+        stp     x27, x28, [x21]
+        mov     x0, x19
+        mov     x1, x22
+        lsr     x2, x23, #3                     // eights of rows
+        .endif
+        orr     x3, x24, #1 << 32
+        mov     x4, x25
+        mov     x5, x26
+        bl      run
+        .ifdef  BOARD_RADXA3W
+        cbz     x20, 4f
+        stp     x27, x28, [x21]
+        bl      npu_wait
+        cbnz    x0, 3f
+        .ifdef  NPU_CHECK
+        mov     x0, #NPU_T                      // its sums to a place of their own,
+        lsl     x5, x20, #2                     // and compared
+        .else
+        mov     x0, x22                         // its sums into out, in fours of rows
+        mov     x5, x26
+        .endif
+        mov     x1, #0
+        lsr     x2, x20, #2
+        mov     x3, #1 << 38
+        mov     x4, x25
+        bl      run
+        .ifdef  NPU_CHECK
+        mov     x0, x22
+        mov     x1, x20
+        mov     x2, x25
+        mov     x3, x26
+        bl      npu_check1
+        .endif
+        b       4f
+3:
+        .ifndef NPU_CHECK
+        mov     x0, x19                         // it did not answer: its rows on the cores
+        mov     x1, x22
+        lsr     x2, x20, #3
+        orr     x3, x24, #1 << 32
+        mov     x4, x25
+        mov     x5, x26
+        bl      run
+        .endif
+4:
+        .endif
+        ldp     x27, x28, [sp, #80]
+        ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #96
+        ret
 
 // ----------------------------------------------------------------------------
 // void par_head2(const float *x, float *out)
@@ -257,7 +413,14 @@ share:  adrl    x9, g_pool
         mov     x1, x4                          // (q0, q1, thread)
         mov     x2, x14
         b       head2_rows
-41:     mov     x2, x12
+41:
+        .ifdef  BOARD_RADXA3W
+        tbnz    x12, #38, 10f
+        .endif
+        tbnz    x12, #32, 8f
+        tst     x12, #3 << 33
+        b.ne    9f
+        mov     x2, x12
         ldp     x5, x6, [x9, #POOL_N]
         cmp     x5, #1                          // one vector on four cores is
         ccmp    x10, #4, #0, eq                 // shared out by memory bank
@@ -265,6 +428,28 @@ share:  adrl    x9, g_pool
         mov     x3, x14
         mov     x4, x11
         b       matmul_banks                    // (W, out, K, thread, M)
+8:      ldp     x5, x6, [x9, #POOL_N]           // row-scaled: (Wn, out, K, g0, g1, n, stride, thread)
+        and     x2, x12, #0xffffffff
+        mov     x7, #4
+        cmp     x5, #1                          // one vector on four cores is
+        ccmp    x10, #4, #0, eq                 // shared out by memory bank
+        b.ne    rowq_range
+        mov     x3, #0
+        mov     x4, x11
+        mov     x7, x14
+        b       rowq_range
+9:      mov     x1, x3                          // its vectors: (x, c0, c1, n, stride, thread)
+        mov     x2, x4
+        ldp     x3, x4, [x9, #POOL_N]
+        mov     x5, x14
+        tbnz    x12, #34, rowq_digits
+        b       rowq_max
+        .ifdef  BOARD_RADXA3W
+10:     mov     x1, x3                          // the NPU's sums: (out, q0, q1, n, stride)
+        mov     x2, x4
+        ldp     x3, x4, [x9, #POOL_N]
+        b       npu_fin
+        .endif
 3:      add     x0, x0, x3, lsl #4
         add     x1, x1, x3, lsl #4
         sub     x2, x4, x3

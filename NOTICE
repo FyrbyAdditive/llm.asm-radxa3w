@@ -21,6 +21,12 @@ No file was copied; every routine was rewritten to docs/DESIGN.md.
   engine/constants.inc  alesha-pro/llm.asm shared/constants.inc
   smp.s                 alesha-pro/llm.asm 02-baremetal-os/smp.asm
   engine/head2.s        ours
+  engine/rowq.s         ours
+  npu.s                 ours; where the NPU's registers are, after the
+                        Rocket driver in Linux (drivers/accel/rocket)
+  npu-list.inc          data, not code: the register values of one matmul
+                        task as Rockchip's librknnrt 2.3.0 submitted it,
+                        traced on the board (docs/DESIGN.md, D11)
   serial.s, tools/llmserial.py
                         ours; COBS after Cheshire and Baker (1999)
   boot.s, drivers.s, runtime.s, kernel.s

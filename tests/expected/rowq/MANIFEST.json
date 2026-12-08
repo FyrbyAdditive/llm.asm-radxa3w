@@ -1,0 +1,56 @@
+{
+  "sampling": "greedy (temp 0)",
+  "threads_checked": [
+    1,
+    4
+  ],
+  "arithmetic": "row-scaled layers (docs/DESIGN.md D11), recorded from this tree's host build",
+  "model_sha256": "14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796",
+  "prompts": [
+    {
+      "name": "phase1-cache-64",
+      "prompt": "Explain the difference between L1, L2, and L3 CPU caches and why cache locality matters.",
+      "max_tokens": 64,
+      "think": false,
+      "prompt_tokens": 34,
+      "gen_tokens": 64,
+      "text_sha256": "0cb6b6da46fbb827c8f7e0622fac79de0c3893131ccab17d6ede6d8277a3102e"
+    },
+    {
+      "name": "en-concise-64",
+      "prompt": "Explain how a CPU cache works in 3 concise sentences.",
+      "max_tokens": 64,
+      "think": false,
+      "prompt_tokens": 25,
+      "gen_tokens": 47,
+      "text_sha256": "6d6ffb141c815ee47d38544fee7fdd34eb76bff1fe7f2ab928629af3bbdcb22a"
+    },
+    {
+      "name": "ru-utf8-64",
+      "prompt": "Объясни в двух предложениях, как работает стек вызовов в процессоре.",
+      "max_tokens": 64,
+      "think": false,
+      "prompt_tokens": 33,
+      "gen_tokens": 64,
+      "text_sha256": "48f7b69ecb9942aa02089e2383e5329ec8686e3500c726b72639a868474fbc91"
+    },
+    {
+      "name": "logic-math-96",
+      "prompt": "If Alice has 3 apples and Bob gives her 4 more, then she eats 2, how many apples does Alice have?",
+      "max_tokens": 96,
+      "think": false,
+      "prompt_tokens": 39,
+      "gen_tokens": 96,
+      "text_sha256": "38af6d1abb3f11601c653b808c2efedba41bed944ae18cde0a957cb8a486814b"
+    },
+    {
+      "name": "think-mode-192",
+      "prompt": "What is 17 * 23?",
+      "max_tokens": 192,
+      "think": true,
+      "prompt_tokens": 18,
+      "gen_tokens": 192,
+      "text_sha256": "a6711c72088000c15a322ce186beaf07cce66abf952a16c91d0b6642cc8c55e8"
+    }
+  ]
+}

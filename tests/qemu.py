@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Boot the image in QEMU and compare what it generates with the oracle.
+"""Boot the image in QEMU and compare what it generates with the recorded replies
+(tests/expected/rowq for the shipped image; --expected tests/expected/parity, the
+oracle's, for the EXACT=1 image).
 
 Each configuration is a machine (accelerator, entry level, cores) and a set of
 checks:
@@ -22,7 +24,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EXPECTED = os.path.join(HERE, "expected", "parity")
+EXPECTED = os.path.join(HERE, "expected", "rowq")       # the shipped engine's replies; --expected for another set
 
 KVM = ["-accel", "kvm", "-cpu", "host"]
 TCG = ["-accel", "tcg,thread=multi", "-cpu", "cortex-a55"]
@@ -94,15 +96,18 @@ def quote(s):
 
 
 def main():
+    global EXPECTED
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", required=True)
     ap.add_argument("--model", required=True)
     ap.add_argument("--config", default=",".join(DEFAULT))
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--expected", default=EXPECTED)
     args = ap.parse_args()
     if args.list:
         print("\n".join(CONFIGS))
         return
+    EXPECTED = args.expected
     prompts = json.load(open(os.path.join(EXPECTED, "MANIFEST.json")))["prompts"]
     failed = False
 

@@ -6,8 +6,11 @@
 #   make test-qemu  boot it in QEMU and compare with the oracle
 #   make test-serial  the LLM port's protocol, in QEMU (BOARD=virt-llm image)
 #   make test       kernel vectors (native and emulated Cortex-A55), source checks,
-#                   and whole-engine parity with the oracle on the real model
-#   make test-a55   whole-engine parity under an emulated Cortex-A55 (slow)
+#                   whole-engine parity of the verification builds with the oracle
+#                   on the real model, and the shipped engine's replies against
+#                   their recordings
+#   make test-a55   the whole-engine comparisons under an emulated Cortex-A55 (slow)
+#   make refs       record the shipped engine's replies again (tests/expected/rowq)
 #   make size       bytes per file in the image
 
 AS      := as
@@ -16,10 +19,10 @@ CLANG   := clang --target=aarch64-linux-gnu -march=armv8.2-a+dotprod -I. -c
 BUILD   := build
 A55     := qemu-aarch64 -cpu cortex-a55
 
-ENGINE  := math matmul head2 tokenizer transformer
+ENGINE  := math matmul rowq head2 tokenizer transformer
 MODEL   := models/qwen3-0.6b-q8_0.asmbin
 # File-private routines the test driver calls directly.
-PRIVATE := expf4 expf1 sincos64 log64 exp64 g_xq g_xs g_pool g_h2l
+PRIVATE := expf4 expf1 sincos64 log64 exp64 g_xq g_xs g_pool g_rqx g_rqx1 g_rqs g_rqp g_h2l
 
 ENGINE_O := $(ENGINE:%=$(BUILD)/engine/%.o) $(BUILD)/engine/smp.o
 T        := $(BUILD)/test
@@ -45,6 +48,12 @@ $(BUILD)/engine/matmul-exact.o: engine/matmul.s macros.inc
 	@mkdir -p $(@D)
 	$(AS) $(ASFLAGS) --defsym EXACT=1 $< -o $@
 
+# The verification engine: upstream's arithmetic in every matmul of the layers
+# (ROWQ=0), which is what matches the oracle (docs/DESIGN.md, D11 and section 12).
+$(BUILD)/engine/transformer-ref.o: engine/transformer.s macros.inc engine/constants.inc
+	@mkdir -p $(@D)
+	$(AS) $(ASFLAGS) --defsym ROWQ=0 $< -o $@
+
 # kt: the shipped engine. kt-exact: the same with the verification kernel.
 $(T)/%.o: $(BUILD)/engine/%.o
 	@mkdir -p $(T)
@@ -58,22 +67,27 @@ $(T)/run.o: tests/run.s macros.inc engine/constants.inc
 	@mkdir -p $(T)
 	$(AS) $(ASFLAGS) $< -o $@
 
-KERNELS := math matmul head2
+KERNELS := math matmul rowq head2
 $(T)/kt: $(T)/kt.o $(KERNELS:%=$(T)/%.o)
 	ld -static $^ -o $@
 
 $(T)/kt-exact: $(T)/kt.o $(patsubst %,$(T)/%.o,$(KERNELS:matmul=matmul-exact))
 	ld -static $^ -o $@
 
-# run: the whole engine as a Linux program. run-exact: with the verification kernel.
+# run: the whole engine as a Linux program, as shipped. run-ref: the verification
+# engine, upstream's arithmetic. run-exact: that with the verification kernel too.
 # --gc-sections drops smp.s's bring-up code (.text.init), which needs the platform.
+REF := $(ENGINE:transformer=transformer-ref)
 $(T)/run: $(T)/run.o $(ENGINE:%=$(T)/%.o) $(T)/smp.o
 	ld -static --gc-sections $^ -o $@
 
-$(T)/run-exact: $(T)/run.o $(patsubst %,$(T)/%.o,$(ENGINE:matmul=matmul-exact)) $(T)/smp.o
+$(T)/run-ref: $(T)/run.o $(REF:%=$(T)/%.o) $(T)/smp.o
 	ld -static --gc-sections $^ -o $@
 
-test: $(T)/kt $(T)/kt-exact $(T)/run $(T)/run-exact
+$(T)/run-exact: $(T)/run.o $(patsubst %,$(T)/%.o,$(REF:matmul=matmul-exact)) $(T)/smp.o
+	ld -static --gc-sections $^ -o $@
+
+test: $(T)/kt $(T)/kt-exact $(T)/run $(T)/run-ref $(T)/run-exact
 	@echo "== kernel vectors, native"
 	@python3 tests/kernels.py --driver $(T)/kt --sdot
 	@echo "== kernel vectors, $(A55)"
@@ -85,38 +99,54 @@ test: $(T)/kt $(T)/kt-exact $(T)/run $(T)/run-exact
 	@python3 tests/head2.py --driver $(T)/kt
 	@python3 tests/head2.py --driver $(T)/kt --run "$(A55)"
 	@python3 tests/head2.py --driver $(T)/kt-exact
+	@echo "== the row-scaled kernel against its arithmetic in numpy, native and $(A55)"
+	@python3 tests/rowq.py --driver $(T)/kt --model $(MODEL)
+	@python3 tests/rowq.py --driver $(T)/kt --run "$(A55)"
 	@sh tests/checks.sh $(BUILD)
-	@echo "== parity with the oracle, verification build (EXACT=1)"
+	@echo "== parity with the oracle, verification engine (ROWQ=0) and kernel (EXACT=1)"
 	@python3 tests/parity.py --run $(T)/run-exact --model $(MODEL) --threads 1,4
-	@echo "== parity with the oracle, shipped sdot kernel"
-	@python3 tests/parity.py --run $(T)/run --model $(MODEL) --threads 1,2,3,4,8
+	@echo "== parity with the oracle, verification engine (ROWQ=0), sdot kernel"
+	@python3 tests/parity.py --run $(T)/run-ref --model $(MODEL) --threads 1,2,3,4,8
+	@echo "== the shipped engine (row-scaled layers) against its recorded replies"
+	@python3 tests/parity.py --run $(T)/run --model $(MODEL) --threads 1,2,3,4,8 --expected tests/expected/rowq
 
-# Whole-engine parity on the real model under an emulated Cortex-A55: about
-# five minutes, so not part of `make test`.
-test-a55: $(T)/run $(T)/run-exact
-	python3 tests/parity.py --run $(T)/run --model $(MODEL) --threads 4 --prefix "$(A55)"
+# The whole-engine comparisons on the real model under an emulated Cortex-A55:
+# several minutes, so not part of `make test`.
+test-a55: $(T)/run $(T)/run-ref $(T)/run-exact
+	python3 tests/parity.py --run $(T)/run --model $(MODEL) --threads 4 --prefix "$(A55)" --expected tests/expected/rowq
+	python3 tests/parity.py --run $(T)/run-ref --model $(MODEL) --threads 4 --prefix "$(A55)"
 	python3 tests/parity.py --run $(T)/run-exact --model $(MODEL) --threads 4 --prefix "$(A55)"
+
+# Record the shipped engine's replies: its arithmetic is its own (D11), so the
+# host build at 1 and 4 threads is where they come from. Run after a change
+# that is meant to change them, and say so in the commit.
+refs: $(T)/run
+	python3 tests/record_rowq.py --run $(T)/run --model $(MODEL)
 
 # --- the image -------------------------------------------------------------
 # BOARD=virt (QEMU, the default) or BOARD=radxa3w. EXACT=1 links the verification
-# kernel. Every platform file is also assembled with clang and compared.
+# kernel and engine. NPU_CHECK=1, for the board: the cores compute every row and
+# each result of the NPU is compared with theirs; /bench prints the counts.
+# Every platform file is also assembled with clang and compared.
 BOARD    ?= virt
 EXACT    ?= 0
-PLATFORM := boot fdt drivers runtime smp kernel serial
-I        := $(BUILD)/$(BOARD)$(if $(filter 1,$(EXACT)),-exact)
+NPU_CHECK ?= 0
+PLATFORM := boot fdt drivers runtime smp kernel serial npu
+I        := $(BUILD)/$(BOARD)$(if $(filter 1,$(EXACT)),-exact)$(if $(filter 1,$(NPU_CHECK)),-check)
+CHECKSYM := $(if $(filter 1,$(NPU_CHECK)),NPU_CHECK,NPU_CHECK_OFF)
 BOARDSYM := $(if $(filter radxa3w,$(BOARD)),BOARD_RADXA3W,$(if $(filter virt-llm,$(BOARD)),BOARD_VIRT_LLM,BOARD_VIRT))
 IMAGE_O  := $(PLATFORM:%=$(I)/%.o) $(ENGINE:%=$(I)/%.o)
 
-$(I)/%.o: %.s macros.inc board.inc engine/constants.inc
+$(I)/%.o: %.s macros.inc board.inc engine/constants.inc npu-list.inc
 	@mkdir -p $(I)/clang
-	$(AS) $(ASFLAGS) --defsym $(BOARDSYM)=1 $< -o $@
-	@$(CLANG) -Wa,-defsym,$(BOARDSYM)=1 $< -o $(I)/clang/$*.o
+	$(AS) $(ASFLAGS) --defsym $(BOARDSYM)=1 --defsym $(CHECKSYM)=1 $< -o $@
+	@$(CLANG) -Wa,-defsym,$(BOARDSYM)=1 -Wa,-defsym,$(CHECKSYM)=1 $< -o $(I)/clang/$*.o
 	@objcopy -O binary -j .text -j .text.boot -j .text.init $@ $@.gas.bin && objcopy -O binary -j .text -j .text.boot -j .text.init $(I)/clang/$*.o $@.clang.bin \
 	  && cmp $@.gas.bin $@.clang.bin || { echo "$<: GNU as and clang disagree"; rm -f $@; exit 1; }
 
 $(I)/%.o: engine/%.s macros.inc engine/constants.inc
 	@mkdir -p $(I)
-	$(AS) $(ASFLAGS) --defsym EXACT=$(EXACT) $< -o $@
+	$(AS) $(ASFLAGS) --defsym EXACT=$(EXACT) --defsym ROWQ=$(if $(filter 1,$(EXACT)),0,1) $< -o $@
 
 $(I)/image.elf: $(IMAGE_O) link.ld
 	ld -T link.ld --no-warn-rwx-segments $(IMAGE_O) -o $@
@@ -131,11 +161,12 @@ image: $(I)/image.img
 # Boot the image in QEMU and compare with the oracle: KVM at 1, 4 and 7 cores,
 # with a scripted console session. test-qemu-a55 adds an emulated Cortex-A55
 # entered at EL1 and at EL2 (about 20 minutes).
+QREF := tests/expected/$(if $(filter 1,$(EXACT)),parity,rowq)
 test-qemu: $(I)/image.img
-	python3 tests/qemu.py --image $< --model $(MODEL)
+	python3 tests/qemu.py --image $< --model $(MODEL) --expected $(QREF)
 
 test-qemu-a55: $(I)/image.img
-	python3 tests/qemu.py --image $< --model $(MODEL) --config a55-el2-4,a55-el1-4,a55-el2-1,a55-el1-1
+	python3 tests/qemu.py --image $< --model $(MODEL) --expected $(QREF) --config a55-el2-4,a55-el1-4,a55-el2-1,a55-el1-1
 
 # The LLM port's protocol, on the image whose one UART is that port (about
 # four minutes under KVM). test-serial-a55: a shorter pass on an emulated
@@ -162,4 +193,4 @@ clean:
 	rm -rf $(BUILD)/engine $(BUILD)/clang $(BUILD)/test $(BUILD)/virt* $(BUILD)/radxa3w*
 
 .DELETE_ON_ERROR:
-.PHONY: all test test-a55 test-qemu test-qemu-a55 test-serial test-serial-a55 size run clean image
+.PHONY: all test test-a55 refs test-qemu test-qemu-a55 test-serial test-serial-a55 size run clean image

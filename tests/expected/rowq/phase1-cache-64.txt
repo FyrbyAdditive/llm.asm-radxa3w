@@ -1,0 +1,5 @@
+The **L1, L2, and L3 CPU caches** are **levels of memory cache** in a computer's CPU architecture, each designed to improve performance by reducing the number of instructions that must be fetched from main memory. Here's a breakdown of their differences and the importance of **cache locality**:
+
+---
+
+

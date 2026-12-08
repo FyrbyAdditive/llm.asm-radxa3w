@@ -1,0 +1,1 @@
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.

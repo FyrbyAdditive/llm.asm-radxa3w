@@ -107,24 +107,28 @@ A file may define a macro of its own for a kernel body that is repeated with dif
 | `fdt.s` | Device-tree reader: `/memory`, `/reserved-memory` and the memory reservation block, `/chosen` bootargs and initrd range, `/cpus` core list, `/psci` method | None upstream (Multiboot); written fresh |
 | `drivers.s` | UART access for two ports (16550 on the board, PL011 on `virt`), generic timer, PSCI reset and power-off, `con_*` console output and line input | Upstream `drivers.asm`, written fresh |
 | `runtime.s` | Arena, model binding, bootargs parsing, number parsing and printing | Upstream `runtime.asm` |
-| `smp.s` | Core discovery and PSCI start, spin-barrier pool, `par_matmul`, `par_attn`, `par_silu`, `par_head2`, `smp_stop` | Upstream `smp.asm` |
+| `smp.s` | Core discovery and PSCI start, spin-barrier pool, `par_matmul`, `par_rowq`, `par_attn`, `par_silu`, `par_head2`, `smp_stop` | Upstream `smp.asm` |
 | `kernel.s` | Banner, REPL, slash commands, chat loop, generation loop shared by both ports | Upstream `kernel.asm` |
 | `serial.s` | LLM port: COBS, CRC, frame receive and send, request handling | Ours; no reference |
+| `npu.s` | Board only: the RK3566's NPU. Power and reset, the layers' weights a third time in its layout, the share of each row-scaled matmul it takes, start, wait and give-up, its sums into results (D11) | Ours; register places from Linux's Rocket driver, the task's shape entries measured on the board |
+| `npu-list.inc` | The register list of one NPU matmul task: 113 values and the tail | Data traced from Rockchip's librknnrt 2.3.0 (D11); credited, not rewritten |
 | `board.inc` | Assemble-time constants for `BOARD=radxa3w` or `BOARD=virt` | Ours |
 | `macros.inc` | The macros above | Ours |
 | `engine/constants.inc` | `.asmbin` header, tokenizer and context struct offsets | Upstream `shared/constants.inc` |
 | `engine/math.s`, `matmul.s`, `tokenizer.s`, `transformer.s` | The inference engine | Upstream `shared/*.asm` as specification; jpr5 `aarch64/*.s` as the A64 form |
 | `engine/head2.s` | The output layer in two stages for a greedy pick: the coarse copy, its first pass, the list of rows to redo (D10) | Ours; no reference |
+| `engine/rowq.s` | The layers' matmuls: the row-scaled copy of a matrix, 15-bit activations as two int8 digits, the kernel, the NPU's sums into results (D11) | Ours; no reference |
 | `tests/` | Linux test driver, kernel vector runner, QEMU and hardware tests | Ours |
 
 ### What the engine needs from outside
 
-Rule 4 forbids a syscall-shaped shim. Upstream's bare-metal build keeps one (`sys_mmap_anon`, `sys_write_all`, `sys_clock_ns` in `runtime.asm`); we do not. The engine has five imports, all plain functions:
+Rule 4 forbids a syscall-shaped shim. Upstream's bare-metal build keeps one (`sys_mmap_anon`, `sys_write_all`, `sys_clock_ns` in `runtime.asm`); we do not. The engine has six imports, all plain functions:
 
 | Import | Provided by | Purpose |
 | --- | --- | --- |
 | `arena_alloc(size) -> ptr` | `runtime.s` | 64-byte-aligned memory, never freed and not cleared: the engine writes every buffer before it reads it |
 | `par_matmul(W, x, out, M, K, n, stride)` | `smp.s` | Quantise each of `n` vectors once (`x` and `out` of each are `stride` bytes after the one before), a job a vector with `quant_x` over its blocks on all cores, then run `matmul_range` over all rows on all cores (one vector on four cores: `matmul_banks`, below) |
+| `par_rowq(Wn, S, x, out, N, K, n, stride)`, `par_rowq_add` | `smp.s` | A layer's matmul from its row-scaled copy (D11): quantise the `n` vectors to 15 bits on all cores, then `rowq_range` over all rows on all cores; `par_rowq_add` adds the result to `out`. On the board the NPU takes the first rows of each (`npu.s`) |
 | `par_attn(kv_base, pos, n_kv_heads)` | `smp.s` | Run `attn_range` over all kv heads on all cores; a kv head's query heads go with it |
 | `par_silu(gate, up, n)` | `smp.s` | Run `silu_mul` over the `n` values on all cores |
 | `par_head2(x, out)` | `smp.s` | The output layer for a greedy pick: quantise `x` as `par_matmul` does, `head2_range` over all rows on all cores, then `matmul_list` over the rows `head2_scan` listed |
@@ -178,6 +182,8 @@ Allocation is a bump pointer. Nothing is ever freed. In order:
 
 On the board U-Boot loads the model at `0x1218_0000`, so it ends near `0x3878_0000`, and the largest free range on a 2 GB board is from there to the top of RAM: about 1.1 GiB less whatever the firmware reserves. To confirm in M5 from the real device tree.
 
+Since D11 two more things take memory on the board. `kernel.s` takes `NPU_MEM`, 528 MiB at `0x3f00_0000`, out of the usable ranges before the arena is chosen: the NPU's register list, its vectors and sums, and 420 MiB of weights in its layout. It has no IOMMU set up, so all of it lies below 4 GiB. And `rowq_init` takes 420 MiB of the arena for the cores' row-scaled copies. Together with the engine's buffers that is about 870 MiB of arena; the board has 8 GiB, and an image that finds less stops at start-up with `fatal: not enough RAM`.
+
 ### Stacks and BSS
 
 | Item | Size |
@@ -218,7 +224,7 @@ The banner prints online and detected cores, as upstream's does. Nothing about c
 
 The pool is upstream's: lock-free, the boot core working alongside the others. One difference: a worker with no job sleeps in `wfe` and the publisher's `sev` wakes it, where upstream's workers spin; measured on the board, `/bench` is no slower for it.
 
-- **Job block.** One shared record: weights, input, output, row count `M`, width `K`, on its own 64-byte line with the generation counter. `K = 0` marks an attention job, where `M` is the kv head count; `K = 1` a SiLU job, `M` in fours of values; `K = 2` the quantising of one input vector, `M` in 32-value blocks. `K = 3`, `4` and `5` are the output layer's jobs (D10): its first pass, `M` in fours of rows; the listed rows, `M` their count; and the building of its coarse copy, once.
+- **Job block.** One shared record: weights, input, output, row count `M`, width `K`, on its own 64-byte line with the generation counter. `K = 0` marks an attention job, where `M` is the kv head count; `K = 1` a SiLU job, `M` in fours of values; `K = 2` the quantising of one input vector, `M` in 32-value blocks. `K = 3`, `4` and `5` are the output layer's jobs (D10): its first pass, `M` in fours of rows; the listed rows, `M` their count; and the building of its coarse copy, once. A bit above the low 32 of `K` marks a row-scaled job (D11), with the width still in the low half: bit 32 the rows, `M` in eights; bits 33 and 34 the two passes of quantising, `M` in sixteens of values; bit 38, on the board, the NPU's sums into results, `M` in fours of rows.
 - **Publish.** The caller fills the job block and increments the generation with `ldaddal` (upstream: `lock xadd`), then `sev`.
 - **Worker.** Reads the generation with `ldar`, with `wfe` between reads (upstream: plain load, sufficient under x86 ordering). On a change it checks the stop flag, runs its slice if its thread number is below the active count, and writes the generation it served to its own done flag with `stlr`. Each done flag has a 64-byte line to itself.
 - **Boot core.** Runs slice 0, then spins on each worker's done flag in turn until it equals the new generation.
@@ -228,9 +234,15 @@ The pool is upstream's: lock-free, the boot core working alongside the others. O
 
 `par_matmul` quantises the input vectors once before publishing the matmul, as upstream's `tp_matmul_q8_0` does for its one. Upstream does that, and SiLU, on the calling core. On the RK3566 the calling core then spends most of the time fetching lines the other cores have just written, so both are pool jobs here, split so that a core mostly reads what it wrote (docs/RADXA3W.md, 7 Dec 2026). Attention is split by kv head, not query head: the query heads sharing a kv head walk its part of the cache together, a position at a time, so the cache is read once.
 
-**Batched prefill (added 7 Dec 2026; not upstream's).** `forward_n` takes up to `BATCH` (8) prompt tokens through the layers together. Each matrix is read from memory once for the batch: `matmul_range` takes the rows 8 KiB of weights at a time and uses each chunk for every token's vector while it is in the L1 cache. Everything else runs a token at a time on that token's own set of buffers, so each token's arithmetic, and the reply, is what `forward` alone gives. Decode is `forward`, a batch of one. The console and the LLM port are polled once per batch during prefill.
+**Batched prefill (added 7 Dec 2026; not upstream's).** `forward_n` takes up to `BATCH` (32 since D11; 8 before) prompt tokens through the layers together, and splits a longer prompt into batches of about one size. Each matrix is read from memory once for the batch: `matmul_range` takes the rows 8 KiB of weights at a time and uses each chunk for every token's vector while it is in the L1 cache (since D11 the layers go through `engine/rowq.s`, which does the same in its own layout). Everything else runs a token at a time on that token's own set of buffers, so each token's arithmetic, and the reply, is what `forward` alone gives. Decode is `forward`, a batch of one. The console and the LLM port are polled once per batch during prefill.
 
 **The output layer in two stages (added 8 Dec 2026; not upstream's; D10).** A decode step's last matmul is the output layer: 151,936 rows, 148 MiB read from memory for one number, the index of the largest logit. For a greedy pick (`temp` 0, the default) `forward` is asked for want_logits 2 and calls `par_head2` in place of `par_matmul`. `engine/head2.s` keeps the matrix a second time at half the size: each row at one scale, 64 of its columns as int8 (those with the largest final-norm gains, where the activations are largest) and the rest as 4-bit codes for sixteen levels. The first pass reads that copy against a 15-bit copy of the activations and gives every row an upper and a lower limit of its logit; the limits are proved in the file's header and cover the coarse weights, the 15-bit rounding and the float operations. Rows whose upper limit reaches the largest lower limit, 1,500 to 5,700 of them on the test prompts, are then computed by the kernel itself (`matmul_list`, which calls the kernel's row loop), so those logits are the same floats as before; every other row keeps its upper limit, which is below the largest logit. `argmax` therefore returns the token it returned before, ties included. Sampling (`temp` above 0) needs every logit and takes the whole matmul as before. On the board the output layer takes 12.1 ms a token in place of 21.0 (docs/RADXA3W.md, 8 Dec 2026).
+
+**Row-scaled layers and the NPU (added 8 Dec 2026; not upstream's; D11).** A layer has four matmuls: q, k and v as one matrix of 4,096 rows, o, gate and up as one of 6,144, and down. At start-up `rowq_init` keeps each of the four a second time (`engine/rowq.s`): one scale a row, the largest of the row's block scales, and the weights rounded again to it. A matmul quantises its input vectors to 15 bits, two int8 digits a value with one scale a vector, so a row's result is one integer, 128 (w . h) + (w . l), times the two scales. Only those two multiplications round; the sums are the same in any order, on any number of cores, and from the NPU. The shipped engine (`ROWQ` 1, the default) reads the layers through `par_rowq`; the output layer and the embedding are as before.
+
+On the board the RK3566's NPU takes a share of every one of these matmuls (`npu.s`). It multiplies int8 by int8 into int32, so a vector's two digits are two vectors to it and its two sums of a row are the two the cores add up. `npu_init` powers it and keeps the layers' weights a third time, in its layout, in memory set aside for it below 4 GiB (`NPU_MEM`, kept out of the arena; it reads and writes memory itself, so the cores clean what they write for it out of their caches and drop what it wrote before reading). For a matmul, `npu_plan` decides how many of the matrix's first rows it takes, the quantising job writes the digits a second time where it reads them, `npu_go` starts it, the cores compute the remaining rows, `npu_wait` waits for it, and a last pool job turns its sums into results (`rowq_fin`). The share is kept for each kind of matrix and each number of vectors, in 64ths of the rows, and moves by one after every matmul towards whoever ended last, so both end together. If the NPU does not answer within about a second it is reset and left alone until the next boot, and the cores compute its rows: the reply is the same, only slower. `BOARD=virt` has no NPU and its image holds none of this code.
+
+On the board a 25-token prompt runs at 96.7 tok/s in place of 21.7, and decode at 13.2 in place of 12.56 (docs/RADXA3W.md, 8 Dec 2026). The price is rule 8's old form: the replies are this arithmetic's, not the reference engine's, and what checks them is in section 12.
 
 Every row's result depends only on that row and the shared input, so output is identical at every thread count. That property is tested, not assumed: M2 checks 1 and 4 threads against the references, and M3 repeats it on QEMU at several `-smp` values.
 
@@ -445,7 +457,7 @@ A UART whose base is 0 is absent: `drivers.s` drops writes to it and reads nothi
 
 **Two UART kinds.** The test double has PL011s and the board has 16550s, and QEMU's `virt` cannot be given a 16550. `drivers.s` therefore assembles its register access for one kind or the other with `.if UART_PL011`: the set-up routine, and the two status tests in the byte-out and byte-in routines. Everything above those few instructions is shared and tested in QEMU. The 16550 lines run for the first time in M5. Still missing for the board, and also M5: selecting UART4's pin function and ungating its clock before `llm_init` touches it.
 
-These, with `EXACT`, are the only uses of conditional assembly.
+These, with `EXACT`, `ROWQ` and `NPU_CHECK`, are the only uses of conditional assembly. `ROWQ=0` assembles `engine/transformer.s` as the verification engine, the layers through `par_matmul` in upstream's arithmetic; it is never in an image that ships. `NPU_CHECK=1` is the board's verification image (section 12). The NPU's code is assembled for `BOARD_RADXA3W` only, as the board's clock words are.
 
 ## 11. Size budget
 
@@ -465,8 +477,10 @@ Stripped bytes of `.text` plus `.rodata`. The estimates come from the sizes of t
 | `engine/tokenizer.s` | 800 | jpr5: 764 |
 | `engine/transformer.s` | 4,500 | jpr5: 7,076 including v3 and Qwen3.5 |
 | `engine/head2.s` | 3,000 | Added 8 Dec 2026 (D10); measured, 2,936 |
-| **Total** | **27,400** | Without the Pi design's framebuffer console and SD driver |
-| **Budget** | **40,000** | 12,600 in reserve |
+| `engine/rowq.s` | 2,900 | Added 8 Dec 2026 (D11); measured, 2,800 |
+| `npu.s` | 2,300 | Added 8 Dec 2026 (D11), board only; measured, 2,232, of which the register list is 968 |
+| **Total** | **32,600** | Without the Pi design's framebuffer console and SD driver |
+| **Budget** | **40,000** | 7,400 in reserve |
 
 For scale: upstream's x86 image is 27,164 bytes, and jpr5's Linux engine alone is 53,680. A file that exceeds its line reports why at the milestone review; the 40,000 total moves only by a person's decision.
 
@@ -477,8 +491,12 @@ All test code is in `tests/` and none of it is linked into the image.
 | Test | What it proves | From |
 | --- | --- | --- |
 | Kernel vectors | Each engine routine matches the oracle byte for byte | M2 |
-| Engine parity | The five prompts match `tests/expected/parity/` at 1 and 4 threads, natively and under `qemu-aarch64 -cpu cortex-a55` | M2 |
+| Engine parity | The five prompts match `tests/expected/parity/` at 1 and 4 threads, natively and under `qemu-aarch64 -cpu cortex-a55`. Since D11 this is the verification engine's test (below) | M2 |
 | Two-stage output layer (`tests/head2.py`, in `make test`) | On 126 random cases (matrix shapes, outliers, a zero vector, one clear winner, shares of 1, 3 and 4): what `engine/head2.s` leaves in the logits has the kernel's largest logit in the same place; every row is the kernel's float bit for bit or an upper limit of it below the largest. With the shipped and the verification kernel, natively and on an emulated Cortex-A55. The parity runs above take this path too | 8 Dec 2026 |
+| Row-scaled kernel (`tests/rowq.py`, in `make test`) | `engine/rowq.s` against a statement of its arithmetic in numpy, byte for byte: the conversion of a matrix and of one row, the quantising of 1 to 32 vectors, the matmul set and added at each thread split, and the NPU's sums into results. 316 cases natively (some on the real model's matrices), 266 on an emulated Cortex-A55 | 8 Dec 2026 (D11) |
+| Verification engine (`ROWQ=0`, in `make test`) | The engine with the layers in upstream's arithmetic matches `tests/expected/parity/` on the five prompts, with the verification kernel and with the `sdot` kernel. Everything of the shipped engine but the layers' matmuls is this code | 8 Dec 2026 (D11) |
+| Shipped engine (`make test`, `make refs`) | The five prompts match `tests/expected/rowq/`, its own recorded replies, at 1, 2, 3, 4 and 8 threads. `make refs` records them, and refuses unless 1 and 4 threads agree. The QEMU and protocol tests below compare with these recordings | 8 Dec 2026 (D11) |
+| NPU against the cores (`make BOARD=radxa3w NPU_CHECK=1`, on the board) | In this image the cores compute every row and each result of the NPU is compared with theirs bit for bit; `/bench` prints the tasks, the results compared and how many differed. On the lab build: 346,639,104 results, none different (docs/RADXA3W.md, 8 Dec 2026) | 8 Dec 2026 (D11) |
 | Image checks | No relocations; GNU `as` and clang produce the same image; nothing from the dropped list; no syscall in `engine/` or `smp.s` | M2 |
 | QEMU boot (`make test-qemu`, `make test-qemu-a55`) | Under KVM at 1, 4 and 7 cores: the five prompts as batch boots, and a console session typed at the prompt (two reference prompts, `/clear`, `/think`, `/nothink`, a follow-up turn, `/halt`); boots that must stop with a message. Under an emulated Cortex-A55 entered at EL1 and at EL2, 1 and 4 cores: batch boots | M3 |
 | Protocol (`make test-serial`, `make test-serial-a55`) | On the `virt-llm` image through `tools/llmserial.py`: every message, every error code, cancel in prefill and decode, corrupted frames and resynchronisation, every single-bit flip of a frame, fuzz, a 1,000-request soak on the real model, `llm_port=text` and `off` | M4 |

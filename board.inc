@@ -8,6 +8,9 @@
 // UART_PL011: 1 if the UARTs are PL011s (virt), 0 if they are 16550s with
 // registers 4 bytes apart (the RK3566's).
 //
+// NPU_*: the RK3566's NPU reads and writes memory itself, below 4 GiB, so it
+// has a range of its own at fixed addresses, kept out of the arena.
+//
 // MAP_*: the translation table has one entry per GiB. Entries RAM_LO up to
 // RAM_HI are normal memory, except DEV_LO up to DEV_HI, which are device
 // memory; the rest is unmapped. No RAM in the device entries is used.
@@ -21,6 +24,16 @@
         .equ    MAP_RAM_HI, 16
         .equ    MAP_DEV_LO, 3                   // peripherals at 0xfc00_0000 and up
         .equ    MAP_DEV_HI, 4
+        .equ    NPU, 0xfde40000                 // the NPU, and what powers and resets it
+        .equ    PMU, 0xfdd90000
+        .equ    CRU, 0xfdd20000
+        .equ    NPU_MEM, 0x3f000000             // memory kept for the NPU, below 4 GiB (npu.s):
+        .equ    NPU_MEM_SIZE, 0x21000000
+        .equ    NPU_LIST, NPU_MEM               // its task's register list,
+        .equ    NPU_A, 0x3f100000               // 2 BATCH vectors of up to 4096,
+        .equ    NPU_C, 0x3f200000               // 2 BATCH lines of up to 8192 sums,
+        .equ    NPU_T, 0x3f400000               // NPU_CHECK: its results apart,
+        .equ    NPU_W, 0x40000000               // and the weights in its layout
         .else
         .equ    UART_PL011, 1
         .ifdef  BOARD_VIRT_LLM

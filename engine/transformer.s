@@ -30,6 +30,8 @@
 //                    u64 n, u64 stride)
 //   void  par_attn(u64 kv_base, u64 pos, u64 n_kv_heads)
 //   void  par_silu(float *gate, const float *up, u64 n)
+//   void  par_rowq(const s8 *Wn, const float *S, const float *x, float *out,
+//                  u64 N, u64 K, u64 n, u64 stride), par_rowq_add (the same)
 //
 // One layer, as upstream:
 //   xb = rmsnorm(x)                 q|k|v = W_qkv xb         (one matmul)
@@ -45,6 +47,14 @@
 //
 // The cache is [layer][kv head][position][head_dim] floats, K and V apart.
 //
+// The layers' matmuls are not upstream's (design decision D11): model_init
+// keeps each layer's four matrices a second time with one scale a row
+// (engine/rowq.s), and a matmul reads that copy through par_rowq. g_rqtab is
+// [layer][4] { weights, row scales } and the number of the next matmul of
+// the pass. ROWQ=0 assembles the verification build instead: upstream's
+// arithmetic in every matmul, the file's weights through par_matmul, which
+// is what matches the reference engine byte for byte.
+//
 // Origin: alesha-pro/llm.asm shared/transformer.asm (FAST_Q8=1, bare-metal
 // model_init), MIT, with jpr5/llm.asm aarch64/transformer.s @251f38d
 // consulted for the A64 forms. Rewritten here for one model format: the
@@ -57,6 +67,14 @@
         .include "macros.inc"
         .include "engine/constants.inc"
 
+        .ifndef ROWQ
+        .equ    ROWQ, 1                         // 0: the verification build, upstream's arithmetic
+        .endif
+
+        .bss
+        .balign 16
+        .global g_rqtab
+g_rqtab:        .space  16                      // the row-scaled copies, and the next matmul's number
         .text
 
 // ----------------------------------------------------------------------------
@@ -198,6 +216,9 @@ fn model_init
         ldr     x1, [x20, #CTX_HEAD_DIM]
         ldr     s0, [x20, #CTX_ROPE_THETA]
         bl      rope_init
+        .if     ROWQ
+        bl      rowq_init
+        .endif
         ldr     x0, [x20, #CTX_VOCAB]           // the output layer's coarse copy
         ldr     x1, [x20, #CTX_DIM]
         bl      head2_size
@@ -215,6 +236,89 @@ fn model_init
         pop2    x19, x20
         pop2    x29, x30
         ret
+
+        .if     ROWQ
+// rowq_init: every layer's four matrices again, row-scaled (engine/rowq.s),
+// each on a 64 KiB boundary: the kernel shares a decode step's rows out by
+// where their weights lie in 64 KiB. g_rqtab points at [layer][4]
+// { weights, row scales }.
+rowq_init:
+        stp     x29, x30, [sp, #-80]!
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        stp     x25, x26, [sp, #64]
+        adrl    x19, g_ctx
+        ldr     x9, [x19, #CTX_N_LAYERS]
+        lsl     x0, x9, #6
+        bl      arena_alloc
+        adrl    x9, g_rqtab
+        str     x0, [x9]
+        mov     x20, x0
+        mov     x21, #0
+1:      ldr     x9, [x19, #CTX_N_LAYERS]
+        cmp     x21, x9
+        b.hs    9f
+        ldr     x9, [x19, #CTX_LAYER_STRIDE]
+        ldr     x10, [x19, #CTX_LAYERS]
+        madd    x22, x21, x9, x10
+        ldr     x9, [x19, #CTX_DIM]
+        ldr     x10, [x19, #CTX_HEAD_DIM]
+        add     x22, x22, x9, lsl #3
+        add     x22, x22, x10, lsl #3
+        add     x22, x22, #63
+        and     x22, x22, #~63
+        mov     x25, #0
+2:      ldr     x11, [x19, #CTX_DIM]
+        ldp     x12, x13, [x19, #CTX_Q_DIM]
+        ldr     x14, [x19, #CTX_HIDDEN]
+        cmp     x25, #1
+        b.eq    21f
+        b.hi    22f
+        add     x23, x12, x13, lsl #1           // q|k|v
+        mov     x24, x11
+        b       25f
+21:     mov     x23, x11                        // o
+        mov     x24, x12
+        b       25f
+22:     cmp     x25, #3
+        b.eq    23f
+        lsl     x23, x14, #1                    // gate|up
+        mov     x24, x11
+        b       25f
+23:     mov     x23, x11                        // down
+        mov     x24, x14
+25:     mul     x0, x23, x24
+        add     x0, x0, #0x10000
+        bl      arena_alloc
+        add     x0, x0, #0xf, lsl #12           // on a 64 KiB boundary
+        add     x0, x0, #0xfff
+        and     x26, x0, #~0xffff
+        lsl     x0, x23, #2
+        bl      arena_alloc
+        stp     x26, x0, [x20], #16
+        mov     x2, x0
+        mov     x1, x26
+        mov     x0, x22
+        mov     x3, x23
+        mov     x4, x24
+        bl      rowq_convert
+        add     x9, x24, x24, lsr #4
+        madd    x22, x23, x9, x22
+        add     x22, x22, #63
+        and     x22, x22, #~63
+        add     x25, x25, #1
+        cmp     x25, #4
+        b.lo    2b
+        add     x21, x21, #1
+        b       1b
+9:      ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #80
+        ret
+        .endif
 
 // carve: x0 = bytes, next in the row. Stores its offset in the slot at x22
 // and steps x22 on; returns the offset in x0.
@@ -271,15 +375,21 @@ fn forward_n
         mov     x29, sp
         adrl    x19, g_ctx
         mov     x20, x2
-        mov     x21, #BATCH
+        add     x9, x1, #BATCH - 1              // the batches to go are about one
+        mov     x10, #BATCH                     // size
+        udiv    x9, x9, x10
+        add     x21, x1, x9
+        sub     x21, x21, #1
+        udiv    x21, x21, x9
         cmp     x1, x21
-        csel    x21, x1, x21, lo
         csel    x3, x3, xzr, ls                 // logits only if this is the last batch
         sub     x0, x0, x20, lsl #2
         stp     x0, x3, [x29, #F_TOKENS]
         ldr     x25, [x19, #CTX_DIM]
         ldr     x26, [x19, #CTX_HEAD_DIM]
         lsl     x26, x26, #2
+        adrl    x9, g_rqtab
+        str     xzr, [x9, #8]
         adr     x9, r_embed
         bl      each
 
@@ -494,14 +604,40 @@ r_silu: ldp     x0, x1, [x19, #CTX_GATE]
         ldr     x2, [x19, #CTX_HIDDEN]
         b       par_silu
 
+        .if     ROWQ == 0
 // r_add: x += xb.
 r_add:  ldp     x0, x1, [x19, #CTX_X]
         mov     x2, x25
         b       vec_add
+        .endif
 
 // matmul: for every row, out x2 = W x1 (both the first row's), W the M x K
 // matrix (x3, x4) at the cursor x24, which moves on to the next matrix.
 // Uses x27, x28.
+        .if     ROWQ
+matmul: mov     x8, #0
+matmul_f:                                       // x8 = 1: out += W x1
+        push2   x29, x30
+        mov     x27, x3
+        mov     x28, x4
+        adrl    x9, g_rqtab                     // from its row-scaled copy
+        ldp     x10, x11, [x9]
+        add     x12, x11, #1
+        str     x12, [x9, #8]
+        add     x10, x10, x11, lsl #4
+        ldr     x7, [x19, #CTX_ROW]
+        mov     x6, x21
+        mov     x5, x4
+        mov     x4, x3
+        mov     x3, x2
+        mov     x2, x1
+        ldp     x0, x1, [x10]
+        cbnz    x8, 1f
+        bl      par_rowq
+        b       2f
+1:      bl      par_rowq_add
+2:
+        .else
 matmul: push2   x29, x30
         mov     x0, x24
         mov     x27, x3
@@ -509,6 +645,7 @@ matmul: push2   x29, x30
         mov     x5, x21
         ldr     x6, [x19, #CTX_ROW]
         bl      par_matmul
+        .endif
         add     x9, x28, x28, lsr #4
         madd    x24, x27, x9, x24
         add     x24, x24, #63
@@ -516,9 +653,14 @@ matmul: push2   x29, x30
         pop2    x29, x30
         ret
 
-// matmul_add: for every row, x += W x1, through xb. Arguments as matmul,
-// without x2.
+// matmul_add: for every row, x += W x1. Arguments as matmul, without x2.
+// The verification build goes through xb, as upstream.
 matmul_add:
+        .if     ROWQ
+        ldr     x2, [x19, #CTX_X]
+        mov     x8, #1
+        b       matmul_f
+        .else
         push2   x29, x30
         ldr     x2, [x19, #CTX_XB]
         bl      matmul
@@ -526,6 +668,7 @@ matmul_add:
         bl      each
         pop2    x29, x30
         ret
+        .endif
 
 // norm_heads: rmsnorm in place, weights x0, each of x28 heads starting at
 // x27, which is left after the last one.
