@@ -90,10 +90,12 @@ On the board, 8 Dec 2026: the same prompt (25 tokens, "Explain how a CPU cache w
 | | Cores | Prompt, tok/s | Decode, tok/s |
 | --- | --- | --- | --- |
 | This image (tag `npu`) | 1416 MHz, 1.000 V | 96.7 | 13.2 |
+| llama.cpp under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 37.2 | 6.4 |
+| llama.cpp, cores held to 1416 MHz | 1416 MHz, 0.925 V | 29.9 | 6.05 |
 | The reference engine under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 8.9 | 6.6 |
-| The same, cores held to 1416 MHz | 1416 MHz, 0.925 V | 8.3 | 6.1 |
+| The reference engine, cores held to 1416 MHz | 1416 MHz, 0.925 V | 8.3 | 6.1 |
 
-Memory ran at 1332 MHz in all three. The image answers the prompt's first token after 0.26 s where the Linux engine takes 2.8 s, and then generates twice as fast.
+Memory ran at 1332 MHz under load in all five. Against the faster of the two Linux programs at each, the image takes the prompt 2.6 times as fast and generates twice as fast: the first token comes after 0.26 s where llama.cpp takes 0.67 s, once llama.cpp has spent its 8 s starting.
 
 ## Log
 
@@ -683,10 +685,12 @@ All 15 replies were the same 63 tokens, the ones this build of the engine gives 
 
 | Compared with | Prompt | Decode |
 | --- | --- | --- |
-| Linux as it comes (`L1`) | 10.9 times as fast | 2.0 times |
-| Linux at the image's core clock (`L3-1416`) | 11.7 times | 2.2 times |
+| The reference engine, Linux as it comes (`L1`) | 10.9 times as fast | 2.0 times |
+| The reference engine at the image's core clock (`L3-1416`) | 11.7 times | 2.2 times |
+| llama.cpp, Linux as it comes (`C1`, `C3`; next entry) | 2.6 times | 2.1 times |
+| llama.cpp at the image's core clock (`C2-1416`) | 3.2 times | 2.2 times |
 
-For the 25-token prompt that is 0.26 s before the first token where Linux takes 2.8 s.
+For the 25-token prompt that is 0.26 s before the first token where the reference engine takes 2.8 s and llama.cpp 0.67 s. The reference engine takes a prompt one token at a time; llama.cpp takes it as a batch, which is why it is four times as fast there and no faster in decode.
 
 *What the difference is, and is not.* Linux itself costs little: the first image that ran on this board, the plain port of the same arithmetic, gave 7.55 and 5.53 tok/s at 1416 MHz with the memory at 1056 MHz, about where the Linux engine is with the memory at 1332. The rest was gained after that, and it is in this log: the memory port's clock undivided and the memory at 1332 MHz under our own control, a decode step's rows shared out by memory bank, the prompt taken in batches, the output layer in two stages, and the layers row-scaled and shared with the NPU. Some of these need no operating system to be absent; some (the bus dividers, the NPU driven from a register list) are things Radxa's kernel does not do.
 
@@ -697,6 +701,44 @@ For the 25-token prompt that is 0.26 s before the first token where Linux takes 
 - Linux runs the cores at 1.050 V and 1800 MHz, which this image does not use (1608 MHz at 1.050 V did not hold under it; entry above). Linux reads the temperature and the image cannot.
 - Linux's memory clock follows load: 324 MHz idle, 1332 MHz within the first seconds of a run.
 
-*Not run.* llama.cpp: the board's Linux has no network and no `cmake`, so it needs a build and a GGUF of the model put on the card. Our own engine as a Linux program on the board. Power drawn, under either.
+*Not run.* llama.cpp was not run in this entry; it is the next one. Our own engine as a Linux program on the board. Power drawn, under either.
 
 *How it was done, for a repeat.* The board came up in Linux, was logged into on the serial console, and the program and a 15-line script were sent down that console as hex lines with a CRC each (`put.py`, `r.py`, `lb.sh`, `lin.py`, kept outside this repository in `llm.asm-refs/linux-bench/`). Hex, because the first try in base64 happened to spell `fiq`, which drops Rockchip's console into its kernel debugger; `console` leaves it, and that episode is in the log. `/home/radxa/asm-llm` and `/home/radxa/lb.sh` are still on the card.
+
+**llama.cpp on the same board (8 Dec 2026, 19:10).** Log: `tests/logs/2026-12-08-npu-main.log`, from `RUN llama1`; runs `C1`, `C2-1416`, `C3` between `LB-START` and `LB-DONE`. Asked for by Tim Ellis ("add in llama.cpp to benchmarks"). Nothing in the tree changed.
+
+*What ran.* llama.cpp at commit `0a59041` (8 Dec 2026), built on the development machine as static programs for the board's cores: `-march=armv8.2-a+dotprod+fp16`, tuned for the Cortex-A55, CPU backend only, OpenMP, no GPU. The model is Qwen's own `Qwen3-0.6B-Q8_0.gguf` from Hugging Face (639,446,688 bytes, SHA-256 `9465e63a...b031`): the same model and quantisation as our `.asmbin`, a separately made file. Both went to the card as `/llm/llama/`, by the card reader, and their hashes were checked again under the board's Linux. Same system as the entry above: Radxa's Debian 12, kernel 6.1.84-10-rk2410, `ondemand` and `dmc_ondemand`.
+
+Two measurements, each at 4 threads:
+
+- *The bench prompt.* `llama-completion -f prompt.txt -n 64 -t 4 -c 2048 --temp 0 -no-cnv`, where `prompt.txt` is the chat-templated prompt with thinking off. llama.cpp's tokenizer turns it into the same 25 tokens the image is given, id for id.
+- *llama.cpp's own benchmark.* `llama-bench -t 4 -p 25 -n 64`, 25 prompt tokens and 64 generated, five repetitions (three in `C3`).
+
+| Run | Cores under load | Memory under load | Bench prompt: prompt, tok/s | Bench prompt: decode, tok/s | `llama-bench` pp25 | `llama-bench` tg64 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `C1`, 5 runs | 1800 MHz, 1.050 V | not caught (below) | 35.58 to 37.77 | 6.36 to 6.45 | 37.46 ± 0.48 | 6.62 ± 0.01 |
+| `C3`, 3 runs | 1800 MHz, 1.050 V | 1332 MHz | 37.23 to 37.70 | 6.39 to 6.43 | 38.05 ± 0.08 | 6.62 ± 0.01 |
+| `C2-1416`, 5 runs, `scaling_max_freq` 1416000 | 1416 MHz, 0.925 V | 1332 MHz | 28.94 to 30.22 | 6.03 to 6.07 | 29.76 ± 0.66 | 6.20 ± 0.01 |
+
+All 13 replies were the same 63 tokens' text, cut by the 64-token limit; it is llama.cpp's own reply, different from the reference engine's and from the image's. Each start of `llama-completion` took 7.8 to 8.4 s before the prompt ("load time", with the model already in the page cache), which is not in its rates. The temperature went from 30 °C to 61 °C over the runs.
+
+In `C1` the clocks were sampled 6 s into each run, which is still inside that start, and read 324 MHz for the memory; `C2-1416` and `C3` sampled at 14 s, in decode, and read 1332 MHz every time. `C1` and `C3` agree, so `C1` ran at 1332 MHz as well.
+
+*Against the image* (run `m1s`: prompt 96.51 to 96.76 tok/s, decode 13.18 to 13.21, cores at 1416 MHz and 1.000 V, memory at 1332 MHz):
+
+| Compared with | Prompt | Decode | First token of the bench prompt |
+| --- | --- | --- | --- |
+| llama.cpp, Linux as it comes | 2.6 times as fast | 2.1 times | 0.26 s against 0.67 s |
+| llama.cpp at the image's core clock | 3.2 times | 2.2 times | 0.26 s against 0.83 s |
+
+*The two Linux programs.* In decode they are level: 6.4 tok/s for llama.cpp and 6.6 for the reference engine on the bench prompt, and llama.cpp's own benchmark gives 6.62. Both wait on memory there, as the plain port of this image did. In the prompt llama.cpp is four times the reference engine (37 against 8.9), because it takes the prompt's tokens through each matrix together and the reference engine one at a time. This image's batched prefill of 7 Dec does the same; the row-scaled kernel and the NPU are what take it from there to 96.7.
+
+*To be read with the figures.*
+
+- The three replies differ: the image's arithmetic (D11), the reference engine's, and llama.cpp's are three different roundings of the same model. Rates are per token.
+- llama.cpp used the four cores only. Its Vulkan backend on the board's Mali G52 was not built or tried, and no Linux program was run that uses the NPU for this model.
+- The image's 13.2 tok/s decode is with the cores at 1416 MHz; Linux's figures at 1800 MHz have 27% more core clock and are still half.
+
+*Not run.* Other thread counts for llama.cpp; other quantisations; its Vulkan backend; our own engine as a Linux program on the board; power drawn.
+
+*For a repeat.* The build, the model and the script (`llb.sh`) are on the card in `/llm/llama/`, and kept on the development machine in `llm.asm-refs/linux-bench/` (`llama/`, `gguf/`). `sudo sh /llm/llama/llb.sh TAG RUNS THREADS` under the board's Linux.
