@@ -1,0 +1,3855 @@
+# The check that the NPU memory is free (npu_init), on the board. 9 Dec 2026. Console, UART2, 1,500,000 baud.
+# Image typed into RAM at U-Boot, CRC-32 f86079bb, 23,892 bytes (commit ee876e5). Card: image 32388f62, fast settings.
+643469504 bytes read in 53399 ms (11.5 MiB/s)
+reading /image.img
+
+[console.py: first bytes 00:37:22]
+23796 bytes read in 6 ms (3.8 MiB/s)
+reading /rk3566-radxa-zero-3w.dtb
+163428 bytes read in 16 ms (9.7 MiB/s)
+dev: vdd_cpu @ rk860x@40
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   Using Device Tree in place at 0000000008300000, end 000000000832ae63
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+Total: 57330.181/57336.942 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> 
+
+asm-llm> /reboot
+
+[console.py: first bytes 00:37:34]
+DDR 03ea844c5d typ 26/12/07-23:02.08,fwver: v1.23
+ln
+wdqs_if: 0x1010100
+LP4/4x derate en, other dram:1x trefi
+SRX
+ddrconfig:7
+MID:0xff
+LPDDR4, 324MHz
+BW=32 Col=10 Bk=8 CS0 Row=17 CS1 Row=17 CS=2 Die BW=16 Size=8192MB
+tdqss_lf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_lf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+tdqss_hf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_hf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+
+change to: 324MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x61
+
+change to: 528MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+
+change to: 780MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+rx vref: 16.4%
+tx vref: 38.0%
+
+change to: 1332MHz(final freq)
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:29%
+dram drv:40,odt:80
+vref_ca:00000068
+clk skew:0x2b
+rx vref: 16.4%
+tx vref: 33.0%
+cs 0:
+rdtrn RS:
+DQS0:0x32, DQS1:0x30, DQS2:0x32, DQS3:0x34, 
+min  : 0xb  0xc  0xe  0xb  0x1  0x4  0x8  0x2 , 0x4  0x3  0x2  0x1  0xa  0xd  0xd  0xb ,
+       0x4  0x4  0x2  0x4  0x4  0x4  0x2  0x5 , 0x1  0x5  0x6  0x1  0x7  0xc  0x1  0x4 ,
+mid  :0x25 0x25 0x27 0x24 0x1a 0x1d 0x21 0x1b ,0x1d 0x1d 0x1c 0x1a 0x23 0x25 0x24 0x22 ,
+      0x1e 0x1e 0x1c 0x1f 0x1d 0x1d 0x1c 0x1e ,0x1c 0x1e 0x20 0x1a 0x20 0x24 0x1d 0x1d ,
+max  :0x3f 0x3f 0x40 0x3e 0x34 0x37 0x3b 0x34 ,0x37 0x38 0x36 0x34 0x3c 0x3e 0x3c 0x3a ,
+      0x39 0x39 0x36 0x3a 0x36 0x37 0x37 0x38 ,0x37 0x38 0x3b 0x34 0x39 0x3c 0x3a 0x37 ,
+range:0x34 0x33 0x32 0x33 0x33 0x33 0x33 0x32 ,0x33 0x35 0x34 0x33 0x32 0x31 0x2f 0x2f ,
+      0x35 0x35 0x34 0x36 0x32 0x33 0x35 0x33 ,0x36 0x33 0x35 0x33 0x32 0x30 0x39 0x33 ,
+wrtrn RS:
+DQS0:0x27, DQS1:0x1b, DQS2:0x1f, DQS3:0x1b, 
+min  :0x5a 0x5b 0x5e 0x5a 0x50 0x54 0x59 0x50 0x54 ,0x47 0x43 0x42 0x3f 0x48 0x4a 0x4c 0x49 0x48 ,
+      0x3f 0x3f 0x3e 0x3f 0x3e 0x3e 0x3e 0x43 0x3a ,0x3d 0x41 0x3e 0x3b 0x3f 0x44 0x3b 0x3d 0x3e ,
+mid  :0x74 0x76 0x78 0x75 0x69 0x6d 0x72 0x69 0x6d ,0x5f 0x5d 0x5a 0x59 0x62 0x63 0x62 0x61 0x5f ,
+      0x59 0x5a 0x58 0x59 0x56 0x56 0x57 0x5a 0x54 ,0x55 0x59 0x57 0x53 0x57 0x5b 0x55 0x56 0x59 ,
+max  :0x8e 0x91 0x92 0x91 0x83 0x87 0x8c 0x83 0x87 ,0x78 0x78 0x73 0x73 0x7c 0x7c 0x79 0x79 0x77 ,
+      0x74 0x75 0x72 0x74 0x6f 0x6f 0x71 0x72 0x6e ,0x6e 0x71 0x70 0x6b 0x70 0x72 0x6f 0x6f 0x75 ,
+range:0x34 0x36 0x34 0x37 0x33 0x33 0x33 0x33 0x33 ,0x31 0x35 0x31 0x34 0x34 0x32 0x2d 0x30 0x2f ,
+      0x35 0x36 0x34 0x35 0x31 0x31 0x33 0x2f 0x34 ,0x31 0x30 0x32 0x30 0x31 0x2e 0x34 0x32 0x37 ,
+cs 1:
+rdtrn RS:
+DQS0:0x32, DQS1:0x30, DQS2:0x32, DQS3:0x34, 
+min  : 0xb  0xc  0xe  0xb  0x1  0x4  0x8  0x2 , 0x4  0x3  0x2  0x1  0xa  0xd  0xd  0xb ,
+       0x4  0x4  0x2  0x4  0x4  0x4  0x2  0x5 , 0x1  0x5  0x6  0x1  0x7  0xc  0x1  0x4 ,
+mid  :0x25 0x25 0x27 0x24 0x1a 0x1d 0x21 0x1b ,0x1d 0x1d 0x1c 0x1a 0x23 0x25 0x24 0x22 ,
+      0x1e 0x1e 0x1c 0x1f 0x1d 0x1d 0x1c 0x1e ,0x1c 0x1e 0x20 0x1a 0x20 0x24 0x1d 0x1d ,
+max  :0x3f 0x3f 0x40 0x3e 0x34 0x37 0x3b 0x34 ,0x37 0x38 0x36 0x34 0x3c 0x3e 0x3c 0x3a ,
+      0x39 0x39 0x36 0x3a 0x36 0x37 0x37 0x38 ,0x37 0x38 0x3b 0x34 0x39 0x3c 0x3a 0x37 ,
+range:0x34 0x33 0x32 0x33 0x33 0x33 0x33 0x32 ,0x33 0x35 0x34 0x33 0x32 0x31 0x2f 0x2f ,
+      0x35 0x35 0x34 0x36 0x32 0x33 0x35 0x33 ,0x36 0x33 0x35 0x33 0x32 0x30 0x39 0x33 ,
+wrtrn RS:
+DQS0:0x27, DQS1:0x1b, DQS2:0x1f, DQS3:0x1b, 
+min  :0x5a 0x5b 0x5e 0x5a 0x50 0x54 0x59 0x50 0x54 ,0x47 0x43 0x42 0x3f 0x48 0x4a 0x4c 0x49 0x48 ,
+      0x3f 0x3f 0x3e 0x3f 0x3e 0x3e 0x3e 0x43 0x3a ,0x3d 0x41 0x3e 0x3b 0x3f 0x44 0x3b 0x3d 0x3e ,
+mid  :0x74 0x76 0x78 0x75 0x69 0x6d 0x72 0x69 0x6d ,0x5f 0x5d 0x5a 0x59 0x62 0x63 0x62 0x61 0x5f ,
+      0x59 0x5a 0x58 0x59 0x56 0x56 0x57 0x5a 0x54 ,0x55 0x59 0x57 0x53 0x57 0x5b 0x55 0x56 0x59 ,
+max  :0x8e 0x91 0x92 0x91 0x83 0x87 0x8c 0x83 0x87 ,0x78 0x78 0x73 0x73 0x7c 0x7c 0x79 0x79 0x77 ,
+      0x74 0x75 0x72 0x74 0x6f 0x6f 0x71 0x72 0x6e ,0x6e 0x71 0x70 0x6b 0x70 0x72 0x6f 0x6f 0x75 ,
+range:0x34 0x36 0x34 0x37 0x33 0x33 0x33 0x33 0x33 ,0x31 0x35 0x31 0x34 0x34 0x32 0x2d 0x30 0x2f ,
+      0x35 0x36 0x34 0x35 0x31 0x31 0x33 0x2f 0x34 ,0x31 0x30 0x32 0x30 0x31 0x2e 0x34 0x32 0x37 ,
+CBT RS:
+cs:0 min  :0x43 0x3e 0x3a 0x30 0x38 0x2f 0x40 ,0x44 0x3d 0x38 0x2a 0x38 0x2e 0x40 ,
+cs:0 mid  :0x7f 0x7f 0x77 0x72 0x73 0x71 0x6d ,0x80 0x7f 0x74 0x6a 0x73 0x6f 0x6b ,
+cs:0 max  :0xbb 0xc1 0xb4 0xb4 0xae 0xb4 0x9a ,0xbd 0xc1 0xb0 0xab 0xae 0xb0 0x97 ,
+cs:0 range:0x78 0x83 0x7a 0x84 0x76 0x85 0x5a ,0x79 0x84 0x78 0x81 0x76 0x82 0x57 ,
+cs:1 min  :0x44 0x40 0x3a 0x31 0x39 0x30 0x3c ,0x47 0x40 0x39 0x2b 0x39 0x2f 0x3d ,
+cs:1 mid  :0x81 0x81 0x77 0x74 0x74 0x72 0x6c ,0x83 0x81 0x75 0x6c 0x75 0x70 0x6c ,
+cs:1 max  :0xbe 0xc3 0xb4 0xb7 0xaf 0xb4 0x9c ,0xbf 0xc3 0xb1 0xae 0xb1 0xb1 0x9b ,
+cs:1 range:0x7a 0x83 0x7a 0x86 0x76 0x84 0x60 ,0x78 0x83 0x78 0x83 0x78 0x82 0x5e ,
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:50)
+SPL Hotkey: ctrl+c
+sfc cmd=9fH(6BH-x4)
+unknown raw ID 0 0 0
+unrecognized JEDEC id bytes: 00, 00, 00
+Trying to boot from MMC2
+No misc partition
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x00040000 ... sha256(d7623f2738...) + OK
+## Checking uboot 0x00a00000 ... sha256(02fc7f4d01...) + OK
+## Checking fdt 0x00b5b048 ... sha256(3deb542f0f...) + OK
+## Checking atf-2 0xfdcc1000 ... sha256(6cff1ca02d...) + OK
+## Checking atf-3 0x0005c000 ... sha256(1ceb7c563d...) + OK
+## Checking atf-4 0xfdcce000 ... sha256(673d5b3eb1...) + OK
+## Checking atf-5 0xfdcd0000 ... sha256(59cdd7d1fa...) + OK
+## Checking atf-6 0x0005a000 ... sha256(7a657e895a...) + OK
+Jumping to U-Boot(0x00a00000) via ARM Trusted Firmware(0x00040000)
+Total: 277.336/442.84 ms
+
+INFO:    Preloader serial: 2
+NOTICE:  BL31: v2.3():v2.3-896-g70d3deb59:huan.he, fwver: v1.45
+NOTICE:  BL31: Built : 16:38:07, Mar  4 2025
+INFO:    GICv3 without legacy support detected.
+INFO:    ARM GICv3 driver initialized in EL3
+INFO:    pmu v1 is valid 220114
+INFO:    l3 cache partition cfg-0
+INFO:    dfs DDR fsp_param[0].freq_mhz= 1332MHz
+INFO:    dfs DDR fsp_param[1].freq_mhz= 324MHz
+INFO:    dfs DDR fsp_param[2].freq_mhz= 528MHz
+INFO:    dfs DDR fsp_param[3].freq_mhz= 780MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 0
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0xa00000
+INFO:    SPSR = 0x3c9
+usb dr_mode not found
+usb dr_mode not found
+
+
+U-Boot rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:48 +0000)
+
+Model: Radxa ZERO 3
+MPIDR: 0x0
+PreSerial: 2, raw, 0xfe660000
+DRAM:  7.7 GiB
+Sysmem: init
+Relocation Offset: ed205000
+Relocation fdt: eb7f6d18 - eb7fecd0
+CR: M/C/I
+usb dr_mode not found
+usb dr_mode not found
+Using default environment
+
+Hotkey: ctrl+c
+DM: v1
+dwmmc@fe2b0000: 1, dwmmc@fe2c0000: 2, sdhci@fe310000: 0
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+MMC1: Legacy, 52Mhz
+PartType: EFI
+No misc partition
+boot mode: None
+FIT: No boot partition
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+I2c0 speed: 100000Hz
+vsel-gpios- not found! Error: -2
+FAN53555 Option[8] Rev[1] Detected!
+fan53555_rk860_calibration>>>>>>hardware have rk860-0, reg[0x0e] = 0x4
+fan53555_rk860_calibration>>>>>>hardware do not have rk860-1
+fan53555_rk860_calibration>>>>>rk860_type = 1
+vdd_cpu init 1000000 uV
+PMIC:  RK8170 (on=0x40, off=0x00)
+vdd_logic init 900000 uV
+vdd_gpu init 900000 uV
+io-domain: OK
+Failed to get scmi clk dev
+dmc_fsp failed, ret=-19
+Override default fdtfile to rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+Model: Radxa ZERO 3
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+CLK: (sync kernel. arm: enter 816000 KHz, init 816000 KHz, kernel 0N/A)
+  apll 816000 KHz
+  dpll 666000 KHz
+  gpll 1188000 KHz
+  cpll 1000000 KHz
+  npll 1200000 KHz
+  vpll 24000 KHz
+  hpll 24000 KHz
+  ppll 200000 KHz
+  armclk 816000 KHz
+  aclk_bus 150000 KHz
+  pclk_bus 100000 KHz
+  aclk_top_high 300000 KHz
+  aclk_top_low 200000 KHz
+  hclk_top 150000 KHz
+  pclk_top 100000 KHz
+  aclk_perimid 300000 KHz
+  hclk_perimid 150000 KHz
+  pclk_pmu 100000 KHz
+No misc partition
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> 
+[console.py: at the U-Boot prompt]
+echo RUN k1w
+RUN k1w
+=> mw.q 280000 0000000014000010
+=> mw.q 280008 0000000000000000
+=> mw.q 280010 0000000000220d80
+=> mw.q 280018 000000000000000a
+=> mw.q 280020 0000000000000000
+=> mw.q 280028 0000000000000000
+=> mw.q 280030 0000000000000000
+=> mw.q 280038 00000000644d5241
+=> mw.q 280040 aa0003f3d5034fdf
+=> mw.q 280048 b000008994000033
+=> mw.q 280050 9140113f91000129
+=> mw.q 280058 91000129d0000029
+=> mw.q 280060 9136014a9000110a
+=> mw.q 280068 eb0a013fa8817d3f
+=> mw.q 280070 940001c354ffffc3
+=> mw.q 280078 d36cbd2ad5380609
+=> mw.q 280080 f100015fd3504d2b
+=> mw.q 280088 540001e0fa401964
+=> mw.q 280090 9100012990000089
+=> mw.q 280098 d280020bd280000a
+=> mw.q 2800a0 9400000cd280e02c
+=> mw.q 2800a8 d280008bd280006a
+=> mw.q 2800b0 f2e00c0cd28080ac
+=> mw.q 2800b8 9400002c94000007
+=> mw.q 2800c0 94000459aa1303e0
+=> mw.q 2800c8 940001f870000e60
+=> mw.q 2800d0 aa0a798d1400024b
+=> mw.q 2800d8 9100054af82a792d
+=> mw.q 2800e0 54ffff83eb0b015f
+=> mw.q 2800e8 d5034fdfd65f03c0
+=> mw.q 2800f0 94000008aa0003f3
+=> mw.q 2800f8 91000129b0000089
+=> mw.q 280100 d372c54a9100066a
+=> mw.q 280108 940000188b2a613f
+=> mw.q 280110 d53842491400043f
+=> mw.q 280118 54000201f100213f
+=> mw.q 280120 d51c1109d2b00009
+=> mw.q 280128 d51c1149d2867fe9
+=> mw.q 280130 d51ce109d2800069
+=> mw.q 280138 d2810009d51ce07f
+=> mw.q 280140 d5181009f2a61a09
+=> mw.q 280148 d51c4009d28078a9
+=> mw.q 280150 d51c402910000069
+=> mw.q 280158 d2a00609d69f03e0
+=> mw.q 280160 d5033fdfd5181049
+=> mw.q 280168 90000089d65f03c0
+=> mw.q 280170 d518200991000129
+=> mw.q 280178 d518a209d2809fe9
+=> mw.q 280180 f2a01009d286a329
+=> mw.q 280188 d5182049f2c00049
+=> mw.q 280190 d518c00910fff389
+=> mw.q 280198 d508871fd5033fdf
+=> mw.q 2801a0 d5033fdfd503379f
+=> mw.q 2801a8 f2a61a09d28300a9
+=> mw.q 2801b0 d5033fdfd5181009
+=> mw.q 2801b8 00000000d65f03c0
+=> mw.q 2801c0 0000000000000000
+=> mw.q 2801c8 0000000000000000
+=> mw.q 2801d0 0000000000000000
+=> mw.q 2801d8 0000000000000000
+=> mw.q 2801e0 0000000000000000
+=> mw.q 2801e8 0000000000000000
+=> mw.q 2801f0 0000000000000000
+=> mw.q 2801f8 0000000000000000
+=> mw.q 280200 1000040014000001
+=> mw.q 280208 d5385200940001a9
+=> mw.q 280210 d53840209400028c
+=> mw.q 280218 d53860009400028a
+=> mw.q 280220 140001f694000288
+=> mw.q 280228 0000000000000000
+=> mw.q 280230 0000000000000000
+=> mw.q 280238 0000000000000000
+=> mw.q 280240 0000000000000000
+=> mw.q 280248 0000000000000000
+=> mw.q 280250 0000000000000000
+=> mw.q 280258 0000000000000000
+=> mw.q 280260 0000000000000000
+=> mw.q 280268 0000000000000000
+=> mw.q 280270 0000000000000000
+=> mw.q 280278 0000000000000000
+=> mw.q 280280 6172740a17ffffe1
+=> mw.q 280288 6520727365203a70
+=> mw.q 280290 740072616620726c
+=> mw.q 280298 2055504320736968
+=> mw.q 2802a0 647320736b63616c
+=> mw.q 2802a8 726320726f20746f
+=> mw.q 2802b0 000000000a323363
+=> mw.q 2802b8 0000000000000000
+=> mw.q 2802c0 0000000000000000
+=> mw.q 2802c8 0000000000000000
+=> mw.q 2802d0 0000000000000000
+=> mw.q 2802d8 0000000000000000
+=> mw.q 2802e0 0000000000000000
+=> mw.q 2802e8 0000000000000000
+=> mw.q 2802f0 0000000000000000
+=> mw.q 2802f8 0000000000000000
+=> mw.q 280300 0000000017ffffc1
+=> mw.q 280308 0000000000000000
+=> mw.q 280310 0000000000000000
+=> mw.q 280318 0000000000000000
+=> mw.q 280320 0000000000000000
+=> mw.q 280328 0000000000000000
+=> mw.q 280330 0000000000000000
+=> mw.q 280338 0000000000000000
+=> mw.q 280340 0000000000000000
+=> mw.q 280348 0000000000000000
+=> mw.q 280350 0000000000000000
+=> mw.q 280358 0000000000000000
+=> mw.q 280360 0000000000000000
+=> mw.q 280368 0000000000000000
+=> mw.q 280370 0000000000000000
+=> mw.q 280378 0000000000000000
+=> mw.q 280380 b000088917ffffa1
+=> mw.q 280388 d280040a91022129
+=> mw.q 280390 eb0a017ff940012b
+=> mw.q 280398 9100056b540000a2
+=> mw.q 2803a0 8b0b1129f900012b
+=> mw.q 2803a8 d65f03c0a93f8520
+=> mw.q 2803b0 a90153f3a9ba7bfd
+=> mw.q 2803b8 a90363f7a9025bf5
+=> mw.q 2803c0 a90573fba9046bf9
+=> mw.q 2803c8 b40016a0aa0003f8
+=> mw.q 2803d0 5ac0092929400709
+=> mw.q 2803d8 6b0a013f1802988a
+=> mw.q 2803e0 5ac0082154001601
+=> mw.q 2803e8 b940130997ffffe7
+=> mw.q 2803f0 8b0903135ac00929
+=> mw.q 2803f8 dac00c00a8c10660
+=> mw.q 280400 aa010009dac00c21
+=> mw.q 280408 97ffffdeb4000069
+=> mw.q 280410 29412b0917fffffa
+=> mw.q 280418 5ac0094a5ac00929
+=> mw.q 280420 8b0a03148b090313
+=> mw.q 280428 d2800016d2800015
+=> mw.q 280430 5280003a52800059
+=> mw.q 280438 b84046695280003b
+=> mw.q 280440 7100113f5ac00929
+=> mw.q 280448 7100093f54ffffa0
+=> mw.q 280450 540003a854000320
+=> mw.q 280458 910006b534001249
+=> mw.q 280460 54000161f1000abf
+=> mw.q 280468 d280001610029421
+=> mw.q 280470 340000c939400029
+=> mw.q 280478 aa1303e0910006d6
+=> mw.q 280480 54ffff619400009a
+=> mw.q 280488 d280001614000002
+=> mw.q 280490 50029461aa1303e0
+=> mw.q 280498 1a9f17f794000094
+=> mw.q 2804a0 35ffffe938401669
+=> mw.q 2804a8 927ef67391000e73
+=> mw.q 2804b0 f1000abf17ffffe3
+=> mw.q 2804b8 f10006b59a9603f6
+=> mw.q 2804c0 1400007754fffbe1
+=> mw.q 2804c8 54000ea171000d3f
+=> mw.q 2804d0 5ac0086328c12a63
+=> mw.q 2804d8 8b0a029c5ac0094a
+=> mw.q 2804e0 8b030273aa1303e2
+=> mw.q 2804e8 927ef67391000e73
+=> mw.q 2804f0 540001e0f1000abf
+=> mw.q 2804f8 10029181540007e8
+=> mw.q 280500 5400008194000079
+=> mw.q 280508 9400006c52800020
+=> mw.q 280510 100291412a0003f9
+=> mw.q 280518 54fff90194000073
+=> mw.q 280520 9400006652800020
+=> mw.q 280528 17ffffc42a0003fa
+=> mw.q 280530 fa461ac4f10006df
+=> mw.q 280538 b000088f540000a1
+=> mw.q 280540 d2800110910001ef
+=> mw.q 280548 f1000adf14000044
+=> mw.q 280550 30028fa154000281
+=> mw.q 280558 5400008194000063
+=> mw.q 280560 91126129b0000889
+=> mw.q 280568 b000088ff9000122
+=> mw.q 280570 70028ee1911281ef
+=> mw.q 280578 540000a09400005b
+=> mw.q 280580 70028f01910021ef
+=> mw.q 280588 54fff58194000057
+=> mw.q 280590 9400004a53027c60
+=> mw.q 280598 17ffffa8f90001e0
+=> mw.q 2805a0 54000101f10012df
+=> mw.q 2805a8 9400004e10028c21
+=> mw.q 2805b0 5280002054fff461
+=> mw.q 2805b8 2a0003fb94000041
+=> mw.q 2805c0 f10016df17ffff9f
+=> mw.q 2805c8 30028d6154fff3a1
+=> mw.q 2805d0 54fff34194000045
+=> mw.q 2805d8 7101cd3f39400049
+=> mw.q 2805e0 b000088a1a9f17e9
+=> mw.q 2805e8 b90001499112c14a
+=> mw.q 2805f0 f1000ebf17ffff93
+=> mw.q 2805f8 f1000edf54fff221
+=> mw.q 280600 b000088f540000a1
+=> mw.q 280608 d2800410910221ef
+=> mw.q 280610 f10012df14000012
+=> mw.q 280618 54fff1007a400ae4
+=> mw.q 280620 9400003070028821
+=> mw.q 280628 2a1b03e054fff0a1
+=> mw.q 280630 b000088994000023
+=> mw.q 280638 f940012a910a4129
+=> mw.q 280640 54ffefc2f101015f
+=> mw.q 280648 f900012a9100054a
+=> mw.q 280650 17ffff7af82a7920
+=> mw.q 280658 9400002270028661
+=> mw.q 280660 0b1a032954ffeee1
+=> mw.q 280668 eb09007fd37ef529
+=> mw.q 280670 2a1903e054ffee63
+=> mw.q 280678 aa0003ed94000011
+=> mw.q 280680 9400000e2a1a03e0
+=> mw.q 280688 aa0d03e0aa0003e1
+=> mw.q 280690 aa1003eaaa0f03e9
+=> mw.q 280698 17fffff297ffff3e
+=> mw.q 2806a0 a9446bf9a94573fb
+=> mw.q 2806a8 a9425bf5a94363f7
+=> mw.q 2806b0 a8c67bfda94153f3
+=> mw.q 2806b8 d280000bd65f03c0
+=> mw.q 2806c0 b840444c340000e0
+=> mw.q 2806c8 aa0b818b5ac0098c
+=> mw.q 2806d0 d100106351000400
+=> mw.q 2806d8 aa0b03e017fffffa
+=> mw.q 2806e0 aa1c03e0d65f03c0
+=> mw.q 2806e8 5280000c3840142a
+=> mw.q 2806f0 38401409340000ea
+=> mw.q 2806f8 4a0b01293840142b
+=> mw.q 280700 5100054a2a09018c
+=> mw.q 280708 7100019f17fffffa
+=> mw.q 280710 d2bfb8c9d65f03c0
+=> mw.q 280718 528000ad100004ca
+=> mw.q 280720 b82b692c28c1314b
+=> mw.q 280728 54ffffa1710005ad
+=> mw.q 280730 b400008158028309
+=> mw.q 280738 9123014ab000088a
+=> mw.q 280740 580282aaf9000149
+=> mw.q 280748 d37cec0b8b000d4a
+=> mw.q 280750 5280106b9acb094a
+=> mw.q 280758 12001d4bb9000d2b
+=> mw.q 280760 53087d4bb900012b
+=> mw.q 280768 5280006bb900052b
+=> mw.q 280770 528000ebb9000d2b
+=> mw.q 280778 d65f03c0b900092b
+=> mw.q 280780 100002aad2bfba49
+=> mw.q 280788 28c1314b5280014d
+=> mw.q 280790 710005adb82b692c
+=> mw.q 280798 b940052b54ffffa1
+=> mw.q 2807a0 2940314b3657ffeb
+=> mw.q 2807a8 d65f03c0b82b692c
+=> mw.q 2807b0 30002000000c01e8
+=> mw.q 2807b8 09000000000c0370
+=> mw.q 2807c0 003c0014000000a4
+=> mw.q 2807c8 400040000000030c
+=> mw.q 2807d0 0ff0044000000048
+=> mw.q 2807d8 0003000000000128
+=> mw.q 2807e0 1f00010000000114
+=> mw.q 2807e8 830f000000000108
+=> mw.q 2807f0 1f1f05050000010c
+=> mw.q 2807f8 1f1f050500000110
+=> mw.q 280800 00030000000000c0
+=> mw.q 280808 2000200000000004
+=> mw.q 280810 7fff207600000000
+=> mw.q 280818 11ff104100000004
+=> mw.q 280820 2000000000000004
+=> mw.q 280828 00030001000000c0
+=> mw.q 280830 2a0003ea58027b09
+=> mw.q 280838 b940152cb4000089
+=> mw.q 280840 b900012a362fffec
+=> mw.q 280848 58027a29d65f03c0
+=> mw.q 280850 b40000a992800000
+=> mw.q 280858 3600006ab940152a
+=> mw.q 280860 92401c00b9400120
+=> mw.q 280868 aa1e03ebd65f03c0
+=> mw.q 280870 540000617100281f
+=> mw.q 280878 94000004528001aa
+=> mw.q 280880 940000022a0003ea
+=> mw.q 280888 aa1e03f0d65f0160
+=> mw.q 280890 97ffffe9580277c9
+=> mw.q 280898 91230129b0000889
+=> mw.q 2808a0 97ffffe5f9400129
+=> mw.q 2808a8 92800001d65f0200
+=> mw.q 2808b0 aa0103eeaa0003ed
+=> mw.q 2808b8 b400012eaa1e03ef
+=> mw.q 2808c0 b10005df384015a0
+=> mw.q 2808c8 340000a054000061
+=> mw.q 2808d0 d10005ce910005ce
+=> mw.q 2808d8 17fffff897ffffe5
+=> mw.q 2808e0 a9bf7bfdd65f01e0
+=> mw.q 2808e8 580274e9a9bf53f3
+=> mw.q 2808f0 b6f800c097ffffd8
+=> mw.q 2808f8 91230129b0000889
+=> mw.q 280900 97ffffd3f9400129
+=> mw.q 280908 2a0003e1b7f80420
+=> mw.q 280910 9112e273b0000893
+=> mw.q 280918 7100343ff9420274
+=> mw.q 280920 540002407a4a1824
+=> mw.q 280928 7a4818247101fc3f
+=> mw.q 280930 7100803f54000140
+=> mw.q 280938 f10ffe9f54000263
+=> mw.q 280940 38346a6154000222
+=> mw.q 280948 2a0103e091000694
+=> mw.q 280950 1400000c97ffffc7
+=> mw.q 280958 d1000694b4000174
+=> mw.q 280960 97ffffd210027240
+=> mw.q 280968 38346a7f14000007
+=> mw.q 280970 97ffffbe52800140
+=> mw.q 280978 f902027faa1403e0
+=> mw.q 280980 f902027414000003
+=> mw.q 280988 a8c153f392800000
+=> mw.q 280990 d65f03c0a8c17bfd
+=> mw.q 280998 d53be00ad53be029
+=> mw.q 2809a0 9aca092c5802700b
+=> mw.q 2809a8 9b0b7d809b0aa58d
+=> mw.q 2809b0 9aca09ad9b0b7dad
+=> mw.q 2809b8 d65f03c08b0d0000
+=> mw.q 2809c0 9112c129b0000889
+=> mw.q 2809c8 34000069b9400129
+=> mw.q 2809d0 d65f03c0d4000003
+=> mw.q 2809d8 d65f03c0d4000002
+=> mw.q 2809e0 1400000452800120
+=> mw.q 2809e8 1400000252800100
+=> mw.q 2809f0 72b0800052800040
+=> mw.q 2809f8 d503207f97fffff2
+=> mw.q 280a00 b000088017ffffff
+=> mw.q 280a08 f840840191000000
+=> mw.q 280a10 d280000dd280000c
+=> mw.q 280a18 a8c10c02b4000461
+=> mw.q 280a20 d10004218b030043
+=> mw.q 280a28 91022084b0000884
+=> mw.q 280a30 aa0303eaf8408485
+=> mw.q 280a38 b40001c55280000b
+=> mw.q 280a40 8b0700c7a8c11c86
+=> mw.q 280a48 eb07005fd10004a5
+=> mw.q 280a50 eb06005f54ffff62
+=> mw.q 280a58 aa0703e254000083
+=> mw.q 280a60 17fffff65280002b
+=> mw.q 280a68 9a8a30caeb0a00df
+=> mw.q 280a70 35fffdab17fffff3
+=> mw.q 280a78 54fffce2eb03005f
+=> mw.q 280a80 eb0d013fcb020149
+=> mw.q 280a88 aa0203ec54000069
+=> mw.q 280a90 aa0a03e2aa0903ed
+=> mw.q 280a98 54fffc63eb03005f
+=> mw.q 280aa0 9100fd8917ffffde
+=> mw.q 280aa8 8b0d018a927ae529
+=> mw.q 280ab0 9123216bb000088b
+=> mw.q 280ab8 f900096da9002969
+=> mw.q 280ac0 b0000889d65f03c0
+=> mw.q 280ac8 a9402d2a91232129
+=> mw.q 280ad0 927ae4009100fc00
+=> mw.q 280ad8 eb0b019f8b00014c
+=> mw.q 280ae0 f900012c54000088
+=> mw.q 280ae8 d65f03c0aa0a03e0
+=> mw.q 280af0 97ffff6e10026700
+=> mw.q 280af8 aa0003e117ffffc1
+=> mw.q 280b00 d280014ad2800000
+=> mw.q 280b08 5100c12939400029
+=> mw.q 280b10 540000887100253f
+=> mw.q 280b18 910004219b0a2400
+=> mw.q 280b20 d65f03c017fffffa
+=> mw.q 280b28 1e6490012f00e400
+=> mw.q 280b30 7100b55f3940000a
+=> mw.q 280b38 394000099a801400
+=> mw.q 280b40 7100253f5100c129
+=> mw.q 280b48 1e610800540000c8
+=> mw.q 280b50 1e6228001e620122
+=> mw.q 280b58 17fffff891000400
+=> mw.q 280b60 540001813100093f
+=> mw.q 280b68 1e6040835c026244
+=> mw.q 280b70 5100c12938401c09
+=> mw.q 280b78 540000c87100253f
+=> mw.q 280b80 1e6308421e620122
+=> mw.q 280b88 1e6408631e622800
+=> mw.q 280b90 7100b55f17fffff8
+=> mw.q 280b98 1e61400054000041
+=> mw.q 280ba0 d65f03c01e624000
+=> mw.q 280ba8 a9bf53f3a9bf7bfd
+=> mw.q 280bb0 1e6108005c026041
+=> mw.q 280bb8 1e6128001e6c1001
+=> mw.q 280bc0 f100013f9e780009
+=> mw.q 280bc8 d2800c8a9a9fa129
+=> mw.q 280bd0 9b0aa4139aca0920
+=> mw.q 280bd8 528005c09400000a
+=> mw.q 280be0 d280014a97ffff23
+=> mw.q 280be8 9b0acc139aca0a60
+=> mw.q 280bf0 aa1303e094000004
+=> mw.q 280bf8 a8c17bfda8c153f3
+=> mw.q 280c00 9100c3e1a9bd7bfd
+=> mw.q 280c08 d280014ad2800002
+=> mw.q 280c10 9b0a812b9aca0809
+=> mw.q 280c18 381ffc2b1100c16b
+=> mw.q 280c20 aa0903e091000442
+=> mw.q 280c28 aa0103e0b5ffff40
+=> mw.q 280c30 97ffff1faa0203e1
+=> mw.q 280c38 d65f03c0a8c37bfd
+=> mw.q 280c40 a9bf53f3a9bf7bfd
+=> mw.q 280c48 52800400aa0003f3
+=> mw.q 280c50 5280079497ffff07
+=> mw.q 280c58 12000d299ad42669
+=> mw.q 280c60 3869694010025b0a
+=> mw.q 280c68 7100129497ffff01
+=> mw.q 280c70 a8c153f354ffff4a
+=> mw.q 280c78 d65f03c0a8c17bfd
+=> mw.q 280c80 a90153f3a9bb7bfd
+=> mw.q 280c88 a90363f7a9025bf5
+=> mw.q 280c90 aa0003f3a9046bf9
+=> mw.q 280c98 aa0303f5aa0203f4
+=> mw.q 280ca0 aa0503f7aa0403f6
+=> mw.q 280ca8 aa0103f9aa0603f8
+=> mw.q 280cb0 aa1903e0d280001a
+=> mw.q 280cb8 d345fec2aa1a03e1
+=> mw.q 280cc0 94000089d2800043
+=> mw.q 280cc8 9100075a8b180339
+=> mw.q 280cd0 54ffff03eb17035f
+=> mw.q 280cd8 aa1403e1aa1303e0
+=> mw.q 280ce0 aa1603e3aa1503e2
+=> mw.q 280ce8 aa1803e5aa1703e4
+=> mw.q 280cf0 a94363f7a9446bf9
+=> mw.q 280cf8 a94153f3a9425bf5
+=> mw.q 280d00 14000079a8c57bfd
+=> mw.q 280d08 14000002d2800028
+=> mw.q 280d10 a9ba7bfdd2800008
+=> mw.q 280d18 a9025bf5a90153f3
+=> mw.q 280d20 a9046bf9a90363f7
+=> mw.q 280d28 aa0003f3a90573fb
+=> mw.q 280d30 aa0203f5aa0103fb
+=> mw.q 280d38 aa0403f7aa0303f6
+=> mw.q 280d40 aa0603f9aa0503f8
+=> mw.q 280d48 aa0803fcaa0703fa
+=> mw.q 280d50 aa1803e1aa1703e0
+=> mw.q 280d58 94000435aa1903e2
+=> mw.q 280d60 d2800001aa1503e0
+=> mw.q 280d68 d2c00043d344ff02
+=> mw.q 280d70 aa1a03e5aa1903e4
+=> mw.q 280d78 aa1903e09400005c
+=> mw.q 280d80 aa1503e094000ae0
+=> mw.q 280d88 d344ff02d2800001
+=> mw.q 280d90 aa1903e4d2c00083
+=> mw.q 280d98 94000053aa1a03e5
+=> mw.q 280da0 f240069faa1903f4
+=> mw.q 280da8 aa1403e0540000c0
+=> mw.q 280db0 94000aaeaa1803e1
+=> mw.q 280db8 17fffffa91000694
+=> mw.q 280dc0 912442b5d0001055
+=> mw.q 280dc8 aa0003f494000470
+=> mw.q 280dd0 a90072aa8b140b6a
+=> mw.q 280dd8 8b140ac19b184e80
+=> mw.q 280de0 d343fc42cb1402e2
+=> mw.q 280de8 aa1903e4b2600303
+=> mw.q 280df0 9400003daa1a03e5
+=> mw.q 280df8 a90072bbb4000274
+=> mw.q 280e00 b500012094000479
+=> mw.q 280e08 aa1a03e5aa1603e0
+=> mw.q 280e10 d342fe82d2800001
+=> mw.q 280e18 aa1903e4d2c00803
+=> mw.q 280e20 1400000894000032
+=> mw.q 280e28 aa1603e1aa1303e0
+=> mw.q 280e30 b2600303d343fe82
+=> mw.q 280e38 aa1a03e5aa1903e4
+=> mw.q 280e40 a94573fb9400002a
+=> mw.q 280e48 a94363f7a9446bf9
+=> mw.q 280e50 a94153f3a9425bf5
+=> mw.q 280e58 d65f03c0a8c67bfd
+=> mw.q 280e60 a90153f3a9be7bfd
+=> mw.q 280e68 d0001053aa0103f4
+=> mw.q 280e70 d280000191250273
+=> mw.q 280e78 d345fc42f9400662
+=> mw.q 280e80 94000019d2800043
+=> mw.q 280e88 aa1403e094000de9
+=> mw.q 280e90 d342fc42f9400262
+=> mw.q 280e98 94000013d2800063
+=> mw.q 280ea0 94000f06aa1403e0
+=> mw.q 280ea8 aa1403e0aa0003e2
+=> mw.q 280eb0 a94153f3d2800083
+=> mw.q 280eb8 1400000ba8c27bfd
+=> mw.q 280ec0 91250129d0001049
+=> mw.q 280ec8 d342fc42f9400122
+=> mw.q 280ed0 14000005d28000a3
+=> mw.q 280ed8 d2800023d342fc42
+=> mw.q 280ee0 d280000314000002
+=> mw.q 280ee8 a90153f3a9be7bfd
+=> mw.q 280ef0 91250273b0000893
+=> mw.q 280ef8 a9020e62a9010660
+=> mw.q 280f00 f9400669a9031664
+=> mw.q 280f08 f100053f52800014
+=> mw.q 280f10 52800034540000a9
+=> mw.q 280f18 11000694b8f40274
+=> mw.q 280f20 d2800000d503209f
+=> mw.q 280f28 f940066994000012
+=> mw.q 280f30 9126014ab000088a
+=> mw.q 280f38 eb09017fd280002b
+=> mw.q 280f40 8b0b194c54000122
+=> mw.q 280f48 6b1401bf88dffd8d
+=> mw.q 280f50 d503203f54000060
+=> mw.q 280f58 9100056b17fffffc
+=> mw.q 280f60 a94153f317fffff7
+=> mw.q 280f68 d65f03c0a8c27bfd
+=> mw.q 280f70 91250129b0000889
+=> mw.q 280f78 f940052aaa0003ee
+=> mw.q 280f80 9a9f154af100015f
+=> mw.q 280f88 d100054da942312b
+=> mw.q 280f90 9aca08639b0b3403
+=> mw.q 280f98 9b0b340491000400
+=> mw.q 280fa0 eb0a001f9aca0884
+=> mw.q 280fa8 eb03009f9a840164
+=> mw.q 280fb0 a9410520540008a9
+=> mw.q 280fb8 540000e8f100099f
+=> mw.q 280fc0 54000760f100059f
+=> mw.q 280fc8 aa0403e3aa0303e2
+=> mw.q 280fd0 1400115d5400f6c8
+=> mw.q 280fd8 540002a8f100159f
+=> mw.q 280fe0 f100119f54000200
+=> mw.q 280fe8 aa0303e1540000a0
+=> mw.q 280ff0 aa0e03e3aa0403e2
+=> mw.q 280ff8 aa0403e514000df4
+=> mw.q 281000 aa0003e1aa0303e4
+=> mw.q 281008 91250129b0001049
+=> mw.q 281010 f9400522f9400920
+=> mw.q 281018 14000849f9400d23
+=> mw.q 281020 aa0403e1aa0303e0
+=> mw.q 281028 14000cacaa0e03e2
+=> mw.q 281030 b700016cb730038c
+=> mw.q 281038 54000261f25f059f
+=> mw.q 281040 a9431925aa0c03e2
+=> mw.q 281048 fa440940f10004bf
+=> mw.q 281050 aa0e03e35400fb61
+=> mw.q 281058 14000805aa0b03e4
+=> mw.q 281060 92407d82a9431925
+=> mw.q 281068 f10004bfd2800087
+=> mw.q 281070 54015441fa440940
+=> mw.q 281078 aa0b03e4d2800003
+=> mw.q 281080 14000a9eaa0e03e7
+=> mw.q 281088 aa0403e2aa0303e1
+=> mw.q 281090 aa0e03e5a9431123
+=> mw.q 281098 140009feb711466c
+=> mw.q 2810a0 aa0403e2aa0303e1
+=> mw.q 2810a8 140003f5a9431123
+=> mw.q 2810b0 8b0310218b031000
+=> mw.q 2810b8 d37ef442cb030082
+=> mw.q 2810c0 d65f03c0140006be
+=> mw.q 2810c8 90000894aa0003f3
+=> mw.q 2810d0 9000089691250294
+=> mw.q 2810d8 8b131ad6912602d6
+=> mw.q 2810e0 88dffe8952800015
+=> mw.q 2810e8 540000616b15013f
+=> mw.q 2810f0 17fffffcd503205f
+=> mw.q 2810f8 b94006892a0903f5
+=> mw.q 281100 f940068935ffc789
+=> mw.q 281108 54000062eb09027f
+=> mw.q 281110 97ffff97aa1303e0
+=> mw.q 281118 17fffff2889ffed5
+=> mw.q 281120 9125012990000889
+=> mw.q 281128 b900052a5280002a
+=> mw.q 281130 d503209fb8ea012a
+=> mw.q 281138 00000000d65f03c0
+=> mw.q 281140 a90153f3a9bc7bfd
+=> mw.q 281148 a90363f7a9025bf5
+=> mw.q 281150 90000894aa0003f3
+=> mw.q 281158 5280003891240294
+=> mw.q 281160 f100067fb9000298
+=> mw.q 281168 d53800b554000400
+=> mw.q 281170 9000089692405eb5
+=> mw.q 281178 f84086d7910a42d6
+=> mw.q 281180 f101031fb4000217
+=> mw.q 281188 540001a0fa533304
+=> mw.q 281190 d10006f7f84086c1
+=> mw.q 281198 54ffff20eb15003f
+=> mw.q 2811a0 72b8800052800060
+=> mw.q 2811a8 aa1803e310ff7a22
+=> mw.q 2811b0 b5fffe6097fffe04
+=> mw.q 2811b8 17fffff191000718
+=> mw.q 2811c0 aa0003f797fffdf6
+=> mw.q 2811c8 eb18013f88dffe89
+=> mw.q 2811d0 97fffdf1540000c2
+=> mw.q 2811d8 58000229cb170000
+=> mw.q 2811e0 54ffff23eb09001f
+=> mw.q 2811e8 9000088988dffe80
+=> mw.q 2811f0 f900052091250129
+=> mw.q 2811f8 a9425bf5a94363f7
+=> mw.q 281200 a8c47bfda94153f3
+=> mw.q 281208 90000889d65f03c0
+=> mw.q 281210 5280002091240129
+=> mw.q 281218 17ffffabb8e00120
+=> mw.q 281220 0000000008f0d180
+=> mw.q 281228 d280000097fffc62
+=> mw.q 281230 91360021f00010e1
+=> mw.q 281238 9000088997fffc53
+=> mw.q 281240 a940052091128129
+=> mw.q 281248 97fffc4ecb000021
+=> mw.q 281250 d2a80001d2b80000
+=> mw.q 281258 d2a7e00097fffc4b
+=> mw.q 281260 97fffc48d2a42001
+=> mw.q 281268 b000089997fffde7
+=> mw.q 281270 d280100991260339
+=> mw.q 281278 a9002b29d281000a
+=> mw.q 281280 f9002329d2800549
+=> mw.q 281288 b900532918022b89
+=> mw.q 281290 d298400ad2800cc9
+=> mw.q 281298 a907ab29f2a0002a
+=> mw.q 2812a0 f9400b2094000068
+=> mw.q 2812a8 f900372097ffffa6
+=> mw.q 2812b0 9112812990000889
+=> mw.q 2812b8 eb000021a9400520
+=> mw.q 2812c0 540000a010024269
+=> mw.q 2812c8 94000eaef9400722
+=> mw.q 2812d0 b400006050024329
+=> mw.q 2812d8 97fffe06aa0903e0
+=> mw.q 2812e0 940001d994000382
+=> mw.q 2812e8 f101bd3fa9478329
+=> mw.q 2812f0 f101d13f540001c0
+=> mw.q 2812f8 97fffd069a9f17e1
+=> mw.q 281300 f101d13ff9403f29
+=> mw.q 281308 100046e954000100
+=> mw.q 281310 f9403720f9004729
+=> mw.q 281318 91310129f00010e9
+=> mw.q 281320 940001f3f9401d21
+=> mw.q 281328 b40000c1f9402f21
+=> mw.q 281330 91284000b0000880
+=> mw.q 281338 f9401f299400009c
+=> mw.q 281340 50023460b50007c9
+=> mw.q 281348 f940472997fffd59
+=> mw.q 281350 940001f2b4000049
+=> mw.q 281358 b7ffff8097fffd63
+=> mw.q 281360 aa0003e1b4ffff20
+=> mw.q 281368 9112e00090000880
+=> mw.q 281370 7100bd3f39400009
+=> mw.q 281378 9400008b54000060
+=> mw.q 281380 5002280117fffff1
+=> mw.q 281388 340004c939400029
+=> mw.q 281390 38401429aa0003e2
+=> mw.q 281398 6b0a013f3840144a
+=> mw.q 2813a0 35ffff89540000c1
+=> mw.q 2813a8 1000010a39400029
+=> mw.q 2813b0 d61f01408b09094a
+=> mw.q 2813b8 3840142934000069
+=> mw.q 2813c0 9100042117fffffe
+=> mw.q 2813c8 1400000717fffff0
+=> mw.q 2813d0 1400000c14000009
+=> mw.q 2813d8 140000121400000e
+=> mw.q 2813e0 1400001514000014
+=> mw.q 2813e8 50023160f900333f
+=> mw.q 2813f0 d28000291400000e
+=> mw.q 2813f8 500231a0f9000f29
+=> mw.q 281400 f9000f3f1400000a
+=> mw.q 281408 14000007500231c0
+=> mw.q 281410 50023aa0f900333f
+=> mw.q 281418 94000063d28006a1
+=> mw.q 281420 30022dc017ffffc9
+=> mw.q 281428 17ffffc697fffd21
+=> mw.q 281430 97fffd6b97ffff3c
+=> mw.q 281438 97fffd6b97ffff3a
+=> mw.q 281440 a90153f3a9be7bfd
+=> mw.q 281448 9112612990000889
+=> mw.q 281450 b4000713f9400133
+=> mw.q 281458 340006c939400269
+=> mw.q 281460 9a9316737100813f
+=> mw.q 281468 10021c9454ffff80
+=> mw.q 281470 3400020939400289
+=> mw.q 281478 38401689aa1303e1
+=> mw.q 281480 3840142a34000109
+=> mw.q 281488 54ffff806b0a013f
+=> mw.q 281490 35ffffe938401689
+=> mw.q 281498 17fffff591000a94
+=> mw.q 2814a0 7100f55f3840142a
+=> mw.q 2814a8 91000a94540000a0
+=> mw.q 2814b0 aa1303e117fffff0
+=> mw.q 2814b8 aa0103f310021e74
+=> mw.q 2814c0 9000088039400289
+=> mw.q 2814c8 b000088a9112e000
+=> mw.q 2814d0 7100093f9128414a
+=> mw.q 2814d8 aa0003eb9a800140
+=> mw.q 2814e0 3940028994000018
+=> mw.q 2814e8 71000d3f3940068a
+=> mw.q 2814f0 5400004354fffb48
+=> mw.q 2814f8 7100093f39400161
+=> mw.q 281500 f82a6b2154000063
+=> mw.q 281508 aa0b03e017ffffd4
+=> mw.q 281510 97fffd7a350000a9
+=> mw.q 281518 f82a6b203940068a
+=> mw.q 281520 97fffd8117ffffce
+=> mw.q 281528 bc2a6b203940068a
+=> mw.q 281530 a94153f317ffffca
+=> mw.q 281538 d65f03c0a8c27bfd
+=> mw.q 281540 5280040dd2800001
+=> mw.q 281548 7100893f39400269
+=> mw.q 281550 5280044d54000061
+=> mw.q 281558 3940026991000673
+=> mw.q 281560 9100067334000209
+=> mw.q 281568 540001a06b0d013f
+=> mw.q 281570 710089bf52800b8e
+=> mw.q 281578 540000817a4e0120
+=> mw.q 281580 340000e939400269
+=> mw.q 281588 f10ffc3f91000673
+=> mw.q 281590 3821680954fffe62
+=> mw.q 281598 17fffff091000421
+=> mw.q 2815a0 d65f03c03821681f
+=> mw.q 2815a8 f9000bf3a9bd7bfd
+=> mw.q 2815b0 f9400f23d2800002
+=> mw.q 2815b8 9a9f07e3f100007f
+=> mw.q 2815c0 91010324d37ff863
+=> mw.q 2815c8 f940472610ff9745
+=> mw.q 2815d0 bd405321bd404b20
+=> mw.q 2815d8 94000029910063e7
+=> mw.q 2815e0 97fffca252800140
+=> mw.q 2815e8 91310273f00010f3
+=> mw.q 2815f0 f940926110022660
+=> mw.q 2815f8 940000e279403be2
+=> mw.q 281600 794037e110022640
+=> mw.q 281608 aa0103e3f94013e2
+=> mw.q 281610 300226c0940000f2
+=> mw.q 281618 700225a097fffca5
+=> mw.q 281620 f94017e279403be1
+=> mw.q 281628 9a9f8463f1000423
+=> mw.q 281630 9a9f1063f100003f
+=> mw.q 281638 500225c0940000e8
+=> mw.q 281640 f940372097fffc9b
+=> mw.q 281648 300225c097fffd6e
+=> mw.q 281650 79403fe097fffc97
+=> mw.q 281658 528005e097fffd6a
+=> mw.q 281660 f9401e6097fffc83
+=> mw.q 281668 5280014097fffd66
+=> mw.q 281670 f9400bf397fffc7f
+=> mw.q 281678 d65f03c0a8c37bfd
+=> mw.q 281680 910003fda9b77bfd
+=> mw.q 281688 a9025bf5a90153f3
+=> mw.q 281690 a90473fba90363f7
+=> mw.q 281698 a90613e3f9002bfa
+=> mw.q 2816a0 f90043e7a9071be5
+=> mw.q 2816a8 f94003382d1107e0
+=> mw.q 2816b0 9a820318f100005f
+=> mw.q 2816b8 aa0103f5aa0003f4
+=> mw.q 2816c0 91310273f00010f3
+=> mw.q 2816c8 f9403b2a927e0069
+=> mw.q 2816d0 f940332bf9003b29
+=> mw.q 2816d8 fa401964eb0a013f
+=> mw.q 2816e0 50021c8054000080
+=> mw.q 2816e8 1400000397fffc71
+=> mw.q 2816f0 36000049f94033e9
+=> mw.q 2816f8 aa1403e0f900333f
+=> mw.q 281700 f9408e62aa1503e1
+=> mw.q 281708 f9401329d2840003
+=> mw.q 281710 94000d3db4000069
+=> mw.q 281718 f94033e414000004
+=> mw.q 281720 94000d71d3410484
+=> mw.q 281728 f9403335aa0003f4
+=> mw.q 281730 f94033ebf9401e6a
+=> mw.q 281738 b5000149f9401729
+=> mw.q 281740 8b1402a9b4000155
+=> mw.q 281748 eb0a013f91010129
+=> mw.q 281750 92800000540000c3
+=> mw.q 281758 500217a037100e8b
+=> mw.q 281760 d280001597fffc53
+=> mw.q 281768 eb0a029ff9401e6a
+=> mw.q 281770 f94033eb9a8a9294
+=> mw.q 281778 30021980371000ab
+=> mw.q 281780 aa1403e2f9408e61
+=> mw.q 281788 97fffc839400007f
+=> mw.q 281790 d2800016aa0003fb
+=> mw.q 281798 b4000234d280005a
+=> mw.q 2817a0 b50001e094000069
+=> mw.q 2817a8 8b160920f9408e69
+=> mw.q 2817b0 aa1503e2cb160281
+=> mw.q 2817b8 1e202008bd408ba0
+=> mw.q 2817c0 9a83c463d2800023
+=> mw.q 2817c8 8b0002d694000e65
+=> mw.q 2817d0 eb1402df8b0002b5
+=> mw.q 2817d8 d280001a54fffe43
+=> mw.q 2817e0 cb1b001b97fffc6e
+=> mw.q 2817e8 b40000daaa0003fc
+=> mw.q 2817f0 d2800016aa1603f4
+=> mw.q 2817f8 f9403335d280001c
+=> mw.q 281800 d280001614000043
+=> mw.q 281808 aa0003f794000054
+=> mw.q 281810 eb1802dfa9452a69
+=> mw.q 281818 fa4a12e4fa4932e4
+=> mw.q 281820 f940926954000380
+=> mw.q 281828 910006d6b8367937
+=> mw.q 281830 94000d47aa1703e0
+=> mw.q 281838 d63f0120f9403be9
+=> mw.q 281840 f9401e69d280007a
+=> mw.q 281848 54000222eb0902bf
+=> mw.q 281850 eb1802dfd280003a
+=> mw.q 281858 d280005a540001c2
+=> mw.q 281860 b500016094000039
+=> mw.q 281868 aa1703e0d280001a
+=> mw.q 281870 bd408ba0aa1503e1
+=> mw.q 281878 d28000221e202008
+=> mw.q 281880 94000e2d9a82c442
+=> mw.q 281888 17ffffdf910006b5
+=> mw.q 281890 cb1c001c97fffc42
+=> mw.q 281898 b4000069f9401729
+=> mw.q 2818a0 14000019d2800015
+=> mw.q 2818a8 f100053fd1000749
+=> mw.q 2818b0 aa1703e0540000c8
+=> mw.q 2818b8 d2800002aa1503e1
+=> mw.q 2818c0 910006b594000e1e
+=> mw.q 2818c8 f9401e6af9401329
+=> mw.q 2818d0 eb0a017f91000aab
+=> mw.q 2818d8 54000161fa409920
+=> mw.q 2818e0 72a00040528a0ba0
+=> mw.q 2818e8 d2800002aa1503e1
+=> mw.q 2818f0 528018c094000e12
+=> mw.q 2818f8 d2800002910006a1
+=> mw.q 281900 91000ab594000e0e
+=> mw.q 281908 f94043e9f9003335
+=> mw.q 281910 790005347900013a
+=> mw.q 281918 79000d3579000936
+=> mw.q 281920 aa1a03e0a900f13b
+=> mw.q 281928 a94473fbf9402bfa
+=> mw.q 281930 a9425bf5a94363f7
+=> mw.q 281938 a8c97bfda94153f3
+=> mw.q 281940 f9403fa9d65f03c0
+=> mw.q 281948 b4000049d2800000
+=> mw.q 281950 d65f03c0d61f0120
+=> mw.q 281958 bd408ba0f9407a60
+=> mw.q 281960 5400006c1e202008
+=> mw.q 281968 140004aff9401a61
+=> mw.q 281970 f9401a62f9407e61
+=> mw.q 281978 f94037a3bd408fa1
+=> mw.q 281980 f9401b29140004e5
+=> mw.q 281988 a9be7bfdb4000269
+=> mw.q 281990 aa0103f3a90153f3
+=> mw.q 281998 97fffbc48b020834
+=> mw.q 2819a0 54000102eb14027f
+=> mw.q 2819a8 97fffc95b8404660
+=> mw.q 2819b0 54000082eb14027f
+=> mw.q 2819b8 97fffbac52800580
+=> mw.q 2819c0 5280014017fffff8
+=> mw.q 2819c8 a94153f397fffba9
+=> mw.q 2819d0 d65f03c0a8c27bfd
+=> mw.q 2819d8 a90153f3a9bd7bfd
+=> mw.q 2819e0 aa0103f3f90013f5
+=> mw.q 2819e8 9a9f1454f100005f
+=> mw.q 2819f0 97fffbaeaa0303f5
+=> mw.q 2819f8 97fffc81aa1303e0
+=> mw.q 281a00 97fffbaa500206e0
+=> mw.q 281a08 5c01eee19e630280
+=> mw.q 281a10 97fffc651e611800
+=> mw.q 281a18 97fffba470020660
+=> mw.q 281a20 5c01ee619e6302a0
+=> mw.q 281a28 9e6302811e610800
+=> mw.q 281a30 97fffc5d1e611800
+=> mw.q 281a38 a94153f3f94013f5
+=> mw.q 281a40 d65f03c0a8c37bfd
+=> mw.q 281a48 a90153f3a9be7bfd
+=> mw.q 281a50 91310273f00010f3
+=> mw.q 281a58 97fffb945001f3a0
+=> mw.q 281a60 97fffc67f9403720
+=> mw.q 281a68 97fffb901001f760
+=> mw.q 281a70 910a412990000889
+=> mw.q 281a78 97fffc61f9400120
+=> mw.q 281a80 97fffb8a1001f700
+=> mw.q 281a88 9123212990000889
+=> mw.q 281a90 d354fc00f9400920
+=> mw.q 281a98 1001f68097fffc5a
+=> mw.q 281aa0 9000088997fffb83
+=> mw.q 281aa8 a940012a91128129
+=> mw.q 281ab0 d354fc00cb0a0000
+=> mw.q 281ab8 1001f60097fffc52
+=> mw.q 281ac0 f9400a6097fffb7b
+=> mw.q 281ac8 7001f5a097fffc4e
+=> mw.q 281ad0 f9401e6097fffb77
+=> mw.q 281ad8 3001f5a097fffc4a
+=> mw.q 281ae0 a94153f397fffb73
+=> mw.q 281ae8 d65f03c0a8c27bfd
+=> mw.q 281af0 91384129b0000889
+=> mw.q 281af8 3920612a5280002a
+=> mw.q 281b00 7910352139206520
+=> mw.q 281b08 9118a021d0000881
+=> mw.q 281b10 52801020d2800082
+=> mw.q 281b18 a9bd7bfd1400008f
+=> mw.q 281b20 b7f8052094000043
+=> mw.q 281b28 540004e07100081f
+=> mw.q 281b30 540001007100041f
+=> mw.q 281b38 5280004071000c1f
+=> mw.q 281b40 5280006054000421
+=> mw.q 281b48 97ffffefb50003e2
+=> mw.q 281b50 528000601400001e
+=> mw.q 281b58 54000343f100445f
+=> mw.q 281b60 71000c7f79400023
+=> mw.q 281b68 b27e0063540002e8
+=> mw.q 281b70 bd40042091004020
+=> mw.q 281b78 b9400c29bd400821
+=> mw.q 281b80 9118c084d0000884
+=> mw.q 281b88 79400429f9000089
+=> mw.q 281b90 aa0903e2d1004041
+=> mw.q 281b98 100002a6100001c5
+=> mw.q 281ba0 97fffeb7910043e7
+=> mw.q 281ba8 910043e1b7f800c0
+=> mw.q 281bb0 52801060d2800302
+=> mw.q 281bb8 1400000394000067
+=> mw.q 281bc0 9400005f528000a0
+=> mw.q 281bc8 d65f03c0a8c37bfd
+=> mw.q 281bd0 aa0103e2b40000a1
+=> mw.q 281bd8 52801040aa0003e1
+=> mw.q 281be0 d65f03c01400005d
+=> mw.q 281be8 14000002d2800009
+=> mw.q 281bf0 a9bf7bfdd2800029
+=> mw.q 281bf8 aa0903f3a9bf53f3
+=> mw.q 281c00 b7f800a09400000b
+=> mw.q 281c08 540000807100081f
+=> mw.q 281c10 9400004b52800080
+=> mw.q 281c18 aa1303e0d2800013
+=> mw.q 281c20 a8c17bfda8c153f3
+=> mw.q 281c28 a9bf7bfdd65f03c0
+=> mw.q 281c30 b0000893a9bf53f3
+=> mw.q 281c38 f9440a7491384273
+=> mw.q 281c40 b7f8064097fffb03
+=> mw.q 281c48 f1202a9fb40000c0
+=> mw.q 281c50 38346a6054000042
+=> mw.q 281c58 17fffff991000694
+=> mw.q 281c60 d2800014aa1403e2
+=> mw.q 281c68 f120285fb4fffec2
+=> mw.q 281c70 d2800003540004a8
+=> mw.q 281c78 38636a65d2800004
+=> mw.q 281c80 510004a691000463
+=> mw.q 281c88 eb0200ff8b060067
+=> mw.q 281c90 340000e6540003a8
+=> mw.q 281c98 9100046338636a69
+=> mw.q 281ca0 9100048438246a69
+=> mw.q 281ca8 17fffffa510004c6
+=> mw.q 281cb0 540000c2eb02007f
+=> mw.q 281cb8 54fffe007103fcbf
+=> mw.q 281cc0 9100048438246a7f
+=> mw.q 281cc8 f100148217ffffed
+=> mw.q 281cd0 f11fec5f540001a3
+=> mw.q 281cd8 aa1303e054000168
+=> mw.q 281ce0 9400000f91000441
+=> mw.q 281ce8 b84011298b020269
+=> mw.q 281cf0 540000816b09001f
+=> mw.q 281cf8 9100066139400260
+=> mw.q 281d00 5280002014000004
+=> mw.q 281d08 928000009400000e
+=> mw.q 281d10 a8c153f3f9040a74
+=> mw.q 281d18 d65f03c0a8c17bfd
+=> mw.q 281d20 b40000a112800009
+=> mw.q 281d28 1aca41293840140a
+=> mw.q 281d30 17fffffcd1000421
+=> mw.q 281d38 d65f03c02a2903e0
+=> mw.q 281d40 9138e021d0000881
+=> mw.q 281d48 d280002239000020
+=> mw.q 281d50 a9bc7bfd52801080
+=> mw.q 281d58 a9025bf5a90153f3
+=> mw.q 281d60 d0000893f9001bf7
+=> mw.q 281d68 390002609118e273
+=> mw.q 281d70 f11fec5fd2800034
+=> mw.q 281d78 9a899042d280ff69
+=> mw.q 281d80 38401429b40000c2
+=> mw.q 281d88 9100069438346a69
+=> mw.q 281d90 17fffffbd1000442
+=> mw.q 281d98 aa1403e1aa1303e0
+=> mw.q 281da0 b8346a6097ffffe0
+=> mw.q 281da8 d280001591001294
+=> mw.q 281db0 eb1402dfaa1503f6
+=> mw.q 281db8 38766a69540000e2
+=> mw.q 281dc0 910006d6340000a9
+=> mw.q 281dc8 f103f93fcb1502c9
+=> mw.q 281dd0 cb1502d754ffff23
+=> mw.q 281dd8 97fffa95110006e0
+=> mw.q 281de0 540000a2eb1602bf
+=> mw.q 281de8 910006b538756a60
+=> mw.q 281df0 17fffffb97fffa90
+=> mw.q 281df8 540000a2eb1402bf
+=> mw.q 281e00 54fffd60f103faff
+=> mw.q 281e08 17ffffe9910006b5
+=> mw.q 281e10 97fffa8752800000
+=> mw.q 281e18 a9425bf5f9401bf7
+=> mw.q 281e20 a8c47bfda94153f3
+=> mw.q 281e28 00000000d65f03c0
+=> mw.q 281e30 91390129d0000889
+=> mw.q 281e38 9124016bb000104b
+=> mw.q 281e40 f900053fa9007d7f
+=> mw.q 281e48 b50009caf940012a
+=> mw.q 281e50 913001cef00010ee
+=> mw.q 281e58 d10005cef94005ce
+=> mw.q 281e60 8b0a184a924005ca
+=> mw.q 281e68 911a01adf000088d
+=> mw.q 281e70 f9000d2a8b0a01aa
+=> mw.q 281e78 d346fc0c3940014a
+=> mw.q 281e80 927ced8c9b0a7d8c
+=> mw.q 281e88 a900852cb40007ec
+=> mw.q 281e90 a900056dd2a7e20d
+=> mw.q 281e98 913a01efd000088f
+=> mw.q 281ea0 d37ff842f86e79ef
+=> mw.q 281ea8 9100094ad2a7e00a
+=> mw.q 281eb0 d10004639b017c43
+=> mw.q 281eb8 91000463d34ffc63
+=> mw.q 281ec0 4b03008452800104
+=> mw.q 281ec8 b90019442a041064
+=> mw.q 281ed0 531c6c44b9008144
+=> mw.q 281ed8 32100044b9003144
+=> mw.q 281ee0 b900f944b9004944
+=> mw.q 281ee8 2a04402451000424
+=> mw.q 281ef0 b9006142b9005144
+=> mw.q 281ef8 b90069441b0c7c24
+=> mw.q 281f00 b9010141b9007141
+=> mw.q 281f08 3210008432080184
+=> mw.q 281f10 53057c24b9007944
+=> mw.q 281f18 b900894432100084
+=> mw.q 281f20 53037c24b900d14d
+=> mw.q 281f28 b901194fb900e944
+=> mw.q 281f30 b902394451000444
+=> mw.q 281f38 b901f14453103c84
+=> mw.q 281f40 b901f94451000584
+=> mw.q 281f48 b90249442a044084
+=> mw.q 281f50 b902214452a7e404
+=> mw.q 281f58 5100088453017d84
+=> mw.q 281f60 b90241442a044084
+=> mw.q 281f68 910f214bd2a7e00a
+=> mw.q 281f70 9101014ad50b7a2a
+=> mw.q 281f78 54ffffa3eb0b015f
+=> mw.q 281f80 d65f03c0d5033f9f
+=> mw.q 281f88 91390129d0000889
+=> mw.q 281f90 9124014ab000104a
+=> mw.q 281f98 f9400520a9007d5f
+=> mw.q 281fa0 d5033f9fb4000200
+=> mw.q 281fa8 52a7e00bd2bfbc8a
+=> mw.q 281fb0 52800e8bb900114b
+=> mw.q 281fb8 5280600bb900154b
+=> mw.q 281fc0 b900254bb900214b
+=> mw.q 281fc8 b900314b528e002b
+=> mw.q 281fd0 5280002bb900355f
+=> mw.q 281fd8 b900095fb900094b
+=> mw.q 281fe0 d2bfbc8dd65f03c0
+=> mw.q 281fe8 91390129d0000889
+=> mw.q 281ff0 3940016cf9400d2b
+=> mw.q 281ff8 7218055fb9402daa
+=> mw.q 282000 7101019f540000a0
+=> mw.q 282008 3900016c1a8c258c
+=> mw.q 282010 7100119f14000018
+=> mw.q 282018 1a8c814c5100058a
+=> mw.q 282020 d2a0040a3900016c
+=> mw.q 282028 7218053fb9402da9
+=> mw.q 282030 f100054a54000201
+=> mw.q 282038 12bfffc954ffff81
+=> mw.q 282040 d2bfba4ab90025a9
+=> mw.q 282048 b9040949320587e9
+=> mw.q 282050 b904094952a30009
+=> mw.q 282058 91390129b0000889
+=> mw.q 282060 f900012ad280002a
+=> mw.q 282068 d65f03c0d2800020
+=> mw.q 282070 b90025a912bfffc9
+=> mw.q 282078 d65f03c0d2800000
+=> mw.q 282080 91390129b0000889
+=> mw.q 282088 d37ef54af940052a
+=> mw.q 282090 8b01116cd2a7e40b
+=> mw.q 282098 d37ff86e8b02116d
+=> mw.q 2820a0 d50b7e2f927ae58f
+=> mw.q 2820a8 eb0d01ff910101ef
+=> mw.q 2820b0 8b0a018c54ffffa3
+=> mw.q 2820b8 f10005ce8b0a01ad
+=> mw.q 2820c0 d5033f9f54ffff01
+=> mw.q 2820c8 aa0303e5aa0403e6
+=> mw.q 2820d0 aa0103e3aa0203e4
+=> mw.q 2820d8 aa0b03e0aa0003e1
+=> mw.q 2820e0 140007b4aa0a03e2
+=> mw.q 2820e8 a90153f3a9ba7bfd
+=> mw.q 2820f0 a90363f7a9025bf5
+=> mw.q 2820f8 a90573fba9046bf9
+=> mw.q 282100 91390273b0000893
+=> mw.q 282108 f9000269d2800029
+=> mw.q 282110 d2ac000ed2a7e00d
+=> mw.q 282118 91000129f0000869
+=> mw.q 282120 b40011eaf840852a
+=> mw.q 282128 8b0c016ca8c1312b
+=> mw.q 282130 eb0d017fd100054a
+=> mw.q 282138 54ffff43fa4e9180
+=> mw.q 282140 91022129f0000869
+=> mw.q 282148 d100054af840852a
+=> mw.q 282150 a8c1312bb400010a
+=> mw.q 282158 d100054a8b0c016c
+=> mw.q 282160 fa4d3180eb0e017f
+=> mw.q 282168 17fffff954000fc8
+=> mw.q 282170 52a00049d2bfbb2a
+=> mw.q 282178 d2a0020bb900a149
+=> mw.q 282180 36080089b9409949
+=> mw.q 282188 54ffffa1f100056b
+=> mw.q 282190 52a0008914000074
+=> mw.q 282198 d2a0020bb9005149
+=> mw.q 2821a0 36100089b9406949
+=> mw.q 2821a8 54ffffa1f100056b
+=> mw.q 2821b0 d2bfba4a1400006c
+=> mw.q 2821b8 b9040949320587e9
+=> mw.q 2821c0 b904094952a30009
+=> mw.q 2821c8 91300129d00010e9
+=> mw.q 2821d0 b4000c69f9400129
+=> mw.q 2821d8 3940012910000d29
+=> mw.q 2821e0 911a014ad000088a
+=> mw.q 2821e8 38001549d280200b
+=> mw.q 2821f0 54ffffc1f100056b
+=> mw.q 2821f8 d2a7e00a10000c49
+=> mw.q 282200 f840852cd2800f2b
+=> mw.q 282208 f100056bf800854c
+=> mw.q 282210 d00010f354ffffa1
+=> mw.q 282218 b000089491310273
+=> mw.q 282220 d2a8001c913a0294
+=> mw.q 282228 f9400a69d2800015
+=> mw.q 282230 540008e2eb0902bf
+=> mw.q 282238 f9404e6af9403669
+=> mw.q 282240 f94002699b092ab6
+=> mw.q 282248 8b090ed6f940166a
+=> mw.q 282250 9100fed68b0a0ed6
+=> mw.q 282258 d2800019927ae6d6
+=> mw.q 282260 a944366cf940026b
+=> mw.q 282268 f100073ff940066e
+=> mw.q 282270 540000e8540000a0
+=> mw.q 282278 aa0b03f88b0d0597
+=> mw.q 282280 aa0b03f71400000b
+=> mw.q 282288 14000008aa0c03f8
+=> mw.q 282290 54000080f1000f3f
+=> mw.q 282298 aa0b03f8d37ff9d7
+=> mw.q 2822a0 aa0b03f714000003
+=> mw.q 2822a8 aa1c03faaa0e03f8
+=> mw.q 2822b0 d2ac00099b186afc
+=> mw.q 2822b8 54000528eb09039f
+=> mw.q 2822c0 d280001bf800869a
+=> mw.q 2822c8 d0000881aa1603e0
+=> mw.q 2822d0 aa1803e2911e0021
+=> mw.q 2822d8 d344ff699400050d
+=> mw.q 2822e0 8b0913499b187d29
+=> mw.q 2822e8 8b0a152992400f6a
+=> mw.q 2822f0 911e014ad000088a
+=> mw.q 2822f8 acc10540d345ff0b
+=> mw.q 282300 91080129ad000520
+=> mw.q 282308 54ffff81f100056b
+=> mw.q 282310 8b5812d68b1802d6
+=> mw.q 282318 eb17037f9100077b
+=> mw.q 282320 d50b7a3a54fffd43
+=> mw.q 282328 eb1c035f9101035a
+=> mw.q 282330 9100fed654ffffa3
+=> mw.q 282338 91000739927ae6d6
+=> mw.q 282340 54fff8e3f100133f
+=> mw.q 282348 17ffffb8910006b5
+=> mw.q 282350 b0000893d5033f9f
+=> mw.q 282358 f900027f91390273
+=> mw.q 282360 a9446bf9a94573fb
+=> mw.q 282368 a9425bf5a94363f7
+=> mw.q 282370 a8c67bfda94153f3
+=> mw.q 282378 0000002cd65f03c0
+=> mw.q 282380 02010000000e1004
+=> mw.q 282388 04010000000e2004
+=> mw.q 282390 08010000000e3004
+=> mw.q 282398 0201000000001040
+=> mw.q 2823a0 10010000000e4004
+=> mw.q 2823a8 020100000000100c
+=> mw.q 2823b0 0201000000001010
+=> mw.q 2823b8 0201000000091014
+=> mw.q 2823c0 0201000000001018
+=> mw.q 2823c8 0201000000001020
+=> mw.q 2823d0 0201000000001024
+=> mw.q 2823d8 0201000000011028
+=> mw.q 2823e0 020100000000102c
+=> mw.q 2823e8 0201000000001030
+=> mw.q 2823f0 0201000000001034
+=> mw.q 2823f8 0201000000001038
+=> mw.q 282400 0201000000001040
+=> mw.q 282408 0201000000001044
+=> mw.q 282410 02010000000a104c
+=> mw.q 282418 0201000100001050
+=> mw.q 282420 0201000100001054
+=> mw.q 282428 0201000100001058
+=> mw.q 282430 020100010000105c
+=> mw.q 282438 0201000000001060
+=> mw.q 282440 0201000000001064
+=> mw.q 282448 0201000000001068
+=> mw.q 282450 0201000000001070
+=> mw.q 282458 0201000000001074
+=> mw.q 282460 020100171c071078
+=> mw.q 282468 020100000000107c
+=> mw.q 282470 0201000000011080
+=> mw.q 282478 0201000000001084
+=> mw.q 282480 0201000000001088
+=> mw.q 282488 0201000000001100
+=> mw.q 282490 0201000000001104
+=> mw.q 282498 0201000000001110
+=> mw.q 2824a0 0201000000001114
+=> mw.q 2824a8 0201000000001118
+=> mw.q 2824b0 020100000000111c
+=> mw.q 2824b8 0201000000001120
+=> mw.q 2824c0 0201000000001124
+=> mw.q 2824c8 0201000000001128
+=> mw.q 2824d0 020100000000112c
+=> mw.q 2824d8 0201000000001130
+=> mw.q 2824e0 0201000000001134
+=> mw.q 2824e8 0201000000001138
+=> mw.q 2824f0 020100000000113c
+=> mw.q 2824f8 0201000000001140
+=> mw.q 282500 0201000000001144
+=> mw.q 282508 0201000000001148
+=> mw.q 282510 020100000000114c
+=> mw.q 282518 0201000000001210
+=> mw.q 282520 0201000000001214
+=> mw.q 282528 0201000000001218
+=> mw.q 282530 020100000000121c
+=> mw.q 282538 0201000000001220
+=> mw.q 282540 0201000000001224
+=> mw.q 282548 0201000000001228
+=> mw.q 282550 020100000000122c
+=> mw.q 282558 0201000000001230
+=> mw.q 282560 040100000001200c
+=> mw.q 282568 080100000000300c
+=> mw.q 282570 0801000000003010
+=> mw.q 282578 0801000000003014
+=> mw.q 282580 080100000000302c
+=> mw.q 282588 100100000108400c
+=> mw.q 282590 1001800000004010
+=> mw.q 282598 1001000000004014
+=> mw.q 2825a0 1001000000004020
+=> mw.q 2825a8 1001000000104024
+=> mw.q 2825b0 1001000000004030
+=> mw.q 2825b8 1001000000004034
+=> mw.q 2825c0 1001000000004038
+=> mw.q 2825c8 100100000000403c
+=> mw.q 2825d0 1001000000534040
+=> mw.q 2825d8 1001000000004044
+=> mw.q 2825e0 1001000000004048
+=> mw.q 2825e8 100100000000404c
+=> mw.q 2825f0 10010000036c4050
+=> mw.q 2825f8 1001000000004054
+=> mw.q 282600 1001000000534060
+=> mw.q 282608 1001000000004064
+=> mw.q 282610 1001000000004068
+=> mw.q 282618 100100000000406c
+=> mw.q 282620 1001000003834070
+=> mw.q 282628 1001000000004074
+=> mw.q 282630 1001000000014078
+=> mw.q 282638 100100000000407c
+=> mw.q 282640 1001000000004080
+=> mw.q 282648 1001000000014084
+=> mw.q 282650 1001000000004088
+=> mw.q 282658 1001000000004090
+=> mw.q 282660 1001000000004094
+=> mw.q 282668 1001000000004098
+=> mw.q 282670 100100000000409c
+=> mw.q 282678 10010000000040a0
+=> mw.q 282680 10010000000040a4
+=> mw.q 282688 10010000000040a8
+=> mw.q 282690 10010000000040ac
+=> mw.q 282698 10010000004040c0
+=> mw.q 2826a0 10010000000040c4
+=> mw.q 2826a8 1001000000004100
+=> mw.q 2826b0 1001000000004104
+=> mw.q 2826b8 1001000000004108
+=> mw.q 2826c0 100100000000410c
+=> mw.q 2826c8 1001000000004110
+=> mw.q 2826d0 1001000000004114
+=> mw.q 2826d8 1001000000004118
+=> mw.q 2826e0 100100000000411c
+=> mw.q 2826e8 1001000000004120
+=> mw.q 2826f0 1001000000004124
+=> mw.q 2826f8 1001000000004128
+=> mw.q 282700 100100000000412c
+=> mw.q 282708 0000000000000000
+=> mw.q 282710 0101000000000014
+=> mw.q 282718 0041000000000000
+=> mw.q 282720 00810000000f0008
+=> mw.q 282728 0000000000000000
+=> mw.q 282730 0000000000000000
+=> mw.q 282738 0000000000000000
+=> mw.q 282740 0000000000000000
+=> mw.q 282748 4ddfc9211001ac89
+=> mw.q 282750 6ea1e4026e21e405
+=> mw.q 282758 4ddfc9216ee21c20
+=> mw.q 282760 6ee21c206ea0e422
+=> mw.q 282768 6e21dc024ddfc921
+=> mw.q 282770 4ddfc9214e218842
+=> mw.q 282778 4ddfc9214ea1cc40
+=> mw.q 282780 4ddfc9234ea1cc40
+=> mw.q 282788 4ddfc924528000ca
+=> mw.q 282790 4ea41c834e20cc64
+=> mw.q 282798 54ffff817100054a
+=> mw.q 2827a0 4d40c9214e21a842
+=> mw.q 2827a8 4f3754424ea18442
+=> mw.q 2827b0 4e251c006e22dc60
+=> mw.q 2827b8 4e040400d65f03c0
+=> mw.q 2827c0 fc40852317ffffe2
+=> mw.q 2827c8 1f421063fc408524
+=> mw.q 2827d0 54ffffa17100054a
+=> mw.q 2827d8 aa1e03ecd65f03c0
+=> mw.q 2827e0 1e6108015c019f01
+=> mw.q 2827e8 9e60002b1e644021
+=> mw.q 2827f0 9a8b756bb100057f
+=> mw.q 2827f8 1f4280205c019e82
+=> mw.q 282800 1f4280205c019e82
+=> mw.q 282808 10019e691e600802
+=> mw.q 282810 97ffffec528000aa
+=> mw.q 282818 528000aa1e600865
+=> mw.q 282820 3600008b97ffffe9
+=> mw.q 282828 1e6040651e6040a4
+=> mw.q 282830 3608006b1e614083
+=> mw.q 282838 1e6140631e6140a5
+=> mw.q 282840 1e6040611e6040a0
+=> mw.q 282848 aa1e03ecd65f0180
+=> mw.q 282850 d374f92b9e660009
+=> mw.q 282858 9240cd29d10ffd6b
+=> mw.q 282860 9e670120b24c2529
+=> mw.q 282868 1e6120005c019a01
+=> mw.q 282870 1e6c10015400008b
+=> mw.q 282878 9100056b1e610800
+=> mw.q 282880 1e6138021e6e1001
+=> mw.q 282888 1e6318401e612803
+=> mw.q 282890 10019d291e600802
+=> mw.q 282898 97ffffca528000ca
+=> mw.q 2828a0 1e6328631e600863
+=> mw.q 2828a8 5c0198219e620164
+=> mw.q 2828b0 d65f01801f410c80
+=> mw.q 2828b8 5c0197e1aa1e03ec
+=> mw.q 2828c0 1e6440211e610801
+=> mw.q 2828c8 b100057f9e60002b
+=> mw.q 2828d0 5c0196e29a8b756b
+=> mw.q 2828d8 2f00e4021f428020
+=> mw.q 2828e0 10019c691f428022
+=> mw.q 2828e8 97ffffb65280014a
+=> mw.q 2828f0 d34c2d6b910ffd6b
+=> mw.q 2828f8 1e6208609e670162
+=> mw.q 282900 d2efff0a9e660009
+=> mw.q 282908 54000041eb0a013f
+=> mw.q 282910 d65f01801e614000
+=> mw.q 282918 1e22c000a9bf7bfd
+=> mw.q 282920 9e62002197ffffcb
+=> mw.q 282928 1e6140101e611800
+=> mw.q 282930 d280000ed341fc2d
+=> mw.q 282938 54000102eb0d01df
+=> mw.q 282940 9e6201e0d37ff9cf
+=> mw.q 282948 97ffffdb1e700800
+=> mw.q 282950 910005cefc2e7800
+=> mw.q 282958 a8c17bfd17fffff8
+=> mw.q 282960 a9bf7bfdd65f03c0
+=> mw.q 282968 d280000d9e620090
+=> mw.q 282970 54000142eb0301bf
+=> mw.q 282978 1e600a00fc6d7840
+=> mw.q 282980 1e62400097ffff97
+=> mw.q 282988 bc2d78201e624021
+=> mw.q 282990 910005adbc2d7801
+=> mw.q 282998 a8c17bfd17fffff6
+=> mw.q 2829a0 d37ff889d65f03c0
+=> mw.q 2829a8 8b09000ab4000283
+=> mw.q 2829b0 eb09017fd280000b
+=> mw.q 2829b8 3ceb6800540001a2
+=> mw.q 2829c0 3ceb68223ceb6941
+=> mw.q 2829c8 6e22dc043ceb6843
+=> mw.q 2829d0 6e22dc254ea3cc24
+=> mw.q 2829d8 3cab68044e23cc05
+=> mw.q 2829e0 9100416b3cab6945
+=> mw.q 2829e8 8b09014017fffff3
+=> mw.q 2829f0 17ffffedd1000463
+=> mw.q 2829f8 1e204018d65f03c0
+=> mw.q 282a00 6f00e4116f00e410
+=> mw.q 282a08 6f00e4136f00e412
+=> mw.q 282a10 6f00e4156f00e414
+=> mw.q 282a18 6f00e4176f00e416
+=> mw.q 282a20 8b03082aaa0103e9
+=> mw.q 282a28 540001c2eb0a013f
+=> mw.q 282a30 4e20cc10acc10520
+=> mw.q 282a38 acc105204e21cc31
+=> mw.q 282a40 4e21cc334e20cc12
+=> mw.q 282a48 4e20cc14acc10520
+=> mw.q 282a50 acc105204e21cc35
+=> mw.q 282a58 4e21cc374e20cc16
+=> mw.q 282a60 4e32d61017fffff2
+=> mw.q 282a68 4e36d6944e33d631
+=> mw.q 282a70 4e34d6104e37d6b5
+=> mw.q 282a78 4e31d6104e35d631
+=> mw.q 282a80 7e30da106e30d610
+=> mw.q 282a88 1e221a019e220062
+=> mw.q 282a90 1e21c0211e382821
+=> mw.q 282a98 1e2118411e2e1002
+=> mw.q 282aa0 3cc10422b4000103
+=> mw.q 282aa8 4f8190423cc10443
+=> mw.q 282ab0 3c8104026e23dc42
+=> mw.q 282ab8 54ffff41f1001063
+=> mw.q 282ac0 a9bf7bfdd65f03c0
+=> mw.q 282ac8 d280002bbd400010
+=> mw.q 282ad0 540000c2eb01017f
+=> mw.q 282ad8 1e212200bc6b7801
+=> mw.q 282ae0 9100056b1e21ce10
+=> mw.q 282ae8 4e04061017fffffa
+=> mw.q 282af0 6f00e4126f00e411
+=> mw.q 282af8 aa0003ecd280000b
+=> mw.q 282b00 eb0101bf9100216d
+=> mw.q 282b08 3dc00180540001a8
+=> mw.q 282b10 97ffff0d4eb0d400
+=> mw.q 282b18 4e20d6313c810580
+=> mw.q 282b20 4eb0d4003dc00180
+=> mw.q 282b28 3c81058097ffff08
+=> mw.q 282b30 aa0d03eb4e20d652
+=> mw.q 282b38 4e32d63117fffff2
+=> mw.q 282b40 7e30da316e31d631
+=> mw.q 282b48 54000102eb01017f
+=> mw.q 282b50 1e303800bd400180
+=> mw.q 282b58 bc00458097ffff19
+=> mw.q 282b60 9100056b1e202a31
+=> mw.q 282b68 1e2e100017fffff8
+=> mw.q 282b70 aa0003ec1e311811
+=> mw.q 282b78 f100116baa0103eb
+=> mw.q 282b80 3dc00180540000a3
+=> mw.q 282b88 3c8105804f919000
+=> mw.q 282b90 b100116b17fffffb
+=> mw.q 282b98 bd400180540000c0
+=> mw.q 282ba0 bc0045801e310800
+=> mw.q 282ba8 54ffff81f100056b
+=> mw.q 282bb0 d65f03c0a8c17bfd
+=> mw.q 282bb8 a9bf7bfdb4000242
+=> mw.q 282bc0 3dc000144f03f613
+=> mw.q 282bc8 6ea0f8004ea0fa80
+=> mw.q 282bd0 4ea0aa8297fffede
+=> mw.q 282bd8 4e33d4006e731c02
+=> mw.q 282be0 6e20fc426e34dc42
+=> mw.q 282be8 6e23dc423cc10423
+=> mw.q 282bf0 f10010423c810402
+=> mw.q 282bf8 a8c17bfd54fffe61
+=> mw.q 282c00 b4000102d65f03c0
+=> mw.q 282c08 acc10c22ad400400
+=> mw.q 282c10 4e23d4214e22d400
+=> mw.q 282c18 f1002042ac810400
+=> mw.q 282c20 d65f03c054ffff41
+=> mw.q 282c28 bd400000d2800009
+=> mw.q 282c30 f100203fd280002a
+=> mw.q 282c38 d10103ff54000583
+=> mw.q 282c40 9c018422ad400400
+=> mw.q 282c48 4ea484434f000484
+=> mw.q 282c50 4ea484454f000504
+=> mw.q 282c58 d280010a4ea48466
+=> mw.q 282c60 eb0b015f927df02b
+=> mw.q 282c68 8b0a080c540001a2
+=> mw.q 282c70 6ea0e612ad404590
+=> mw.q 282c78 6eb21e006ea1e633
+=> mw.q 282c80 6eb21ca26eb31e21
+=> mw.q 282c88 4ea484a56eb31cc3
+=> mw.q 282c90 9100214a4ea484c6
+=> mw.q 282c98 ad0007e017fffff3
+=> mw.q 282ca0 bd4003e0ad010fe2
+=> mw.q 282ca8 d280002cb94023e9
+=> mw.q 282cb0 910083edbc6c7be1
+=> mw.q 282cb8 1e202020b86c79ad
+=> mw.q 282cc0 540000ab5400008c
+=> mw.q 282cc8 54000062eb0901bf
+=> mw.q 282cd0 aa0d03e91e204020
+=> mw.q 282cd8 f100219f9100058c
+=> mw.q 282ce0 910103ff54fffe83
+=> mw.q 282ce8 54000102eb01015f
+=> mw.q 282cf0 1e202020bc6a7801
+=> mw.q 282cf8 1e2040205400006d
+=> mw.q 282d00 9100054aaa0a03e9
+=> mw.q 282d08 aa0903e017fffff8
+=> mw.q 282d10 a9bf7bfdd65f03c0
+=> mw.q 282d18 aa0103ee1e204034
+=> mw.q 282d20 1e2e1002aa0203ef
+=> mw.q 282d28 d28000091e201842
+=> mw.q 282d30 540000c2eb0f013f
+=> mw.q 282d38 1e220863bc697803
+=> mw.q 282d40 91000529bc2979c3
+=> mw.q 282d48 aa0e03e017fffffa
+=> mw.q 282d50 97ffff5caa0f03e1
+=> mw.q 282d58 ca493129f9400069
+=> mw.q 282d60 ca496d29ca096529
+=> mw.q 282d68 580171aaf9000069
+=> mw.q 282d70 d368fd299b0a7d29
+=> mw.q 282d78 1e2e10051e03a120
+=> mw.q 282d80 2f00e4061e3438a5
+=> mw.q 282d88 1c017c01d2800000
+=> mw.q 282d90 5400048d1e2120a0
+=> mw.q 282d98 d2800029bd4001c3
+=> mw.q 282da0 540000c2eb0f013f
+=> mw.q 282da8 1e212060bc6979c1
+=> mw.q 282db0 910005291e21cc63
+=> mw.q 282db8 1e25086317fffffa
+=> mw.q 282dc0 eb0f013fd2800009
+=> mw.q 282dc8 bc6979c7540000e2
+=> mw.q 282dd0 1e2320e091000529
+=> mw.q 282dd8 1e2728c654ffff6b
+=> mw.q 282de0 1e26080017fffff9
+=> mw.q 282de8 d280000a2f00e406
+=> mw.q 282df0 54000142eb0f001f
+=> mw.q 282df8 1e2320e0bc6079c7
+=> mw.q 282e00 aa0003ea540000ab
+=> mw.q 282e08 1e2020c01e2728c6
+=> mw.q 282e10 91000400540001ca
+=> mw.q 282e18 aa0a03e017fffff6
+=> mw.q 282e20 eb0f001f1400000a
+=> mw.q 282e28 bc6079c7540000e2
+=> mw.q 282e30 1e2020c01e2728c6
+=> mw.q 282e38 910004005400008a
+=> mw.q 282e40 d10005e017fffff9
+=> mw.q 282e48 d65f03c0a8c17bfd
+=> mw.q 282e50 6f00e4016f00e400
+=> mw.q 282e58 6f00e4036f00e402
+=> mw.q 282e60 6f00e4156f00e414
+=> mw.q 282e68 6f00e4176f00e416
+=> mw.q 282e70 4e35d694d65f03c0
+=> mw.q 282e78 4e37d6d64e21d400
+=> mw.q 282e80 4e36d6944e23d442
+=> mw.q 282e88 d65f03c04e22d400
+=> mw.q 282e90 52aff8091e260285
+=> mw.q 282e98 540000416b0900bf
+=> mw.q 282ea0 d65f03c0320100a5
+=> mw.q 282ea8 911f016bf000088b
+=> mw.q 282eb0 9b092c2bd2890009
+=> mw.q 282eb8 8b02156b9140116c
+=> mw.q 282ec0 8b021c008b02098c
+=> mw.q 282ec8 52800fe91c017259
+=> mw.q 282ed0 4f04e43b1e22013a
+=> mw.q 282ed8 4f04641d4f0265fc
+=> mw.q 282ee0 540006a9eb02006a
+=> mw.q 282ee8 ad410c02ad400400
+=> mw.q 282ef0 ad431c06ad421404
+=> mw.q 282ef8 4ea0f8214ea0f800
+=> mw.q 282f00 4ea0f8634ea0f842
+=> mw.q 282f08 4ea0f8a54ea0f884
+=> mw.q 282f10 4ea0f8e74ea0f8c6
+=> mw.q 282f18 6ef81c406ea2e418
+=> mw.q 282f20 6ef81c616ea3e438
+=> mw.q 282f28 6ef81cc46ea6e498
+=> mw.q 282f30 6ef81ce56ea7e4b8
+=> mw.q 282f38 6ef81c806ea4e418
+=> mw.q 282f40 6ef81ca16ea5e438
+=> mw.q 282f48 6ef81c206ea1e418
+=> mw.q 282f50 6ea1e4186e004001
+=> mw.q 282f58 5e0c04016ef81c20
+=> mw.q 282f60 1e21cc001e212000
+=> mw.q 282f68 bc0045811e390801
+=> mw.q 282f70 1e2020082f00e41e
+=> mw.q 282f78 1e201b5e5400004d
+=> mw.q 282f80 3cc104005280010d
+=> mw.q 282f88 4e21a8014f9e9000
+=> mw.q 282f90 6ee01fa16ea0e780
+=> mw.q 282f98 0e2148210e614821
+=> mw.q 282fa0 bc0045610e3b6421
+=> mw.q 282fa8 54fffec1710005ad
+=> mw.q 282fb0 54fff9a1f100054a
+=> mw.q 282fb8 a9ba7bfdd65f03c0
+=> mw.q 282fc0 a9025bf5a90153f3
+=> mw.q 282fc8 a9046bf9a90363f7
+=> mw.q 282fd0 8b42105ca90573fb
+=> mw.q 282fd8 aa0003f3d101039c
+=> mw.q 282fe0 aa0203f5aa0103f4
+=> mw.q 282fe8 aa0403f7aa0303f6
+=> mw.q 282ff0 aa0603faaa0503f9
+=> mw.q 282ff8 540002c2eb1702df
+=> mw.q 283000 d284000a8b5512a9
+=> mw.q 283008 f100031f9ac90958
+=> mw.q 283010 8b1802d89a981718
+=> mw.q 283018 9a973318eb17031f
+=> mw.q 283020 aa1303e0d280001b
+=> mw.q 283028 aa1503e29b1a5361
+=> mw.q 283030 aa1803e4aa1603e3
+=> mw.q 283038 94000082aa1b03e7
+=> mw.q 283040 eb19037f9100077b
+=> mw.q 283048 aa1803f654fffee3
+=> mw.q 283050 a94573fb17ffffea
+=> mw.q 283058 a94363f7a9446bf9
+=> mw.q 283060 a94153f3a9425bf5
+=> mw.q 283068 d65f03c0a8c67bfd
+=> mw.q 283070 a90153f3a9ba7bfd
+=> mw.q 283078 a90363f7a9025bf5
+=> mw.q 283080 a90573fba9046bf9
+=> mw.q 283088 aa0103f4aa0003f3
+=> mw.q 283090 aa0303f8aa0203f5
+=> mw.q 283098 8b5512b9aa0403f7
+=> mw.q 2830a0 eb1702dfd2800016
+=> mw.q 2830a8 9b194ec9540003e2
+=> mw.q 2830b0 9100054ab240352a
+=> mw.q 2830b8 8b19018ccb09014c
+=> mw.q 2830c0 9ad9098cd100058c
+=> mw.q 2830c8 eb17035f8b0c02da
+=> mw.q 2830d0 d34e3d2b9a97335a
+=> mw.q 2830d8 54000201eb18017f
+=> mw.q 2830e0 cb1301ad9140314d
+=> mw.q 2830e8 d10005ad8b1901ad
+=> mw.q 2830f0 cb1a01ad9ad909ad
+=> mw.q 2830f8 d101039c9b1965bc
+=> mw.q 283100 aa1403e1aa1303e0
+=> mw.q 283108 aa1603e3aa1503e2
+=> mw.q 283110 d2800007aa1a03e4
+=> mw.q 283118 aa1a03f69400004b
+=> mw.q 283120 a94573fb17ffffe1
+=> mw.q 283128 a94363f7a9446bf9
+=> mw.q 283130 a94153f3a9425bf5
+=> mw.q 283138 d65f03c0a8c67bfd
+=> mw.q 283140 a90153f3a9ba7bfd
+=> mw.q 283148 a90363f7a9025bf5
+=> mw.q 283150 a90573fba9046bf9
+=> mw.q 283158 aa0103f4aa0003f3
+=> mw.q 283160 aa0303f8aa0203f5
+=> mw.q 283168 aa0503f7aa0403f6
+=> mw.q 283170 eb1702df8b5512b9
+=> mw.q 283178 b8767b0354000222
+=> mw.q 283180 d101033c910006d6
+=> mw.q 283188 540000a2eb1702df
+=> mw.q 283190 cb030129b8767b09
+=> mw.q 283198 d101039c9b197d3c
+=> mw.q 2831a0 aa1403e1aa1303e0
+=> mw.q 2831a8 91000464aa1503e2
+=> mw.q 2831b0 94000024d2800007
+=> mw.q 2831b8 a94573fb17ffffef
+=> mw.q 2831c0 a94363f7a9446bf9
+=> mw.q 2831c8 a94153f3a9425bf5
+=> mw.q 2831d0 d65f03c0a8c67bfd
+=> mw.q 2831d8 911f0129d0000889
+=> mw.q 2831e0 4ddfc9419140112a
+=> mw.q 2831e8 3cc105205280004b
+=> mw.q 2831f0 4f08a4030f08a402
+=> mw.q 2831f8 4f10a4450f10a444
+=> mw.q 283200 4f10a4670f10a466
+=> mw.q 283208 6e21dc844e21d884
+=> mw.q 283210 6e21dca54e21d8a5
+=> mw.q 283218 6e21dcc64e21d8c6
+=> mw.q 283220 6e21dce74e21d8e7
+=> mw.q 283228 ac811c06ac811404
+=> mw.q 283230 54fffdc17100056b
+=> mw.q 283238 54fffd41f1008021
+=> mw.q 283240 d0000889d65f03c0
+=> mw.q 283248 d2890005911f0129
+=> mw.q 283250 cb0300869b0524e7
+=> mw.q 283258 8b030821aa1e03f1
+=> mw.q 283260 9b0a006b8b42104a
+=> mw.q 283268 d28002009279e048
+=> mw.q 283270 91002163aa0b03ec
+=> mw.q 283278 aa0703ed8b02016f
+=> mw.q 283280 914010f0910020e4
+=> mw.q 283288 d10101498b08016e
+=> mw.q 283290 9a890389f10004df
+=> mw.q 283298 f98020a08b0901e5
+=> mw.q 2832a0 f98060a0f98040a0
+=> mw.q 2832a8 fc4405a42f00e400
+=> mw.q 2832b0 fc5d01a52f00e401
+=> mw.q 2832b8 fc5e01a62f00e402
+=> mw.q 2832c0 fc5f01a72f00e403
+=> mw.q 2832c8 fc40861e2f00e414
+=> mw.q 2832d0 2f00e4162f00e415
+=> mw.q 2832d8 2f00e4182f00e417
+=> mw.q 2832e0 2f00e41b2f00e41a
+=> mw.q 2832e8 2f00e41d2f00e41c
+=> mw.q 2832f0 eb0e019f4ddf861e
+=> mw.q 2832f8 4e21db5a54000942
+=> mw.q 283300 4e21db7bfc410590
+=> mw.q 283308 4e21db9cfc410591
+=> mw.q 283310 4e21dbbdfc410592
+=> mw.q 283318 4f981b56fc410593
+=> mw.q 283320 4f981b629e6703fa
+=> mw.q 283328 4fb81b979e6703fb
+=> mw.q 283330 4fb81ba39e6703fc
+=> mw.q 283338 4dc08484fc4085f9
+=> mw.q 283340 4dc08470f8a96980
+=> mw.q 283348 4dc084714dc08485
+=> mw.q 283350 4dc084724dc08486
+=> mw.q 283358 4dc084734dc08487
+=> mw.q 283360 fc4405a44e90949a
+=> mw.q 283368 9e6703fd0e217b39
+=> mw.q 283370 fc5d01a54e9194bb
+=> mw.q 283378 fc5e01a64e9294dc
+=> mw.q 283380 fc5f01a74e9394fd
+=> mw.q 283388 fc40861e6e3edf38
+=> mw.q 283390 fc4105904e21db5a
+=> mw.q 283398 fc4105914e21db7b
+=> mw.q 2833a0 fc4105924e21db9c
+=> mw.q 2833a8 fc4105934e21dbbd
+=> mw.q 2833b0 9e6703fa4f981354
+=> mw.q 2833b8 9e6703fb4f981360
+=> mw.q 2833c0 9e6703fc4fb81395
+=> mw.q 2833c8 9e6703fd4fb813a1
+=> mw.q 2833d0 f8a969804dc08484
+=> mw.q 2833d8 4dc084854dc08470
+=> mw.q 2833e0 4dc084864dc08471
+=> mw.q 2833e8 4dc084874dc08472
+=> mw.q 2833f0 4e90949a4dc08473
+=> mw.q 2833f8 4e9194bbfc4405a4
+=> mw.q 283400 4e9294dcfc5d01a5
+=> mw.q 283408 4e9394fdfc5e01a6
+=> mw.q 283410 eb0e019ffc5f01a7
+=> mw.q 283418 54fff7034ddf861e
+=> mw.q 283420 4e21db7b4e21db5a
+=> mw.q 283428 4e21dbbd4e21db9c
+=> mw.q 283430 4f981b624f981b56
+=> mw.q 283438 4fb81ba34fb81b97
+=> mw.q 283440 d1004210d10101ad
+=> mw.q 283448 eb0e019f8b02016e
+=> mw.q 283450 7c4025f854000202
+=> mw.q 283458 bc4046191ee24318
+=> mw.q 283460 acc115a41e390b18
+=> mw.q 283468 4f000410acc11d86
+=> mw.q 283470 4e8694904f000411
+=> mw.q 283478 4e21da104e8794b1
+=> mw.q 283480 4f9812144e21da31
+=> mw.q 283488 17fffff04f981220
+=> mw.q 283490 6e34d69497fffe79
+=> mw.q 283498 7e30da946e20d400
+=> mw.q 2834a0 1e202a947e30d800
+=> mw.q 2834a8 b800442597fffe7a
+=> mw.q 2834b0 f10004c68b0a016b
+=> mw.q 2834b8 d65f022054ffedc1
+=> mw.q 2834c0 d345fc4a8b020009
+=> mw.q 2834c8 7c402524b40001ca
+=> mw.q 2834d0 5280010b1ee24084
+=> mw.q 2834d8 0f08a400bc404400
+=> mw.q 2834e0 4e21d8000f10a400
+=> mw.q 2834e8 3c8104204f849000
+=> mw.q 2834f0 54ffff217100056b
+=> mw.q 2834f8 54fffe81f100054a
+=> mw.q 283500 aa1e03f1d65f03c0
+=> mw.q 283508 b400026297fffe52
+=> mw.q 283510 acc11c26acc11404
+=> mw.q 283518 4e27cca04e26cc94
+=> mw.q 283520 acc11c26acc11404
+=> mw.q 283528 4e27cca14e26cc95
+=> mw.q 283530 acc11c26acc11404
+=> mw.q 283538 4e27cca24e26cc96
+=> mw.q 283540 acc11c26acc11404
+=> mw.q 283548 4e27cca34e26cc97
+=> mw.q 283550 54fffde1f1008042
+=> mw.q 283558 4e20d69497fffe47
+=> mw.q 283560 7e30da946e34d694
+=> mw.q 283568 1e2700a097fffe4a
+=> mw.q 283570 b4000102d65f0220
+=> mw.q 283578 acc11023ad400801
+=> mw.q 283580 4f8010824f801061
+=> mw.q 283588 f1002042ac810801
+=> mw.q 283590 d65f03c054ffff41
+=> mw.q 283598 d280040dd345fc86
+=> mw.q 2835a0 eb0300bfd2800005
+=> mw.q 2835a8 8b04000a54000b02
+=> mw.q 2835b0 aa0603ec6f00e400
+=> mw.q 2835b8 1ee240217c402541
+=> mw.q 2835c0 f100058c1e216800
+=> mw.q 2835c8 bc00444054ffff81
+=> mw.q 2835d0 9b047d6bd343fcab
+=> mw.q 2835d8 924008ac8b0b0c2b
+=> mw.q 2835e0 aa0003e98b0c096b
+=> mw.q 2835e8 aa0603ec8b04000a
+=> mw.q 2835f0 1ee240217c402541
+=> mw.q 2835f8 1e2020086f00e402
+=> mw.q 283600 1e20182254000040
+=> mw.q 283608 acc111234e040442
+=> mw.q 283610 4f08a4660f08a465
+=> mw.q 283618 4f10a4a50f10a4a7
+=> mw.q 283620 4f10a4c60f10a4d0
+=> mw.q 283628 6e22dce74e21d8e7
+=> mw.q 283630 4e21d8a54e21a8e7
+=> mw.q 283638 4e21a8a56e22dca5
+=> mw.q 283640 6e22de104e21da10
+=> mw.q 283648 4e21d8c64e21aa10
+=> mw.q 283650 4e21a8c66e22dcc6
+=> mw.q 283658 4e6128a70e6128e7
+=> mw.q 283660 4e6128d00e612a10
+=> mw.q 283668 4e212a030e2128e3
+=> mw.q 283670 4f08a4860f08a485
+=> mw.q 283678 4f10a4a50f10a4a7
+=> mw.q 283680 4f10a4c60f10a4d0
+=> mw.q 283688 6e22dce74e21d8e7
+=> mw.q 283690 4e21d8a54e21a8e7
+=> mw.q 283698 4e21a8a56e22dca5
+=> mw.q 2836a0 6e22de104e21da10
+=> mw.q 2836a8 4e21d8c64e21aa10
+=> mw.q 2836b0 4e21a8c66e22dcc6
+=> mw.q 2836b8 4e6128a70e6128e7
+=> mw.q 2836c0 4e6128d00e612a10
+=> mw.q 2836c8 4e212a040e2128e4
+=> mw.q 2836d0 0d8d91630d8d8163
+=> mw.q 2836d8 4d8d91634d8d8163
+=> mw.q 2836e0 0d8d91640d8d8164
+=> mw.q 2836e8 4d8d91644d8d8164
+=> mw.q 2836f0 54fff7e1f100058c
+=> mw.q 2836f8 8b4410008b040000
+=> mw.q 283700 17ffffa8910004a5
+=> mw.q 283708 d345fc46d65f03c0
+=> mw.q 283710 6f00e4008b02000a
+=> mw.q 283718 7c402541aa0603ec
+=> mw.q 283720 1e2168001ee24021
+=> mw.q 283728 54ffff81f100058c
+=> mw.q 283730 7c4025418b02000a
+=> mw.q 283738 6f00e4021ee24021
+=> mw.q 283740 540000401e202008
+=> mw.q 283748 4e0404421e201822
+=> mw.q 283750 0f08a465acc11003
+=> mw.q 283758 0f10a4a74f08a466
+=> mw.q 283760 0f10a4d04f10a4a5
+=> mw.q 283768 4e21d8e74f10a4c6
+=> mw.q 283770 4e21a8e76e22dce7
+=> mw.q 283778 6e22dca54e21d8a5
+=> mw.q 283780 4e21da104e21a8a5
+=> mw.q 283788 4e21aa106e22de10
+=> mw.q 283790 6e22dcc64e21d8c6
+=> mw.q 283798 0e6128e74e21a8c6
+=> mw.q 2837a0 0e612a104e6128a7
+=> mw.q 2837a8 0e2128e34e6128d0
+=> mw.q 2837b0 0f08a4854e212a03
+=> mw.q 2837b8 0f10a4a74f08a486
+=> mw.q 2837c0 0f10a4d04f10a4a5
+=> mw.q 2837c8 4e21d8e74f10a4c6
+=> mw.q 2837d0 4e21a8e76e22dce7
+=> mw.q 2837d8 6e22dca54e21d8a5
+=> mw.q 2837e0 4e21da104e21a8a5
+=> mw.q 2837e8 4e21aa106e22de10
+=> mw.q 2837f0 6e22dcc64e21d8c6
+=> mw.q 2837f8 0e6128e74e21a8c6
+=> mw.q 283800 0e612a104e6128a7
+=> mw.q 283808 0e2128e44e6128d0
+=> mw.q 283810 ac8110234e212a04
+=> mw.q 283818 54fff8c1f10004c6
+=> mw.q 283820 927ef42bd65f03c0
+=> mw.q 283828 f100097fcb0b006b
+=> mw.q 283830 d0000fab540000e8
+=> mw.q 283838 9240042c913f016b
+=> mw.q 283840 d280020c8b0c356b
+=> mw.q 283848 f0000d8bd65f03c0
+=> mw.q 283850 d342fc2c9138016b
+=> mw.q 283858 9240042c8b0c3d6b
+=> mw.q 283860 d280080c8b0c116b
+=> mw.q 283868 f0000d8bd65f03c0
+=> mw.q 283870 d342fc0c9138016b
+=> mw.q 283878 9240040c8b0c3d6b
+=> mw.q 283880 a8847d7f8b0c116b
+=> mw.q 283888 54ffffc1f1002021
+=> mw.q 283890 f0001029d65f03c0
+=> mw.q 283898 8b05212991040129
+=> mw.q 2838a0 cb0100428b011800
+=> mw.q 2838a8 aa0203ebaa0003ea
+=> mw.q 2838b0 ad4009416f00e400
+=> mw.q 2838b8 9101014aad411143
+=> mw.q 2838c0 4ea0f8424ea0f821
+=> mw.q 2838c8 4ea0f8844ea0f863
+=> mw.q 2838d0 4e24c4634e22c421
+=> mw.q 2838d8 4e23c4004e21c400
+=> mw.q 2838e0 54fffe81f100056b
+=> mw.q 2838e8 bc0045206e30c800
+=> mw.q 2838f0 f10004638b040000
+=> mw.q 2838f8 d65f03c054fffd81
+=> mw.q 283900 91040129f0001029
+=> mw.q 283908 913ff94ad000102a
+=> mw.q 283910 1e2201615287f00b
+=> mw.q 283918 6f00e400d280000c
+=> mw.q 283920 8b0d212ed280000d
+=> mw.q 283928 b82c79dfbc6c79c2
+=> mw.q 283930 910005ad1e226800
+=> mw.q 283938 54ffff43f10021bf
+=> mw.q 283940 bc2c79421e211802
+=> mw.q 283948 9102014e1e201823
+=> mw.q 283950 9100058cbc2c79c3
+=> mw.q 283958 54fffe03eb00019f
+=> mw.q 283960 aa1e03edd65f03c0
+=> mw.q 283968 4e040d315287f009
+=> mw.q 283970 4f0204136ea0ba32
+=> mw.q 283978 cb0100428b011800
+=> mw.q 283980 d280000faa0103ee
+=> mw.q 283988 9101fa10f0001030
+=> mw.q 283990 912400a5f0001025
+=> mw.q 283998 4ddfca03a94018a5
+=> mw.q 2839a0 97ffffa0aa0f03e1
+=> mw.q 2839a8 9b112dcbd37ff991
+=> mw.q 2839b0 9b0614e7d37ff9e7
+=> mw.q 2839b8 8b0600e88b0e10e7
+=> mw.q 2839c0 aa0203eaaa0003e9
+=> mw.q 2839c8 acc11d26acc11524
+=> mw.q 2839d0 4e21a8846e23dc84
+=> mw.q 2839d8 4eb264844eb16c84
+=> mw.q 2839e0 4e21a8a56e23dca5
+=> mw.q 2839e8 4eb264a54eb16ca5
+=> mw.q 2839f0 4e21a8c66e23dcc6
+=> mw.q 2839f8 4eb264c64eb16cc6
+=> mw.q 283a00 4e21a8e76e23dce7
+=> mw.q 283a08 4eb264e74eb16ce7
+=> mw.q 283a10 4f3907184eb38498
+=> mw.q 283a18 6eb084844f275710
+=> mw.q 283a20 4f3907394eb384b9
+=> mw.q 283a28 6eb084a54f275730
+=> mw.q 283a30 4f39075a4eb384da
+=> mw.q 283a38 6eb084c64f275750
+=> mw.q 283a40 4f39077b4eb384fb
+=> mw.q 283a48 6eb084e74f275770
+=> mw.q 283a50 4e612b380e612b18
+=> mw.q 283a58 4e612b7a0e612b5a
+=> mw.q 283a60 4e212b580e212b18
+=> mw.q 283a68 4e6128a40e612884
+=> mw.q 283a70 4e6128e60e6128c6
+=> mw.q 283a78 4e2128c40e212884
+=> mw.q 283a80 3c8104f8b4000065
+=> mw.q 283a88 5e1807193c810504
+=> mw.q 283a90 fd0001785e180485
+=> mw.q 283a98 8b0c0171fd000564
+=> mw.q 283aa0 fd000625fd000239
+=> mw.q 283aa8 f100054a8b0c022b
+=> mw.q 283ab0 b40001a554fff8c1
+=> mw.q 283ab8 927ae529cb0210e9
+=> mw.q 283ac0 91010129d50b7a29
+=> mw.q 283ac8 54ffffa3eb07013f
+=> mw.q 283ad0 927ae529cb021109
+=> mw.q 283ad8 91010129d50b7a29
+=> mw.q 283ae0 54ffffa3eb08013f
+=> mw.q 283ae8 910005ef8b040000
+=> mw.q 283af0 54fff543eb0301ff
+=> mw.q 283af8 a9b67bfdd65f01a0
+=> mw.q 283b00 a9025bf5a90153f3
+=> mw.q 283b08 a9046bf9a90363f7
+=> mw.q 283b10 6d0627e8a90573fb
+=> mw.q 283b18 6d0837ec6d072fea
+=> mw.q 283b20 d12083ff6d093fee
+=> mw.q 283b28 aa0003f3f90403e7
+=> mw.q 283b30 aa0203f5aa0103f4
+=> mw.q 283b38 aa0403f7aa0303f6
+=> mw.q 283b40 aa0603f9aa0503f8
+=> mw.q 283b48 94000143d2800200
+=> mw.q 283b50 54002182eb1702df
+=> mw.q 283b58 910006d6aa1603e8
+=> mw.q 283b60 f90407f69400013e
+=> mw.q 283b68 d1000529cb0802c9
+=> mw.q 283b70 d37df1299b157d29
+=> mw.q 283b78 aa0803f6f9040be9
+=> mw.q 283b80 d280010a910003e9
+=> mw.q 283b88 a9017d3fa9007d3f
+=> mw.q 283b90 a9037d3fa9027d3f
+=> mw.q 283b98 a9057d3fa9047d3f
+=> mw.q 283ba0 a9077d3fa9067d3f
+=> mw.q 283ba8 a9097d3fa9087d3f
+=> mw.q 283bb0 a90b7d3fa90a7d3f
+=> mw.q 283bb8 a90d7d3fa90c7d3f
+=> mw.q 283bc0 a90f7d3fa90e7d3f
+=> mw.q 283bc8 f100054a91040129
+=> mw.q 283bd0 9b157eda54fffdc1
+=> mw.q 283bd8 aa1503fb8b1a0e7a
+=> mw.q 283be0 d2804011d280001c
+=> mw.q 283be8 9a913371eb11037f
+=> mw.q 283bf0 910003efd280000e
+=> mw.q 283bf8 f100085fcb0e0302
+=> mw.q 283c00 d280000754000aa8
+=> mw.q 283c08 ad4044308b0715e1
+=> mw.q 283c10 d0000fa9ad446438
+=> mw.q 283c18 8b073529913f0129
+=> mw.q 283c20 aa1a03ea8b5c0929
+=> mw.q 283c28 d344fe2c9100234b
+=> mw.q 283c30 d280760dd2800005
+=> mw.q 283c38 540000e8eb11037f
+=> mw.q 283c40 b40000a6f9440be6
+=> mw.q 283c48 eb0c00bfd2800105
+=> mw.q 283c50 cb05018c9a858185
+=> mw.q 283c58 fc410549fc410548
+=> mw.q 283c60 fc41054bfc41054a
+=> mw.q 283c68 4dc085694dc08568
+=> mw.q 283c70 6d4005204dc0856a
+=> mw.q 283c78 4f80e110b400054c
+=> mw.q 283c80 4f81e111fc41054c
+=> mw.q 283c88 4dc0856bfd400922
+=> mw.q 283c90 4f80e138f8ad6940
+=> mw.q 283c98 4f81e139fc41054d
+=> mw.q 283ca0 4dc0856cfd400d23
+=> mw.q 283ca8 fc41054e4fa0e150
+=> mw.q 283cb0 4dc0856d4fa1e151
+=> mw.q 283cb8 fc41054f4fa0e178
+=> mw.q 283cc0 4dc0856e4fa1e179
+=> mw.q 283cc8 fc4105484f82e190
+=> mw.q 283cd0 fd4011204f83e191
+=> mw.q 283cd8 f8ad69404dc0856f
+=> mw.q 283ce0 fc4105494f82e1b8
+=> mw.q 283ce8 fd4015214f83e1b9
+=> mw.q 283cf0 4fa2e1d04dc08568
+=> mw.q 283cf8 4fa3e1d1fc41054a
+=> mw.q 283d00 f100058c4dc08569
+=> mw.q 283d08 fc41054b4fa2e1f8
+=> mw.q 283d10 4dc0856a4fa3e1f9
+=> mw.q 283d18 54fffb0191008129
+=> mw.q 283d20 aa0503ecb40000a5
+=> mw.q 283d28 8b0601add2800005
+=> mw.q 283d30 8b0715e117ffffd3
+=> mw.q 283d38 ad046438ad004430
+=> mw.q 283d40 cb0e0302910004e7
+=> mw.q 283d48 54fff5e3eb0200ff
+=> mw.q 283d50 ad4045f014000051
+=> mw.q 283d58 ad4255f4ad414df2
+=> mw.q 283d60 ad4465f8ad435df6
+=> mw.q 283d68 ad4675fcad456dfa
+=> mw.q 283d70 f0000d89ad477dfe
+=> mw.q 283d78 8b0e352991380129
+=> mw.q 283d80 aa1a03ea8b1c0129
+=> mw.q 283d88 d343fe2c9100234b
+=> mw.q 283d90 4dc08568fc410548
+=> mw.q 283d98 6d410d226d400520
+=> mw.q 283da0 fd4019266d421524
+=> mw.q 283da8 fc4105494f80e110
+=> mw.q 283db0 fd401d274f81e111
+=> mw.q 283db8 4f83e1134f82e112
+=> mw.q 283dc0 910101294dc08569
+=> mw.q 283dc8 4f85e1154f84e114
+=> mw.q 283dd0 4f87e1174f86e116
+=> mw.q 283dd8 fc4105484f80e138
+=> mw.q 283de0 4f82e13a4f81e139
+=> mw.q 283de8 4dc085684f83e13b
+=> mw.q 283df0 4f85e13d4f84e13c
+=> mw.q 283df8 4f87e13f4f86e13e
+=> mw.q 283e00 fc4105494fa0e110
+=> mw.q 283e08 4fa2e1124fa1e111
+=> mw.q 283e10 4dc085694fa3e113
+=> mw.q 283e18 4fa4e114f100058c
+=> mw.q 283e20 4fa6e1164fa5e115
+=> mw.q 283e28 4fa0e1384fa7e117
+=> mw.q 283e30 4fa1e139fc410548
+=> mw.q 283e38 4fa2e13afd400120
+=> mw.q 283e40 4fa3e13bfd400521
+=> mw.q 283e48 4dc08568fd400922
+=> mw.q 283e50 fd400d234fa4e13c
+=> mw.q 283e58 fd4011244fa5e13d
+=> mw.q 283e60 fd4015254fa6e13e
+=> mw.q 283e68 fd4019264fa7e13f
+=> mw.q 283e70 ad0045f054fff9c1
+=> mw.q 283e78 ad0255f4ad014df2
+=> mw.q 283e80 ad0465f8ad035df6
+=> mw.q 283e88 ad0675fcad056dfa
+=> mw.q 283e90 910401efad077dfe
+=> mw.q 283e98 eb1801df910011ce
+=> mw.q 283ea0 8b110f5a54ffeac3
+=> mw.q 283ea8 eb11037b8b110f9c
+=> mw.q 283eb0 f000102954ffe9a1
+=> mw.q 283eb8 a940412991244129
+=> mw.q 283ec0 ad401d268b161529
+=> mw.q 283ec8 913ff98cd000102c
+=> mw.q 283ed0 d280000e8b16168d
+=> mw.q 283ed8 910003efd342fdc9
+=> mw.q 283ee0 924005c98b0921ef
+=> mw.q 283ee8 ad4005e08b0915ef
+=> mw.q 283ef0 bc6e7984ad440de2
+=> mw.q 283ef8 4f20a4110f20a410
+=> mw.q 283f00 4f4756314f475610
+=> mw.q 283f08 4ea112310ea11210
+=> mw.q 283f10 4e61da314e61da10
+=> mw.q 283f18 4e616a300e616a10
+=> mw.q 283f20 6e31de004f8490d1
+=> mw.q 283f28 4f20a4510f20a450
+=> mw.q 283f30 4f4756314f475610
+=> mw.q 283f38 4ea312310ea31210
+=> mw.q 283f40 4e61da314e61da10
+=> mw.q 283f48 4e616a300e616a10
+=> mw.q 283f50 6e31de024f8490f1
+=> mw.q 283f58 ad4045b0b4000090
+=> mw.q 283f60 4e22d6224e20d600
+=> mw.q 283f68 8b1901adad0009a0
+=> mw.q 283f70 eb1801df910005ce
+=> mw.q 283f78 f94407f654fffb03
+=> mw.q 283f80 912083ff17fffef4
+=> mw.q 283f88 6d4837ec6d493fee
+=> mw.q 283f90 6d4627e86d472fea
+=> mw.q 283f98 a9446bf9a94573fb
+=> mw.q 283fa0 a9425bf5a94363f7
+=> mw.q 283fa8 a8ca7bfda94153f3
+=> mw.q 283fb0 f0001029d65f03c0
+=> mw.q 283fb8 a940412991244129
+=> mw.q 283fc0 913ff98cd000102c
+=> mw.q 283fc8 8b0310008b031129
+=> mw.q 283fd0 cb0300848b031021
+=> mw.q 283fd8 aa0003ebbc404584
+=> mw.q 283fe0 aa0103ed8b02000a
+=> mw.q 283fe8 aa0403efaa0903ee
+=> mw.q 283ff0 3cc105413cc10560
+=> mw.q 283ff8 0f20a4103cc105c6
+=> mw.q 284000 4f4756104f20a411
+=> mw.q 284008 0ea112104f475631
+=> mw.q 284010 4e61da104ea11231
+=> mw.q 284018 0e616a104e61da31
+=> mw.q 284020 4f8490d14e616a30
+=> mw.q 284028 b40000706e31de00
+=> mw.q 284030 4e20d6003dc001b0
+=> mw.q 284038 f10005ef3c8105a0
+=> mw.q 284040 8b02040054fffd81
+=> mw.q 284048 f10004a58b060021
+=> mw.q 284050 d65f03c054fffc41
+=> mw.q 284058 eb1702dff94403e9
+=> mw.q 284060 f100113f54000122
+=> mw.q 284068 9b157eca540000e2
+=> mw.q 284070 eb09015fd34b314a
+=> mw.q 284078 910006d654000060
+=> mw.q 284080 d65f03c017fffff7
+=> mw.q 284088 0000000000000000
+=> mw.q 284090 8b02000ad345fc46
+=> mw.q 284098 aa0603ec6f00e400
+=> mw.q 2840a0 1ee240217c402541
+=> mw.q 2840a8 f100058c1e216800
+=> mw.q 2840b0 8b02000a54ffff81
+=> mw.q 2840b8 1ee240217c402541
+=> mw.q 2840c0 1e2020086f00e402
+=> mw.q 2840c8 1e20182254000040
+=> mw.q 2840d0 acc110034e040442
+=> mw.q 2840d8 4f08a4660f08a465
+=> mw.q 2840e0 4f10a4a50f10a4a7
+=> mw.q 2840e8 4f10a4c60f10a4d0
+=> mw.q 2840f0 6e22dce74e21d8e7
+=> mw.q 2840f8 4e21d8a54e21a8e7
+=> mw.q 284100 4e21a8a56e22dca5
+=> mw.q 284108 6e22de104e21da10
+=> mw.q 284110 4e21d8c64e21aa10
+=> mw.q 284118 4e21a8c66e22dcc6
+=> mw.q 284120 4e6128a70e6128e7
+=> mw.q 284128 4e6128d00e612a10
+=> mw.q 284130 4e212a030e2128e3
+=> mw.q 284138 4f08a4860f08a485
+=> mw.q 284140 4f10a4a50f10a4a7
+=> mw.q 284148 4f10a4c60f10a4d0
+=> mw.q 284150 6e22dce74e21d8e7
+=> mw.q 284158 4e21d8a54e21a8e7
+=> mw.q 284160 4e21a8a56e22dca5
+=> mw.q 284168 6e22de104e21da10
+=> mw.q 284170 4e21d8c64e21aa10
+=> mw.q 284178 4e21a8c66e22dcc6
+=> mw.q 284180 4e6128a70e6128e7
+=> mw.q 284188 4e6128d00e612a10
+=> mw.q 284190 4e212a040e2128e4
+=> mw.q 284198 f10004c6ac811023
+=> mw.q 2841a0 d65f03c054fff8c1
+=> mw.q 2841a8 d341fd299b017c09
+=> mw.q 2841b0 9b0a2409d280070a
+=> mw.q 2841b8 910800008b010520
+=> mw.q 2841c0 a9bd57f4d65f03c0
+=> mw.q 2841c8 a90267f8a9015ff6
+=> mw.q 2841d0 aa0203f5aa0103f4
+=> mw.q 2841d8 d0001037aa0303f6
+=> mw.q 2841e0 a9005af5912502f7
+=> mw.q 2841e8 d342fea9f9000ae0
+=> mw.q 2841f0 9102014ad37ffaca
+=> mw.q 2841f8 927ae4849100fc84
+=> mw.q 284200 9b0a1124f90012e4
+=> mw.q 284208 f90016e491010084
+=> mw.q 284210 9b0a1124d2800a0a
+=> mw.q 284218 f9000ee491010084
+=> mw.q 284220 f9001ae48b150884
+=> mw.q 284228 9130031890001078
+=> mw.q 284230 38296b1fd2800009
+=> mw.q 284238 eb16013f91000529
+=> mw.q 284240 d280080a54ffffa3
+=> mw.q 284248 d280000bd2800009
+=> mw.q 284250 38696b0c1e3e1000
+=> mw.q 284258 bc697a81350000ec
+=> mw.q 284260 1e2020201e20c021
+=> mw.q 284268 1e2040205400006d
+=> mw.q 284270 91000529aa0903eb
+=> mw.q 284278 54fffec3eb16013f
+=> mw.q 284280 382b6b0c5280002c
+=> mw.q 284288 54fffde1f100054a
+=> mw.q 284290 d280000af9401af9
+=> mw.q 284298 d28000095280000d
+=> mw.q 2842a0 6b0d019f38696b0c
+=> mw.q 2842a8 782a7b2954000061
+=> mw.q 2842b0 910005299100054a
+=> mw.q 2842b8 54ffff23eb16013f
+=> mw.q 2842c0 710009bf110005ad
+=> mw.q 2842c8 a94267f854fffea3
+=> mw.q 2842d0 a8c357f4a9415ff6
+=> mw.q 2842d8 eb01001fd65f03c0
+=> mw.q 2842e0 a9b77bfd54001a42
+=> mw.q 2842e8 a9025bf5a90153f3
+=> mw.q 2842f0 a9046bf9a90363f7
+=> mw.q 2842f8 6d0627e8a90573fb
+=> mw.q 284300 6d0837ec6d072fea
+=> mw.q 284308 912502f7d0001037
+=> mw.q 284310 f9400af3f94006f6
+=> mw.q 284318 f94012faf9401af9
+=> mw.q 284320 d37ef418f94016fb
+=> mw.q 284328 8b5612c9d37ef435
+=> mw.q 284330 d37ffac99b094f13
+=> mw.q 284338 9b09681a91020129
+=> mw.q 284340 9b096c1bd2800a09
+=> mw.q 284348 9130039c9000107c
+=> mw.q 284350 aa1303e08b02379c
+=> mw.q 284358 aa1603e2aa1c03e1
+=> mw.q 284360 1e20400897ffff4c
+=> mw.q 284368 8b16026a9140078d
+=> mw.q 284370 7c402541d345fecc
+=> mw.q 284378 6f00e4021ee24021
+=> mw.q 284380 540000401e202108
+=> mw.q 284388 bc0045a21e281822
+=> mw.q 284390 54ffff01f100058c
+=> mw.q 284398 aa1c03e96f00e410
+=> mw.q 2843a0 3cc10521aa1603ea
+=> mw.q 2843a8 f100414a4e819430
+=> mw.q 2843b0 4eb1ba1054ffffa1
+=> mw.q 2843b8 9e6301211e260209
+=> mw.q 2843c0 1e6218219e6302c2
+=> mw.q 2843c8 d28005091e61c021
+=> mw.q 2843d0 1e6218219e630122
+=> mw.q 2843d8 1e2021681e62402b
+=> mw.q 2843e0 1e2e100b54000041
+=> mw.q 2843e8 9108018c9140078c
+=> mw.q 2843f0 92800fe910003e8d
+=> mw.q 2843f8 9e220121d280000a
+=> mw.q 284400 540000e2f1003d5f
+=> mw.q 284408 1e2b0842bc6a79a2
+=> mw.q 284410 5400006d1e222020
+=> mw.q 284418 17fffff99100054a
+=> mw.q 284420 382f698a9102012f
+=> mw.q 284428 f102013f91000529
+=> mw.q 284430 10003a6e54fffe6b
+=> mw.q 284438 d280000991040183
+=> mw.q 284440 1e2b0842bc6979c2
+=> mw.q 284448 91000529bc297862
+=> mw.q 284450 54ffff63f100413f
+=> mw.q 284458 8b0f0b509240070f
+=> mw.q 284460 9e6703ec9e6703e9
+=> mw.q 284468 9140078d9e6703ed
+=> mw.q 284470 d343fe31d10102d1
+=> mw.q 284478 d280000aaa1903e0
+=> mw.q 284480 d280000552800002
+=> mw.q 284488 786478018b050944
+=> mw.q 284490 1e2200c138e16a66
+=> mw.q 284498 bc6779a2d345fc27
+=> mw.q 2844a0 38a16b861e220821
+=> mw.q 2844a8 38666986910200c6
+=> mw.q 2844b0 d37ef4a7bc667862
+=> mw.q 2844b8 2a0600421ac720c6
+=> mw.q 2844c0 1f4324691e22c023
+=> mw.q 2844c8 1e22c0231e223821
+=> mw.q 2844d0 910004a51f43306c
+=> mw.q 2844d8 54fffd63f10008bf
+=> mw.q 2844e0 9100054a382a6a02
+=> mw.q 2844e8 54fffca3f100115f
+=> mw.q 2844f0 9100421091004000
+=> mw.q 2844f8 54fffc01f1000631
+=> mw.q 284500 d280000ad2800211
+=> mw.q 284508 38e16a66786a7801
+=> mw.q 284510 d345fc271e2200c1
+=> mw.q 284518 1e220821bc6779a2
+=> mw.q 284520 382a6a0638e16b86
+=> mw.q 284528 1e22c0231e2200c2
+=> mw.q 284530 1e2238211f432469
+=> mw.q 284538 1f43346d1e22c023
+=> mw.q 284540 f100115f9100054a
+=> mw.q 284548 9100200054fffe03
+=> mw.q 284550 f100063191004210
+=> mw.q 284558 1e22c10354fffd61
+=> mw.q 284560 1e61c1a21e61c181
+=> mw.q 284568 1e6128841e61c124
+=> mw.q 284570 1e6308421e630821
+=> mw.q 284578 d2e7fe091e630884
+=> mw.q 284580 9e670127f2c00029
+=> mw.q 284588 d2e7fe091e670821
+=> mw.q 284590 9e670127f2c00029
+=> mw.q 284598 d2e7fe091e670842
+=> mw.q 2845a0 9e670127f2c00029
+=> mw.q 2845a8 1e6240211e670884
+=> mw.q 2845b0 1e6240841e624042
+=> mw.q 2845b8 924007091e280965
+=> mw.q 2845c0 bd0001458b090b6a
+=> mw.q 2845c8 bd002141bd001148
+=> mw.q 2845d0 bd004144bd003142
+=> mw.q 2845d8 8b0902738b5612c9
+=> mw.q 2845e0 f240071f91000718
+=> mw.q 2845e8 d37ffac9540000a1
+=> mw.q 2845f0 8b09035a91020129
+=> mw.q 2845f8 eb15031f9101437b
+=> mw.q 284600 6d4837ec54ffeaa3
+=> mw.q 284608 6d4627e86d472fea
+=> mw.q 284610 a9446bf9a94573fb
+=> mw.q 284618 a9425bf5a94363f7
+=> mw.q 284620 a8c97bfda94153f3
+=> mw.q 284628 a9bf7bfdd65f03c0
+=> mw.q 284630 91250129d0001029
+=> mw.q 284638 9130000090001040
+=> mw.q 284640 97fffae5f9400521
+=> mw.q 284648 91250129d0001029
+=> mw.q 284650 f940052bf940192a
+=> mw.q 284658 9130018c9000104c
+=> mw.q 284660 d280000e6f00e400
+=> mw.q 284668 1e20c021bc6e7981
+=> mw.q 284670 910005ce1e216800
+=> mw.q 284678 54ffff63eb0b01df
+=> mw.q 284680 1287efe65287f005
+=> mw.q 284688 1e2118031e2200a1
+=> mw.q 284690 d000102d1e201824
+=> mw.q 284698 d280000e912f01ad
+=> mw.q 2846a0 d2800010d280000f
+=> mw.q 2846a8 eb1101dfd1010171
+=> mw.q 2846b0 786e79409a9001f0
+=> mw.q 2846b8 1e240821bc607981
+=> mw.q 2846c0 6b05005f1e200022
+=> mw.q 2846c8 6b06005f1a85b042
+=> mw.q 2846d0 110100431a86c042
+=> mw.q 2846d8 4b031c4113077c63
+=> mw.q 2846e0 924009c7d343fdc4
+=> mw.q 2846e8 8b0700848b0411a4
+=> mw.q 2846f0 3900208139000083
+=> mw.q 2846f8 9b023c4f93407c42
+=> mw.q 284700 eb0b01df910005ce
+=> mw.q 284708 1e22c06454fffd23
+=> mw.q 284710 1e61c0009e630200
+=> mw.q 284718 9e630001cb1001e0
+=> mw.q 284720 9e6301e21e61c021
+=> mw.q 284728 d2e7de001e61c042
+=> mw.q 284730 1e6508429e670005
+=> mw.q 284738 1e61c0a59e630165
+=> mw.q 284740 1f4608a25c002606
+=> mw.q 284748 1e6408211e640800
+=> mw.q 284750 d2e7fe091e640842
+=> mw.q 284758 9e670127f2c00029
+=> mw.q 284760 d2e7fe091e670800
+=> mw.q 284768 9e670127f2c00029
+=> mw.q 284770 d2e7fe091e670821
+=> mw.q 284778 9e670127f2c00029
+=> mw.q 284780 1e6240001e670842
+=> mw.q 284788 1e6240421e624021
+=> mw.q 284790 91260129d0001029
+=> mw.q 284798 2d0109212d000123
+=> mw.q 2847a0 9127018cd000102c
+=> mw.q 2847a8 d280000152bff000
+=> mw.q 2847b0 91000421b8040580
+=> mw.q 2847b8 54ffffa3f100203f
+=> mw.q 2847c0 d65f03c0a8c17bfd
+=> mw.q 2847c8 54001762eb02003f
+=> mw.q 2847d0 6d012fea6dbc27e8
+=> mw.q 2847d8 6d033fee6d0237ec
+=> mw.q 2847e0 91250129d0001029
+=> mw.q 2847e8 f940112af940052e
+=> mw.q 2847f0 3dc0113df9401530
+=> mw.q 2847f8 9102018cd37ff9cc
+=> mw.q 284800 9b094030d2800a09
+=> mw.q 284808 9100214b9b0c282a
+=> mw.q 284810 cb0100428b011007
+=> mw.q 284818 4e040cdf52a86006
+=> mw.q 284820 4e040cdc52bff006
+=> mw.q 284828 10001a264f00e5ef
+=> mw.q 284830 6f00e4103dc000ce
+=> mw.q 284838 6f00e4126f00e411
+=> mw.q 284840 6f00e4146f00e413
+=> mw.q 284848 6f00e4166f00e415
+=> mw.q 284850 6f00e4186f00e417
+=> mw.q 284858 6f00e41a6f00e419
+=> mw.q 284860 d10101ce6f00e41b
+=> mw.q 284868 d2800200d345fdce
+=> mw.q 284870 d000102fd280800d
+=> mw.q 284878 fc410548912f01ef
+=> mw.q 284880 fc4105494dc08568
+=> mw.q 284888 f9802a004dc08569
+=> mw.q 284890 aa0e03ecf9804a00
+=> mw.q 284898 fd400120aa0f03e9
+=> mw.q 2848a0 4e2f1d0afd400521
+=> mw.q 2848a8 4e0a01ca6f0c050b
+=> mw.q 2848b0 4e2f1d2c4e0b01cb
+=> mw.q 2848b8 6f0c052dfc410548
+=> mw.q 2848c0 4f80e150fd400922
+=> mw.q 2848c8 4dc08568fd400d23
+=> mw.q 2848d0 4e0c01ccf8ad6940
+=> mw.q 2848d8 4e0d01cd4f81e151
+=> mw.q 2848e0 4fa1e1734fa0e172
+=> mw.q 2848e8 fc4105494e2f1d0a
+=> mw.q 2848f0 fd4011206f0c050b
+=> mw.q 2848f8 fd4015214f82e194
+=> mw.q 284900 910081294dc08569
+=> mw.q 284908 4f83e1954e0a01ca
+=> mw.q 284910 4fa2e1b64e0b01cb
+=> mw.q 284918 4e2f1d2c4fa3e1b7
+=> mw.q 284920 6f0c052dfc410548
+=> mw.q 284928 4f80e150fd400922
+=> mw.q 284930 4dc08568fd400d23
+=> mw.q 284938 4f81e1514e0c01cc
+=> mw.q 284940 4fa0e1724e0d01cd
+=> mw.q 284948 4e2f1d0a4fa1e173
+=> mw.q 284950 6f0c050bfc410549
+=> mw.q 284958 4f82e194fd401120
+=> mw.q 284960 4dc08569fd401521
+=> mw.q 284968 4e0a01ca91008129
+=> mw.q 284970 4e0b01cb4f83e195
+=> mw.q 284978 4fa3e1b74fa2e1b6
+=> mw.q 284980 54fff981f100058c
+=> mw.q 284988 4f80e118d280008c
+=> mw.q 284990 4f81e119fc41054a
+=> mw.q 284998 4dc0856afd400922
+=> mw.q 2849a0 4fa0e13af8ad6940
+=> mw.q 2849a8 4fa1e13bfc41054b
+=> mw.q 2849b0 4dc0856bfd400d23
+=> mw.q 2849b8 fc4105484f82e158
+=> mw.q 2849c0 fd4011204f83e159
+=> mw.q 2849c8 4fa2e17a4dc08568
+=> mw.q 2849d0 4fa3e17bfc410549
+=> mw.q 2849d8 4dc08569fd401521
+=> mw.q 2849e0 f100058c91008129
+=> mw.q 2849e8 4eb2861054fffd21
+=> mw.q 2849f0 4eb386314eb68694
+=> mw.q 2849f8 4eb486104eb786b5
+=> mw.q 284a00 4eba87184eb58631
+=> mw.q 284a08 4e21da104ebb8739
+=> mw.q 284a10 4e21db184e21da31
+=> mw.q 284a18 ad4016044e21db39
+=> mw.q 284a20 3dc0121ead411e06
+=> mw.q 284a28 4e3fce1191014210
+=> mw.q 284a30 6e31dc844e3fcf19
+=> mw.q 284a38 4f9d90844e39cca4
+=> mw.q 284a40 4f9d18e64fbd90c6
+=> mw.q 284a48 4e26d4854fbd1bc6
+=> mw.q 284a50 3c8104e54ea6d484
+=> mw.q 284a58 6f00e4104e24c79c
+=> mw.q 284a60 6f00e4126f00e411
+=> mw.q 284a68 6f00e4146f00e413
+=> mw.q 284a70 6f00e4166f00e415
+=> mw.q 284a78 6f00e4186f00e417
+=> mw.q 284a80 6f00e41a6f00e419
+=> mw.q 284a88 f10004426f00e41b
+=> mw.q 284a90 6e30cb9c54ffefe1
+=> mw.q 284a98 91270129d0001029
+=> mw.q 284aa0 bd00013c8b031929
+=> mw.q 284aa8 6d4237ec6d433fee
+=> mw.q 284ab0 6cc427e86d412fea
+=> mw.q 284ab8 d0001029d65f03c0
+=> mw.q 284ac0 d000102a91250129
+=> mw.q 284ac8 bd4001409127014a
+=> mw.q 284ad0 bc440d41d280002b
+=> mw.q 284ad8 9100056b1e216800
+=> mw.q 284ae0 54ffff83f100217f
+=> mw.q 284ae8 f940012b4e040401
+=> mw.q 284af0 d280000df9400d2c
+=> mw.q 284af8 3cc10402d280000e
+=> mw.q 284b00 0e6128426e21e442
+=> mw.q 284b08 b400022f9e66004f
+=> mw.q 284b10 910001b03600008f
+=> mw.q 284b18 910005ceb82e7990
+=> mw.q 284b20 910005b03680008f
+=> mw.q 284b28 910005ceb82e7990
+=> mw.q 284b30 910009b0b600008f
+=> mw.q 284b38 910005ceb82e7990
+=> mw.q 284b40 91000db0b680008f
+=> mw.q 284b48 910005ceb82e7990
+=> mw.q 284b50 eb0b01bf910011ad
+=> mw.q 284b58 aa0e03e054fffd23
+=> mw.q 284b60 d503201fd65f03c0
+=> mw.q 284b68 d503201fd503201f
+=> mw.q 284b70 fbf0e6dacebfad93
+=> mw.q 284b78 6d534132261a1005
+=> mw.q 284b80 c2a60000c2da0000
+=> mw.q 284b88 c2480000c2820000
+=> mw.q 284b90 c1d00000c2180000
+=> mw.q 284b98 c0a00000c1800000
+=> mw.q 284ba0 4180000040a00000
+=> mw.q 284ba8 4218000041d00000
+=> mw.q 284bb0 4282000042480000
+=> mw.q 284bb8 42da000042a60000
+=> mw.q 284bc0 c2940000c2c00000
+=> mw.q 284bc8 c2300000c2660000
+=> mw.q 284bd0 c1a80000c2000000
+=> mw.q 284bd8 00000000c1280000
+=> mw.q 284be0 41a8000041280000
+=> mw.q 284be8 4230000042000000
+=> mw.q 284bf0 4294000042660000
+=> mw.q 284bf8 d503201f42c00000
+=> mw.q 284c00 3fe051eb851eb852
+=> mw.q 284c08 9a83902ceb03003f
+=> mw.q 284c10 900010e8b400068c
+=> mw.q 284c18 f940390991310108
+=> mw.q 284c20 d2800003f940450a
+=> mw.q 284c28 b864792438636804
+=> mw.q 284c30 91000463b8237844
+=> mw.q 284c38 54ffff63eb0c007f
+=> mw.q 284c40 f100099f580086d0
+=> mw.q 284c48 1280000d540004c3
+=> mw.q 284c50 d1000585d2800003
+=> mw.q 284c58 294020c78b030846
+=> mw.q 284c60 9b107ce4aa078107
+=> mw.q 284c68 8b041146d36dfc84
+=> mw.q 284c70 3100051fb9400cc8
+=> mw.q 284c78 f94000c154000160
+=> mw.q 284c80 9240488491000484
+=> mw.q 284c88 54ffff01eb07003f
+=> mw.q 284c90 540000826b0d011f
+=> mw.q 284c98 aa0303ee2a0803ed
+=> mw.q 284ca0 91000463b94008cf
+=> mw.q 284ca8 54fffd63eb05007f
+=> mw.q 284cb0 54000160310005bf
+=> mw.q 284cb8 b80044cf8b0e0846
+=> mw.q 284cc0 cb0e0185d100058c
+=> mw.q 284cc8 f10004a5d10004a5
+=> mw.q 284cd0 b94004c754fffba3
+=> mw.q 284cd8 17fffffcb80044c7
+=> mw.q 284ce0 d65f03c0aa0c03e0
+=> mw.q 284ce8 a9bf53f3a9bf7bfd
+=> mw.q 284cf0 aa0403f4aa0203f3
+=> mw.q 284cf8 29402d2a10008149
+=> mw.q 284d00 b940092a29002c4a
+=> mw.q 284d08 91003042b900084a
+=> mw.q 284d10 97ffffbdd1004063
+=> mw.q 284d18 8b000a6a91000c00
+=> mw.q 284d20 528000ab10008069
+=> mw.q 284d28 5280012bb5000054
+=> mw.q 284d30 b840452c8b0b0000
+=> mw.q 284d38 7100056bb800454c
+=> mw.q 284d40 a8c153f354ffffa1
+=> mw.q 284d48 d65f03c0a8c17bfd
+=> mw.q 284d50 91310129900010e9
+=> mw.q 284d58 d2800001f940192a
+=> mw.q 284d60 540000e2eb0a001f
+=> mw.q 284d68 8b00094af9403d2a
+=> mw.q 284d70 cb0b01812940314b
+=> mw.q 284d78 8b0b0000f9404120
+=> mw.q 284d80 a9bf7bfdd65f03c0
+=> mw.q 284d88 a9bf5bf5a9bf53f3
+=> mw.q 284d90 aa0003f3a9bf63f7
+=> mw.q 284d98 d2800020aa0203f5
+=> mw.q 284da0 540010e3f102003f
+=> mw.q 284da8 18007d2b29402a69
+=> mw.q 284db0 7a4209406b0b013f
+=> mw.q 284db8 7a470920b9403e69
+=> mw.q 284dc0 fa410122f9403669
+=> mw.q 284dc8 b9403a6954000fc8
+=> mw.q 284dd0 f9403a6b12bfff0a
+=> mw.q 284dd8 fa4009606b0a013f
+=> mw.q 284de0 900010f454000f01
+=> mw.q 284de8 9100226b91310294
+=> mw.q 284df0 b869796ad2800009
+=> mw.q 284df8 91000529f8297a8a
+=> mw.q 284e00 54ffff83f100213f
+=> mw.q 284e08 eb0a02bfb4000095
+=> mw.q 284e10 f9001e8a9a8a32aa
+=> mw.q 284e18 f940168ba941aa89
+=> mw.q 284e20 9b0b7d4a9b0b7d29
+=> mw.q 284e28 29462a69a9042a89
+=> mw.q 284e30 f9401669a9052a89
+=> mw.q 284e38 f9402e69f9003289
+=> mw.q 284e40 f9402269f9003689
+=> mw.q 284e48 9101c28b8b130129
+=> mw.q 284e50 f86c792ad280000c
+=> mw.q 284e58 f82c796a8b09014a
+=> mw.q 284e60 f100119f9100058c
+=> mw.q 284e68 a944aa6954ffff63
+=> mw.q 284e70 8b13014a8b130129
+=> mw.q 284e78 f9403269a9092a89
+=> mw.q 284e80 f90052898b130129
+=> mw.q 284e88 d28000179102a296
+=> mw.q 284e90 d37ef660f9400293
+=> mw.q 284e98 d37ef6609400009c
+=> mw.q 284ea0 a94456939400009a
+=> mw.q 284ea8 d37ef4008b150660
+=> mw.q 284eb0 8b13080094000096
+=> mw.q 284eb8 a88126c08b150809
+=> mw.q 284ec0 94000091d37ef660
+=> mw.q 284ec8 f9401e95f9400e89
+=> mw.q 284ed0 d37ef4009b157d20
+=> mw.q 284ed8 f94006939400008c
+=> mw.q 284ee0 94000089d37df260
+=> mw.q 284ee8 f80086c08b130800
+=> mw.q 284ef0 d2800409f9009e97
+=> mw.q 284ef8 97ffeef29b097ee0
+=> mw.q 284f00 f940012a9102a289
+=> mw.q 284f08 f800852a8b00014a
+=> mw.q 284f10 54ffff83eb16013f
+=> mw.q 284f18 d37ef660f9401a93
+=> mw.q 284f20 d37ef66094000081
+=> mw.q 284f28 f94016939400007f
+=> mw.q 284f30 9400007cd37ef660
+=> mw.q 284f38 9400007ad37ffa60
+=> mw.q 284f40 94000078d37ffa60
+=> mw.q 284f48 94000076d2900000
+=> mw.q 284f50 94000074d2900000
+=> mw.q 284f58 f940268af9400a89
+=> mw.q 284f60 9b0a7e739b157d33
+=> mw.q 284f68 aa1303e0d37ef673
+=> mw.q 284f70 aa1303e09400006d
+=> mw.q 284f78 f94082809400006b
+=> mw.q 284f80 bd406680f9401681
+=> mw.q 284f88 9400001297fff664
+=> mw.q 284f90 f9400281f9401a80
+=> mw.q 284f98 97ffeeca97fffc84
+=> mw.q 284fa0 f9404a80aa0003e4
+=> mw.q 284fa8 f9401a82f9405281
+=> mw.q 284fb0 97fffc84f9400283
+=> mw.q 284fb8 d280000097ffefc2
+=> mw.q 284fc0 a8c15bf5a8c163f7
+=> mw.q 284fc8 a8c17bfda8c153f3
+=> mw.q 284fd0 a9bb7bfdd65f03c0
+=> mw.q 284fd8 a9025bf5a90153f3
+=> mw.q 284fe0 a9046bf9a90363f7
+=> mw.q 284fe8 91310273900010f3
+=> mw.q 284ff0 d37ae520f9400a69
+=> mw.q 284ff8 900010e997ffeeb3
+=> mw.q 285000 f900012091300129
+=> mw.q 285008 d2800015aa0003f4
+=> mw.q 285010 eb0902bff9400a69
+=> mw.q 285018 f9403669540006c2
+=> mw.q 285020 9b092ab6f9404e6a
+=> mw.q 285028 f940166af9400269
+=> mw.q 285030 8b0a0ed68b090ed6
+=> mw.q 285038 927ae6d69100fed6
+=> mw.q 285040 f940026bd2800019
+=> mw.q 285048 f940066ea944366c
+=> mw.q 285050 540000a0f100073f
+=> mw.q 285058 8b0d0597540000e8
+=> mw.q 285060 1400000baa0b03f8
+=> mw.q 285068 aa0c03f8aa0b03f7
+=> mw.q 285070 f1000f3f14000008
+=> mw.q 285078 d37ff9d754000080
+=> mw.q 285080 14000003aa0b03f8
+=> mw.q 285088 aa0e03f8aa0b03f7
+=> mw.q 285090 914040009b187ee0
+=> mw.q 285098 91403c0097ffee8b
+=> mw.q 2850a0 9270bc1a913ffc00
+=> mw.q 2850a8 97ffee86d37ef6e0
+=> mw.q 2850b0 aa0003e2a881029a
+=> mw.q 2850b8 aa1603e0aa1a03e1
+=> mw.q 2850c0 aa1803e4aa1703e3
+=> mw.q 2850c8 8b58130997fff934
+=> mw.q 2850d0 9100fed69b095af6
+=> mw.q 2850d8 91000739927ae6d6
+=> mw.q 2850e0 54fffb03f100133f
+=> mw.q 2850e8 17ffffc9910006b5
+=> mw.q 2850f0 a94363f7a9446bf9
+=> mw.q 2850f8 a94153f3a9425bf5
+=> mw.q 285100 d65f03c0a8c57bfd
+=> mw.q 285108 aa1703e9f80086d7
+=> mw.q 285110 9100fef78b0002f7
+=> mw.q 285118 aa0903e0927ae6f7
+=> mw.q 285120 a9bf7bfdd65f03c0
+=> mw.q 285128 f80086c097ffee67
+=> mw.q 285130 d65f03c0a8c17bfd
+=> mw.q 285138 b90013e0a9be7bfd
+=> mw.q 285140 aa0203e3910043e0
+=> mw.q 285148 d2800021aa0103e2
+=> mw.q 285150 a8c27bfd94000003
+=> mw.q 285158 a9b97bfdd65f03c0
+=> mw.q 285160 a9025bf5a90153f3
+=> mw.q 285168 a9046bf9a90363f7
+=> mw.q 285170 910003fda90573fb
+=> mw.q 285178 91310273f00010d3
+=> mw.q 285180 91007c29aa0203f4
+=> mw.q 285188 9aca0929d280040a
+=> mw.q 285190 d10006b58b090035
+=> mw.q 285198 eb15003f9ac90ab5
+=> mw.q 2851a0 cb1408009a9f9063
+=> mw.q 2851a8 f9400279a9060fa0
+=> mw.q 2851b0 d37ef75af940167a
+=> mw.q 2851b8 91300129f00010c9
+=> mw.q 2851c0 10000d49f900053f
+=> mw.q 2851c8 d280001694000052
+=> mw.q 2851d0 eb0902dff9400a69
+=> mw.q 2851d8 f940366954000502
+=> mw.q 2851e0 9b092ad7f9404e6a
+=> mw.q 2851e8 8b1a07188b190ef8
+=> mw.q 2851f0 927ae7189100ff18
+=> mw.q 2851f8 9400004510000d09
+=> mw.q 285200 f9405e62f9405a61
+=> mw.q 285208 8b090463a9442663
+=> mw.q 285210 940000a2aa1903e4
+=> mw.q 285218 9400003d10000ca9
+=> mw.q 285220 9400003b100011e9
+=> mw.q 285228 f9400263f9406a61
+=> mw.q 285230 940000b5f9402264
+=> mw.q 285238 9400003510000aa9
+=> mw.q 285240 f9407262f9405a61
+=> mw.q 285248 d37ff863f9400663
+=> mw.q 285250 94000092aa1903e4
+=> mw.q 285258 9400002d100011c9
+=> mw.q 285260 aa1903e3f9407261
+=> mw.q 285268 940000a7f9400664
+=> mw.q 285270 17ffffd7910006d6
+=> mw.q 285278 b40003a9f94037a9
+=> mw.q 285280 d10006a9f9409e7b
+=> mw.q 285288 aa1b03e09b097f7b
+=> mw.q 285290 f94056609400002f
+=> mw.q 285298 f9405262aa0003e1
+=> mw.q 2852a0 bd406260aa1903e3
+=> mw.q 2852a8 f94037a997fff5d5
+=> mw.q 2852b0 540000a1f100093f
+=> mw.q 2852b8 f9407a61f9405660
+=> mw.q 2852c0 1400000997ffeee8
+=> mw.q 2852c8 f9405661f9404a60
+=> mw.q 2852d0 f9401a63f9407a62
+=> mw.q 2852d8 d2800025aa1903e4
+=> mw.q 2852e0 97ffee67d2800006
+=> mw.q 2852e8 94000018cb1b03e0
+=> mw.q 2852f0 a94573fbaa1503e0
+=> mw.q 2852f8 a94363f7a9446bf9
+=> mw.q 285300 a94153f3a9425bf5
+=> mw.q 285308 d65f03c0a8c77bfd
+=> mw.q 285310 a90157e9a9be7bfd
+=> mw.q 285318 d63f0120f9400be9
+=> mw.q 285320 9400000af9409e60
+=> mw.q 285328 f9400fe991000694
+=> mw.q 285330 f9000fe9f1000529
+=> mw.q 285338 f9409e6054ffff01
+=> mw.q 285340 cb1502949b15fc00
+=> mw.q 285348 9102a269a8c27bfd
+=> mw.q 285350 f940012bd280012a
+=> mw.q 285358 f800852b8b00016b
+=> mw.q 285360 54ffff81f100054a
+=> mw.q 285368 f94033a9d65f03c0
+=> mw.q 285370 8b591329b8747920
+=> mw.q 285378 9b092800f9404a6a
+=> mw.q 285380 aa1903e2f9405661
+=> mw.q 285388 8b190ae217fff84e
+=> mw.q 285390 140000028b1a0442
+=> mw.q 285398 a94a8261aa1703e2
+=> mw.q 2853a0 bd406260aa1903e3
+=> mw.q 2853a8 a9bf7bfd17fff595
+=> mw.q 2853b0 f9408262a9508660
+=> mw.q 2853b8 aa1403e4d343ff43
+=> mw.q 2853c0 8b190ae097fff569
+=> mw.q 2853c8 f9400e7cf9405e7b
+=> mw.q 2853d0 8b190ae094000051
+=> mw.q 2853d8 f940127c8b1a0000
+=> mw.q 2853e0 f9405e609400004d
+=> mw.q 2853e8 a941a663a9508a61
+=> mw.q 2853f0 d342ff448b090063
+=> mw.q 2853f8 9400001f97fff56b
+=> mw.q 285400 9b1a6e8c9b1a7d2b
+=> mw.q 285408 8b0c0000a9528660
+=> mw.q 285410 a94c0e628b0c0021
+=> mw.q 285418 d2800005f9401264
+=> mw.q 285420 3ce568613ce56840
+=> mw.q 285428 3ca568213ca56800
+=> mw.q 285430 eb1a00bf910040a5
+=> mw.q 285438 8b1a004254ffff43
+=> mw.q 285440 8b0b00008b1a0063
+=> mw.q 285448 f10004848b0b0021
+=> mw.q 285450 a8c17bfd54fffe61
+=> mw.q 285458 aa1e03fcd65f03c0
+=> mw.q 285460 aa1c03fe94000006
+=> mw.q 285468 aa1403e1aa1b03e0
+=> mw.q 285470 17ffee9cf9401262
+=> mw.q 285478 f940266af9401e69
+=> mw.q 285480 9b0a7f7b9b097edb
+=> mw.q 285488 d65f03c0d37ef77b
+=> mw.q 285490 f9400662a94e0660
+=> mw.q 285498 d280000817ffee90
+=> mw.q 2854a0 aa0303fba9bf7bfd
+=> mw.q 2854a8 f00010c9aa0403fc
+=> mw.q 2854b0 a9402d2a91300129
+=> mw.q 2854b8 f900052c9100056c
+=> mw.q 2854c0 f9409e678b0b114a
+=> mw.q 2854c8 aa0403e5aa1503e6
+=> mw.q 2854d0 aa0203e3aa0303e4
+=> mw.q 2854d8 a9400540aa0103e2
+=> mw.q 2854e0 97ffee0bb5000068
+=> mw.q 2854e8 97ffee0714000002
+=> mw.q 2854f0 9b0963788b5c1389
+=> mw.q 2854f8 927ae7189100ff18
+=> mw.q 285500 d65f03c0a8c17bfd
+=> mw.q 285508 d2800028f9405662
+=> mw.q 285510 a9be7bfd17ffffe4
+=> mw.q 285518 aa1b03e0f9000be0
+=> mw.q 285520 f9400be2aa1b03e1
+=> mw.q 285528 bd406260d342ff43
+=> mw.q 285530 8b1a037b97fff533
+=> mw.q 285538 54ffff01f100079c
+=> mw.q 285540 d65f03c0a8c27bfd
+=> mw.q 285548 a90153f3a9b97bfd
+=> mw.q 285550 a90363f7a9025bf5
+=> mw.q 285558 a90573fba9046bf9
+=> mw.q 285560 f00010d3fd0033e8
+=> mw.q 285568 aa0003f491310273
+=> mw.q 285570 aa0203f6aa0103f5
+=> mw.q 285578 f9401678aa0303f7
+=> mw.q 285580 1e21c1089e220308
+=> mw.q 285588 1e2818081e2e1000
+=> mw.q 285590 eb1702dfd37ef718
+=> mw.q 285598 f9409660540007c2
+=> mw.q 2855a0 f9405e6094000044
+=> mw.q 2855a8 d280001c94000047
+=> mw.q 2855b0 aa1903ebaa0e03ea
+=> mw.q 2855b8 aa0b03e08b1c0b6c
+=> mw.q 2855c0 d342ff02aa1a03e1
+=> mw.q 2855c8 1e28080097fff7cf
+=> mw.q 2855d0 8b18016bbd000180
+=> mw.q 2855d8 f100054a8b0d098c
+=> mw.q 2855e0 8b18035a54fffee1
+=> mw.q 2855e8 eb15039f9100079c
+=> mw.q 2855f0 aa0e03fc54fffe09
+=> mw.q 2855f8 aa1a03e0aa1b03fa
+=> mw.q 285600 97fff530910006a1
+=> mw.q 285608 8b0d0b5af9401e6d
+=> mw.q 285610 54ffff41f100079c
+=> mw.q 285618 9400002af9406a60
+=> mw.q 285620 6f00e4009b187dca
+=> mw.q 285628 3ca96b20d2800009
+=> mw.q 285630 eb0a013f91004129
+=> mw.q 285638 f9409a6054ffffa3
+=> mw.q 285640 d280001c9400001c
+=> mw.q 285648 aa1903ebaa0e03ea
+=> mw.q 285650 bd4001808b1c0b6c
+=> mw.q 285658 aa1a03e1aa0b03e0
+=> mw.q 285660 97fff7c4d342ff02
+=> mw.q 285668 8b0d098c8b18016b
+=> mw.q 285670 54ffff01f100054a
+=> mw.q 285678 9100079c8b18035a
+=> mw.q 285680 54fffe29eb15039f
+=> mw.q 285688 17ffffc2910006d6
+=> mw.q 285690 a94573fbfd4033e8
+=> mw.q 285698 a94363f7a9446bf9
+=> mw.q 2856a0 a94153f3a9425bf5
+=> mw.q 2856a8 d65f03c0a8c77bfd
+=> mw.q 2856b0 9b187d4af9401e6a
+=> mw.q 2856b8 8b09001a9b0a52c9
+=> mw.q 2856c0 a941aa69d65f03c0
+=> mw.q 2856c8 9b0e7ec99aca092e
+=> mw.q 2856d0 9b180139f9401e6d
+=> mw.q 2856d8 f9406e7b9b0d7d29
+=> mw.q 2856e0 d65f03c08b090b7b
+=> mw.q 2856e8 6d656d07d00dfeed
+=> mw.q 2856f0 6f6863074079726f
+=> mw.q 2856f8 73657210006e6573
+=> mw.q 285700 656d2d6465767265
+=> mw.q 285708 7063050079726f6d
+=> mw.q 285710 6963737005007375
+=> mw.q 285718 79726f6d656d0700
+=> mw.q 285720 0440757063040000
+=> mw.q 285728 6461230f00676572
+=> mw.q 285730 65632d7373657264
+=> mw.q 285738 6973230c00736c6c
+=> mw.q 285740 736c6c65632d657a
+=> mw.q 285748 7261746f6f620900
+=> mw.q 285750 756e696c13007367
+=> mw.q 285758 647274696e692c78
+=> mw.q 285760 110074726174732d
+=> mw.q 285768 6e692c78756e696c
+=> mw.q 285770 646e652d64727469
+=> mw.q 285778 646f6874656d0700
+=> mw.q 285780 0000000000000000
+=> mw.q 285788 00000000fe660000
+=> mw.q 285790 00000000fe680000
+=> mw.q 285798 00000000016e3600
+=> mw.q 2857a0 000000003b9aca00
+=> mw.q 2857a8 0000000000082008
+=> mw.q 2857b0 3fb999999999999a
+=> mw.q 2857b8 4059000000000000
+=> mw.q 2857c0 3736353433323130
+=> mw.q 2857c8 6665646362613938
+=> mw.q 2857d0 203a6c617461660a
+=> mw.q 2857d8 756f6e6520746f6e
+=> mw.q 2857e0 000a4d4152206867
+=> mw.q 2857e8 412e848000000000
+=> mw.q 2857f0 41cdcd6500000000
+=> mw.q 2857f8 6d6f72703f733333
+=> mw.q 285800 78616d5802007470
+=> mw.q 285808 00736e656b6f745f
+=> mw.q 285810 0800007874630000
+=> mw.q 285818 0073646165726874
+=> mw.q 285820 006b6e6968741000
+=> mw.q 285828 2000007761721800
+=> mw.q 285830 745f656c676e6973
+=> mw.q 285838 65742800006e7275
+=> mw.q 285840 706f74480100706d
+=> mw.q 285848 6465657350010070
+=> mw.q 285850 746e697270400000
+=> mw.q 285858 00736e656b6f745f
+=> mw.q 285860 6f64747568733000
+=> mw.q 285868 6d6c6c3800006e77
+=> mw.q 285870 78030074726f705f
+=> mw.q 285878 647561625f6d6c6c
+=> mw.q 285880 632f000400800000
+=> mw.q 285888 6e2f00007261656c
+=> mw.q 285890 7365722f00007765
+=> mw.q 285898 6968742f00007465
+=> mw.q 2858a0 746f6e2f01006b6e
+=> mw.q 2858a8 622f02006b6e6968
+=> mw.q 2858b0 682f030068636e65
+=> mw.q 2858b8 65722f0400706c65
+=> mw.q 2858c0 682f0500746f6f62
+=> mw.q 2858c8 3d0a000600746c61
+=> mw.q 2858d0 3d3d3d3d3d3d3d3d
+=> mw.q 2858d8 3d3d3d3d3d3d3d3d
+=> mw.q 2858e0 3d3d3d3d3d3d3d3d
+=> mw.q 2858e8 3d3d3d3d3d3d3d3d
+=> mw.q 2858f0 3d3d3d3d3d3d3d3d
+=> mw.q 2858f8 3d3d3d3d3d3d3d3d
+=> mw.q 285900 3d3d3d3d3d3d3d3d
+=> mw.q 285908 20200a3d3d3d3d3d
+=> mw.q 285910 2d6d73612e6d6c6c
+=> mw.q 285918 2077336178646172
+=> mw.q 285920 20336e657751207c
+=> mw.q 285928 2065726162206e6f
+=> mw.q 285930 70202c6c6174656d
+=> mw.q 285938 2034364120657275
+=> mw.q 285940 796c626d65737361
+=> mw.q 285948 7365726f6320200a
+=> mw.q 285950 6c6e6f2000203a20
+=> mw.q 285958 0020666f20656e69
+=> mw.q 285960 616e65726120200a
+=> mw.q 285968 42694d2000203a20
+=> mw.q 285970 6c65646f6d20200a
+=> mw.q 285978 42694d2000203a20
+=> mw.q 285980 6579616c2000202c
+=> mw.q 285988 3d787463202c7372
+=> mw.q 285990 3d3d3d3d3d3d0a00
+=> mw.q 285998 3d3d3d3d3d3d3d3d
+=> mw.q 2859a0 3d3d3d3d3d3d3d3d
+=> mw.q 2859a8 3d3d3d3d3d3d3d3d
+=> mw.q 2859b0 3d3d3d3d3d3d3d3d
+=> mw.q 2859b8 3d3d3d3d3d3d3d3d
+=> mw.q 2859c0 3d3d3d3d3d3d3d3d
+=> mw.q 2859c8 3d3d3d3d3d3d3d3d
+=> mw.q 2859d0 6c2d6d73610a000a
+=> mw.q 2859d8 6d6f6300203e6d6c
+=> mw.q 2859e0 2f203a73646e616d
+=> mw.q 2859e8 742f207261656c63
+=> mw.q 2859f0 6f6e2f206b6e6968
+=> mw.q 2859f8 622f206b6e696874
+=> mw.q 285a00 65722f2068636e65
+=> mw.q 285a08 61682f20746f6f62
+=> mw.q 285a10 706c65682f20746c
+=> mw.q 285a18 5d746168635b000a
+=> mw.q 285a20 79726f7473696820
+=> mw.q 285a28 64657261656c6320
+=> mw.q 285a30 5d65646f6d5b000a
+=> mw.q 285a38 313d6b6e69687420
+=> mw.q 285a40 5d65646f6d5b000a
+=> mw.q 285a48 303d6b6e69687420
+=> mw.q 285a50 5d746168635b000a
+=> mw.q 285a58 747865746e6f6320
+=> mw.q 285a60 73202c6c6c756620
+=> mw.q 285a68 20676e6974726174
+=> mw.q 285a70 635b000a7265766f
+=> mw.q 285a78 656874205d746168
+=> mw.q 285a80 7020726568746f20
+=> mw.q 285a88 6b6f6f742074726f
+=> mw.q 285a90 646f6d2065687420
+=> mw.q 285a98 74736968202c6c65
+=> mw.q 285aa0 61656c632079726f
+=> mw.q 285aa8 4f5250000a646572
+=> mw.q 285ab0 454b4f545f54504d
+=> mw.q 285ab8 5f4e4547003a534e
+=> mw.q 285ac0 003a534e454b4f54
+=> mw.q 285ac8 6c6c69666572705b
+=> mw.q 285ad0 6f6365645b00205d
+=> mw.q 285ad8 74200020205d6564
+=> mw.q 285ae0 2000206e69206b6f
+=> mw.q 285ae8 6f7420002820736d
+=> mw.q 285af0 7420000a29732f6b
+=> mw.q 285af8 6f63202c732f6b6f
+=> mw.q 285b00 632029003d736572
+=> mw.q 285b08 7461660a003d7874
+=> mw.q 285b10 6d206f6e203a6c61
+=> mw.q 285b18 617028206c65646f
+=> mw.q 285b20 7361207469207373
+=> mw.q 285b28 696e692065687420
+=> mw.q 285b30 660a000a29647274
+=> mw.q 285b38 6f6e203a6c617461
+=> mw.q 285b40 706d6f6320612074
+=> mw.q 285b48 73612e206574656c
+=> mw.q 285b50 203276206e69626d
+=> mw.q 285b58 385120336e657751
+=> mw.q 285b60 6c65646f6d20305f
+=> mw.q 285b68 69616c707845000a
+=> mw.q 285b70 206120776f68206e
+=> mw.q 285b78 6863616320555043
+=> mw.q 285b80 20736b726f772065
+=> mw.q 285b88 6e6f632033206e69
+=> mw.q 285b90 6e65732065736963
+=> mw.q 285b98 002e7365636e6574
+=> mw.q 285ba0 2545f4914f6cdd1d
+=> mw.q 285ba8 3ff6a09e667f3bcd
+=> mw.q 285bb0 3fe62e42fefa39ef
+=> mw.q 285bb8 3ff71547652b82fe
+=> mw.q 285bc0 3fe45f306dc9c883
+=> mw.q 285bc8 3ff921fb54400000
+=> mw.q 285bd0 3dd0b4611a626331
+=> mw.q 285bd8 be5ae64567f542dc
+=> mw.q 285be0 3ec71de3a556c736
+=> mw.q 285be8 bf2a01a01a01a01a
+=> mw.q 285bf0 3f81111111111111
+=> mw.q 285bf8 bfc5555555555555
+=> mw.q 285c00 3ff0000000000000
+=> mw.q 285c08 be927e4fb7789f71
+=> mw.q 285c10 3efa01a01a01a01a
+=> mw.q 285c18 bf56c16c16c16c17
+=> mw.q 285c20 3fa5555555555555
+=> mw.q 285c28 bfe0000000000000
+=> mw.q 285c30 3ff0000000000000
+=> mw.q 285c38 3fb3b13b13b13b14
+=> mw.q 285c40 3fb745d1745d1746
+=> mw.q 285c48 3fbc71c71c71c71c
+=> mw.q 285c50 3fc2492492492492
+=> mw.q 285c58 3fc999999999999a
+=> mw.q 285c60 3fd5555555555555
+=> mw.q 285c68 3ff0000000000000
+=> mw.q 285c70 3e927e4fb7789f71
+=> mw.q 285c78 3ec71de3a556c736
+=> mw.q 285c80 3efa01a01a01a01a
+=> mw.q 285c88 3f2a01a01a01a01a
+=> mw.q 285c90 3f56c16c16c16c17
+=> mw.q 285c98 3f81111111111111
+=> mw.q 285ca0 3fa5555555555555
+=> mw.q 285ca8 3fc5555555555555
+=> mw.q 285cb0 3fe0000000000000
+=> mw.q 285cb8 3ff0000000000000
+=> mw.q 285cc0 3ff0000000000000
+=> mw.q 285cc8 0000000100000000
+=> mw.q 285cd0 0000000300000002
+=> mw.q 285cd8 42b0c0a5c2aeac50
+=> mw.q 285ce0 3f3180003fb8aa3b
+=> mw.q 285ce8 3ab60b61b95e8083
+=> mw.q 285cf0 3d2aaaab3c088889
+=> mw.q 285cf8 3f0000003e2aaaab
+=> mw.q 285d00 3f8000003f800000
+=> mw.q 285d08 3727c5ac0000007f
+=> mw.q 285d10 000000003c010204
+=> mw.q 285d18 9e3779b97f4a7c15
+=> mw.q 285d20 000003680002505c
+=> mw.q 285d28 0002505d000000c6
+=> mw.q 285d30 0002505c000000c6
+=> mw.q 285d38 000000c600012d23
+=> mw.q 285d40 0000010f00025073
+=> mw.q 285d48 0000010f00025074
+=> mw.q 285d50 000000004c4d5341
+=> crc32 0x280000 5d54
+crc32 for 00280000 ... 00285d53 ==> f86079bb
+=> echo END-k1w
+END-k1w
+=> echo RUN k1
+RUN k1
+=> load mmc 1:1 0x0a200000 /model.asmbin
+reading /model.asmbin
+643469504 bytes read in 53395 ms (11.5 MiB/s)
+=> setenv llm_size ${filesize}
+=> load mmc 1:1 0x08300000 /rk3566-radxa-zero-3w.dtb
+reading /rk3566-radxa-zero-3w.dtb
+163428 bytes read in 16 ms (9.7 MiB/s)
+=> crc32 0x280000 5d54
+crc32 for 00280000 ... 00285d53 ==> f86079bb
+=> regulator dev vdd_cpu
+dev: vdd_cpu @ rk860x@40
+=> regulator value 1025000
+=> setenv bootargs threads=4
+=> booti 0x00280000 0x0a200000:${llm_size} 0x08300000
+Fdt Ramdisk skip relocation
+No misc partition
+
+[console.py: first bytes 00:41:59]
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   Using Device Tree in place at 0000000008300000, end 000000000832ae63
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+Total: 264590.239/264596.999 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[prefill] 25 tok in 259.08 ms (96.49 tok/s)
+[decode]  47 tok in 3491.48 ms (13.17 tok/s, cores=4) ctx=74/2048
+
+asm-llm> /bench
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[prefill] 25 tok in 258.22 ms (96.82 tok/s)
+[decode]  47 tok in 3484.44 ms (13.20 tok/s, cores=4) ctx=74/2048
+
+asm-llm> /bench
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[prefill] 25 tok in 258.31 ms (96.78 tok/s)
+[decode]  47 tok in 3484.21 ms (13.20 tok/s, cores=4) ctx=74/2048
+
+asm-llm> /reboot
+DDR 03ea844c5d typ 26/12/07-23:02.08,fwver: v1.23
+ln
+wdqs_if: 0x1010100
+LP4/4x derate en, other dram:1x trefi
+SRX
+ddrconfig:7
+MID:0xff
+LPDDR4, 324MHz
+BW=32 Col=10 Bk=8 CS0 Row=17 CS1 Row=17 CS=2 Die BW=16 Size=8192MB
+tdqss_lf: cs0 dqs0: 0ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_lf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+tdqss_hf: cs0 dqs0: 0ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_hf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+
+change to: 324MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x61
+
+change to: 528MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+
+change to: 780MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+rx vref: 16.4%
+tx vref: 38.0%
+
+change to: 1332MHz(final freq)
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:29%
+dram drv:40,odt:80
+vref_ca:00000068
+clk skew:0x2b
+rx vref: 16.4%
+tx vref: 33.0%
+cs 0:
+rdtrn RS:
+DQS0:0x32, DQS1:0x31, DQS2:0x32, DQS3:0x34, 
+min  : 0xb  0xb  0xe  0xa  0x2  0x4  0x8  0x2 , 0x5  0x5  0x4  0x2  0xa  0xe  0xd  0xb ,
+       0x4  0x4  0x2  0x4  0x4  0x4  0x3  0x5 , 0x2  0x6  0x6  0x2  0x7  0xa  0x2  0x4 ,
+mid  :0x25 0x25 0x27 0x24 0x1b 0x1d 0x22 0x1b ,0x1e 0x1f 0x1d 0x1c 0x23 0x26 0x25 0x23 ,
+      0x1e 0x1e 0x1c 0x1f 0x1d 0x1d 0x1d 0x1e ,0x1c 0x1f 0x20 0x1b 0x20 0x23 0x1e 0x1d ,
+max  :0x3f 0x3f 0x40 0x3e 0x35 0x37 0x3c 0x34 ,0x38 0x39 0x36 0x36 0x3d 0x3e 0x3d 0x3b ,
+      0x39 0x39 0x36 0x3a 0x37 0x37 0x37 0x38 ,0x37 0x38 0x3a 0x34 0x39 0x3c 0x3a 0x37 ,
+range:0x34 0x34 0x32 0x34 0x33 0x33 0x34 0x32 ,0x33 0x34 0x32 0x34 0x33 0x30 0x30 0x30 ,
+      0x35 0x35 0x34 0x36 0x33 0x33 0x34 0x33 ,0x35 0x32 0x34 0x32 0x32 0x32 0x38 0x33 ,
+wrtrn RS:
+DQS0:0x2b, DQS1:0x1b, DQS2:0x1f, DQS3:0x1b, 
+min  :0x5a 0x5c 0x5e 0x5b 0x50 0x54 0x59 0x50 0x54 ,0x47 0x44 0x42 0x3f 0x49 0x4b 0x4c 0x49 0x47 ,
+      0x3f 0x3f 0x3e 0x3f 0x3e 0x3e 0x3e 0x42 0x3a ,0x3d 0x40 0x3e 0x3b 0x3f 0x44 0x3b 0x3d 0x3e ,
+mid  :0x74 0x76 0x78 0x76 0x6a 0x6d 0x72 0x69 0x6d ,0x5f 0x5d 0x5a 0x59 0x62 0x63 0x63 0x61 0x5f ,
+      0x5a 0x5a 0x58 0x59 0x56 0x56 0x58 0x5a 0x54 ,0x55 0x58 0x57 0x53 0x57 0x5b 0x55 0x56 0x59 ,
+max  :0x8f 0x91 0x92 0x91 0x84 0x87 0x8c 0x83 0x87 ,0x78 0x77 0x73 0x73 0x7c 0x7c 0x7a 0x79 0x77 ,
+      0x75 0x75 0x72 0x74 0x6f 0x6f 0x72 0x72 0x6f ,0x6e 0x71 0x70 0x6b 0x70 0x72 0x70 0x6f 0x75 ,
+range:0x35 0x35 0x34 0x36 0x34 0x33 0x33 0x33 0x33 ,0x31 0x33 0x31 0x34 0x33 0x31 0x2e 0x30 0x30 ,
+      0x36 0x36 0x34 0x35 0x31 0x31 0x34 0x30 0x35 ,0x31 0x31 0x32 0x30 0x31 0x2e 0x35 0x32 0x37 ,
+cs 1:
+rdtrn RS:
+DQS0:0x32, DQS1:0x31, DQS2:0x32, DQS3:0x34, 
+min  : 0xb  0xb  0xe  0xa  0x2  0x4  0x8  0x2 , 0x5  0x5  0x4  0x2  0xa  0xe  0xd  0xb ,
+       0x4  0x4  0x2  0x4  0x4  0x4  0x3  0x5 , 0x2  0x6  0x6  0x2  0x7  0xa  0x2  0x4 ,
+mid  :0x25 0x25 0x27 0x24 0x1b 0x1d 0x22 0x1b ,0x1e 0x1f 0x1d 0x1c 0x23 0x26 0x25 0x23 ,
+      0x1e 0x1e 0x1c 0x1f 0x1d 0x1d 0x1d 0x1e ,0x1c 0x1f 0x20 0x1b 0x20 0x23 0x1e 0x1d ,
+max  :0x3f 0x3f 0x40 0x3e 0x35 0x37 0x3c 0x34 ,0x38 0x39 0x36 0x36 0x3d 0x3e 0x3d 0x3b ,
+      0x39 0x39 0x36 0x3a 0x37 0x37 0x37 0x38 ,0x37 0x38 0x3a 0x34 0x39 0x3c 0x3a 0x37 ,
+range:0x34 0x34 0x32 0x34 0x33 0x33 0x34 0x32 ,0x33 0x34 0x32 0x34 0x33 0x30 0x30 0x30 ,
+      0x35 0x35 0x34 0x36 0x33 0x33 0x34 0x33 ,0x35 0x32 0x34 0x32 0x32 0x32 0x38 0x33 ,
+wrtrn RS:
+DQS0:0x2b, DQS1:0x1b, DQS2:0x1f, DQS3:0x1b, 
+min  :0x5a 0x5c 0x5e 0x5b 0x50 0x54 0x59 0x50 0x54 ,0x47 0x44 0x42 0x3f 0x49 0x4b 0x4c 0x49 0x47 ,
+      0x3f 0x3f 0x3e 0x3f 0x3e 0x3e 0x3e 0x42 0x3a ,0x3d 0x40 0x3e 0x3b 0x3f 0x44 0x3b 0x3d 0x3e ,
+mid  :0x74 0x76 0x78 0x76 0x6a 0x6d 0x72 0x69 0x6d ,0x5f 0x5d 0x5a 0x59 0x62 0x63 0x63 0x61 0x5f ,
+      0x5a 0x5a 0x58 0x59 0x56 0x56 0x58 0x5a 0x54 ,0x55 0x58 0x57 0x53 0x57 0x5b 0x55 0x56 0x59 ,
+max  :0x8f 0x91 0x92 0x91 0x84 0x87 0x8c 0x83 0x87 ,0x78 0x77 0x73 0x73 0x7c 0x7c 0x7a 0x79 0x77 ,
+      0x75 0x75 0x72 0x74 0x6f 0x6f 0x72 0x72 0x6f ,0x6e 0x71 0x70 0x6b 0x70 0x72 0x70 0x6f 0x75 ,
+range:0x35 0x35 0x34 0x36 0x34 0x33 0x33 0x33 0x33 ,0x31 0x33 0x31 0x34 0x33 0x31 0x2e 0x30 0x30 ,
+      0x36 0x36 0x34 0x35 0x31 0x31 0x34 0x30 0x35 ,0x31 0x31 0x32 0x30 0x31 0x2e 0x35 0x32 0x37 ,
+CBT RS:
+cs:0 min  :0x43 0x3e 0x3a 0x30 0x38 0x2f 0x40 ,0x44 0x3e 0x38 0x2a 0x38 0x2e 0x40 ,
+cs:0 mid  :0x7f 0x7f 0x77 0x72 0x73 0x71 0x6d ,0x80 0x7f 0x74 0x6a 0x73 0x6f 0x6b ,
+cs:0 max  :0xbb 0xc1 0xb4 0xb4 0xae 0xb4 0x9a ,0xbd 0xc1 0xb0 0xaa 0xae 0xb0 0x97 ,
+cs:0 range:0x78 0x83 0x7a 0x84 0x76 0x85 0x5a ,0x79 0x83 0x78 0x80 0x76 0x82 0x57 ,
+cs:1 min  :0x44 0x40 0x3b 0x32 0x39 0x31 0x3c ,0x47 0x3f 0x39 0x2b 0x38 0x2e 0x3d ,
+cs:1 mid  :0x81 0x82 0x78 0x74 0x74 0x72 0x6c ,0x83 0x80 0x75 0x6c 0x74 0x6e 0x6c ,
+cs:1 max  :0xbf 0xc4 0xb5 0xb7 0xaf 0xb4 0x9c ,0xbf 0xc2 0xb1 0xad 0xb0 0xaf 0x9b ,
+cs:1 range:0x7b 0x84 0x7a 0x85 0x76 0x83 0x60 ,0x78 0x83 0x78 0x82 0x78 0x81 0x5e ,
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:50)
+SPL Hotkey: ctrl+c
+sfc cmd=9fH(6BH-x4)
+unknown raw ID 0 0 0
+unrecognized JEDEC id bytes: 00, 00, 00
+Trying to boot from MMC2
+No misc partition
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x00040000 ... sha256(d7623f2738...) + OK
+## Checking uboot 0x00a00000 ... sha256(02fc7f4d01...) + OK
+## Checking fdt 0x00b5b048 ... sha256(3deb542f0f...) + OK
+## Checking atf-2 0xfdcc1000 ... sha256(6cff1ca02d...) + OK
+## Checking atf-3 0x0005c000 ... sha256(1ceb7c563d...) + OK
+## Checking atf-4 0xfdcce000 ... sha256(673d5b3eb1...) + OK
+## Checking atf-5 0xfdcd0000 ... sha256(59cdd7d1fa...) + OK
+## Checking atf-6 0x0005a000 ... sha256(7a657e895a...) + OK
+Jumping to U-Boot(0x00a00000) via ARM Trusted Firmware(0x00040000)
+Total: 277.708/443.10 ms
+
+INFO:    Preloader serial: 2
+NOTICE:  BL31: v2.3():v2.3-896-g70d3deb59:huan.he, fwver: v1.45
+NOTICE:  BL31: Built : 16:38:07, Mar  4 2025
+INFO:    GICv3 without legacy support detected.
+INFO:    ARM GICv3 driver initialized in EL3
+INFO:    pmu v1 is valid 220114
+INFO:    l3 cache partition cfg-0
+INFO:    dfs DDR fsp_param[0].freq_mhz= 1332MHz
+INFO:    dfs DDR fsp_param[1].freq_mhz= 324MHz
+INFO:    dfs DDR fsp_param[2].freq_mhz= 528MHz
+INFO:    dfs DDR fsp_param[3].freq_mhz= 780MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 0
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0xa00000
+INFO:    SPSR = 0x3c9
+usb dr_mode not found
+usb dr_mode not found
+
+
+U-Boot rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:48 +0000)
+
+Model: Radxa ZERO 3
+MPIDR: 0x0
+PreSerial: 2, raw, 0xfe660000
+DRAM:  7.7 GiB
+Sysmem: init
+Relocation Offset: ed205000
+Relocation fdt: eb7f6d18 - eb7fecd0
+CR: M/C/I
+usb dr_mode not found
+usb dr_mode not found
+Using default environment
+
+Hotkey: ctrl+c
+DM: v1
+dwmmc@fe2b0000: 1, dwmmc@fe2c0000: 2, sdhci@fe310000: 0
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+MMC1: Legacy, 52Mhz
+PartType: EFI
+No misc partition
+boot mode: None
+FIT: No boot partition
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+I2c0 speed: 100000Hz
+vsel-gpios- not found! Error: -2
+FAN53555 Option[8] Rev[1] Detected!
+fan53555_rk860_calibration>>>>>>hardware have rk860-0, reg[0x0e] = 0x4
+fan53555_rk860_calibration>>>>>>hardware do not have rk860-1
+fan53555_rk860_calibration>>>>>rk860_type = 1
+vdd_cpu init 1000000 uV
+PMIC:  RK8170 (on=0x40, off=0x00)
+vdd_logic init 900000 uV
+vdd_gpu init 900000 uV
+io-domain: OK
+Failed to get scmi clk dev
+dmc_fsp failed, ret=-19
+Override default fdtfile to rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+Model: Radxa ZERO 3
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+CLK: (sync kernel. arm: enter 816000 KHz, init 816000 KHz, kernel 0N/A)
+  apll 816000 KHz
+  dpll 666000 KHz
+  gpll 1188000 KHz
+  cpll 1000000 KHz
+  npll 1200000 KHz
+  vpll 24000 KHz
+  hpll 24000 KHz
+  ppll 200000 KHz
+  armclk 816000 KHz
+  aclk_bus 150000 KHz
+  pclk_bus 100000 KHz
+  aclk_top_high 300000 KHz
+  aclk_top_low 200000 KHz
+  hclk_top 150000 KHz
+  pclk_top 100000 KHz
+  aclk_perimid 300000 KHz
+  hclk_perimid 150000 KHz
+  pclk_pmu 100000 KHz
+No misc partition
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> 
+[console.py: at the U-Boot prompt]
+echo RUN k2c
+RUN k2c
+=> crc32 0x280000 5d54
+crc32 for 00280000 ... 00285d53 ==> f86079bb
+=> echo END-k2c
+END-k2c
+=> echo RUN k2
+RUN k2
+=> load mmc 1:1 0x30000000 /model.asmbin
+reading /model.asmbin
+643469504 bytes read in 53393 ms (11.5 MiB/s)
+=> setenv llm_size ${filesize}
+=> load mmc 1:1 0x08300000 /rk3566-radxa-zero-3w.dtb
+reading /rk3566-radxa-zero-3w.dtb
+163428 bytes read in 16 ms (9.7 MiB/s)
+=> regulator dev vdd_cpu
+dev: vdd_cpu @ rk860x@40
+=> regulator value 1025000
+=> setenv bootargs threads=4
+=> booti 0x00280000 0x30000000:${llm_size} 0x08300000
+Fdt Ramdisk skip relocation
+No misc partition
+
+[console.py: first bytes 00:43:32]
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   Using Device Tree in place at 0000000008300000, end 000000000832ae63
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+Total: 58483.393/58490.157 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[prefill] 25 tok in 482.41 ms (51.82 tok/s)
+[decode]  47 tok in 3755.35 ms (12.25 tok/s, cores=4) ctx=74/2048
+
+asm-llm> /bench
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[prefill] 25 tok in 482.31 ms (51.83 tok/s)
+[decode]  47 tok in 3754.75 ms (12.25 tok/s, cores=4) ctx=74/2048
+
+asm-llm> /bench
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[prefill] 25 tok in 481.91 ms (51.88 tok/s)
+[decode]  47 tok in 3755.06 ms (12.25 tok/s, cores=4) ctx=74/2048
+
+asm-llm> 

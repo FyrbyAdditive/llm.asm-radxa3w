@@ -54,7 +54,7 @@ Since 8 Dec 2026 (design decision D11) that holds for the verification engine on
 - `llm_baud=` other than 115200, and `llm_port=text`, on the board.
 - Serial bytes lost on a real wire: none were in 1,000 requests at 115200 baud; nothing provokes a loss.
 - `raw=1` and `single_turn=1` beyond a smoke run.
-- The check that the NPU's memory is free (9 Dec 2026), on the board: neither that a boot from the card still uses the NPU, nor that a model loaded across `0x3f00_0000` turns it off. The image on the test card is the one before it (CRC-32 `32388f62`).
+- The image with the check that the NPU's memory is free (CRC-32 `f86079bb`) booted from the card: it ran from RAM, with the card's addresses. The image on the test card is the one before it (CRC-32 `32388f62`).
 
 ## Size
 
@@ -887,7 +887,16 @@ Against this unit's fast settings the card's are 18% slower on the prompt and 22
 
 **Design review (9 Dec 2026).** Asked for by Tim Ellis ("do the design review now"). Sections 4, 5, 10, 11 and 13 of `docs/DESIGN.md` and the board's part of section 9, reworked for this board on 6 Dec and not read by anyone since, were read against the source and the logs of 7 to 9 Dec. By Claude; no person has reviewed them.
 
-*One gap in the design, now closed.* `NPU_MEM` is a fixed address, 528 MiB at `0x3f00_0000`. `kernel_main` kept it out of the arena, and `npu_init` wrote the NPU's copy of the weights there, without anything checking that the loader had not put the model, the device tree or a reservation in it. The card's script keeps clear of it (the model ends at `0x307a_90c0`); a model loaded by hand a little higher would have been overwritten while it was being read. `npu_init` now leaves the NPU off unless the whole range lies in one `/memory` range and no excluded range but its own touches it (96 bytes; `npu.s` 2,328, the image 23,892). Tim Ellis agreed to the check on 9 Dec 2026. It passes the host and QEMU tests, which have no NPU, and has not run on the board: the board's own device tree has no reservation there, but what U-Boot adds to it at boot is not known until it runs.
+*One gap in the design, now closed.* `NPU_MEM` is a fixed address, 528 MiB at `0x3f00_0000`. `kernel_main` kept it out of the arena, and `npu_init` wrote the NPU's copy of the weights there, without anything checking that the loader had not put the model, the device tree or a reservation in it. The card's script keeps clear of it (the model ends at `0x307a_90c0`); a model loaded by hand a little higher would have been overwritten while it was being read. `npu_init` now leaves the NPU off unless the whole range lies in one `/memory` range and no excluded range but its own touches it (96 bytes; `npu.s` 2,328, the image 23,892). Tim Ellis agreed to the check on 9 Dec 2026. It passes the host and QEMU tests, which have no NPU.
+
+*The check on the board* (`tests/logs/2026-12-09-npu-check.log`; the image typed into RAM at U-Boot's prompt, CRC-32 `f86079bb`, 1.025 V, `threads=4`, three `/bench` each):
+
+| Model loaded at | Prompt, tok/s | Decode, tok/s | Reply |
+| --- | --- | --- | --- |
+| `0x0a20_0000`, as the card's script does (run k1) | 96.49 to 96.82 | 13.17 to 13.20 | As recorded |
+| `0x3000_0000`, so that it ends at `0x565a_90c0`, across the NPU's memory (run k2) | 51.82 to 51.88 | 12.25 | As recorded |
+
+The first row is the speed with the NPU, as before the check. The second is the cores computing every row (49.9 and 12.56 were measured for that on 8 Dec, at other settings), with the model intact. U-Boot's own list at boot shows one reservation, `ramoops@110000`, and one range of RAM from `0x0020_0000` to `0xf000_0000` around the NPU's memory. An image without the check was not booted with the model there.
 
 *What had fallen behind, and is corrected in `docs/DESIGN.md`:* the entry sequence lacked `board_init`; the load addresses were the Pi's (the image is loaded at `0x0028_0000` and runs at `0x0040_0000`, the model at `0x0a20_0000`); a test file that no longer exists was cited; the BSS was given as 1.1 MiB and is 2.07; the plans for a 2 GB board predate D11; the UART's FIFO depth, the hardware status of the board's constants and of UART4, and the list of things not yet known were as before the board ran. `docs/PLAN.md` listed a tool that does not exist.
 
