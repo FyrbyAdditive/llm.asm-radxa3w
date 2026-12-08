@@ -276,7 +276,9 @@ fn npu_fin
 // it is for any shape; every share as it starts; then each layer's four
 // matrices, a row at a time: at its row scale (rowq_row), its 32-byte blocks
 // to their places in its sixteen's, and out of the caches to memory. Whatever
-// fails, the NPU is left unused and the cores compute every row.
+// fails, the NPU is left unused and the cores compute every row. That
+// includes its memory not being free: NPU_MEM is a fixed address, and a
+// loader may have put the model there.
 // x19 g_ctx, x20 the table's next entry, x21 layer, x22 the matrix in the
 // file, x23 N, x24 K, x25 which of the four, x26 its copy, x27 row, x28 the
 // next copy.
@@ -291,7 +293,29 @@ fn npu_init
         adrl    x19, g_npu
         mov     x9, #1
         str     x9, [x19, #G_DEAD]              // until it is seen to be there
-        mov     x10, #PMU
+        mov     x13, #NPU_MEM                   // its memory has to be RAM,
+        mov     x14, #NPU_MEM + NPU_MEM_SIZE
+        adrl    x9, g_ram
+        ldr     x10, [x9], #8
+20:     cbz     x10, 9f
+        ldp     x11, x12, [x9], #16
+        add     x12, x11, x12
+        sub     x10, x10, #1
+        cmp     x11, x13
+        ccmp    x12, x14, #0, ls
+        b.lo    20b
+        adrl    x9, g_excl                      // and nobody else's: not the model's,
+        ldr     x10, [x9], #8                   // the device tree's or a reservation's.
+        sub     x10, x10, #1                    // The last entry is kernel.s's, for
+21:     cbz     x10, 22f                        // this memory itself
+        ldp     x11, x12, [x9], #16
+        add     x12, x11, x12
+        sub     x10, x10, #1
+        cmp     x11, x14
+        ccmp    x12, x13, #0, lo
+        b.hi    9f
+        b       21b
+22:     mov     x10, #PMU
         mov     w9, #0x00020000                 // its power domain on,
         str     w9, [x10, #0xa0]
         mov     x11, #0x100000

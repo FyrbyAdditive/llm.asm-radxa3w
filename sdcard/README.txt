@@ -25,6 +25,9 @@ Wiring, on the 40-pin header
   pin 10  board receive   to the adapter's TX
 Terminal settings: 1500000 baud, 8 data bits, no parity, 1 stop bit, no flow
 control. For example:  picocom -b 1500000 /dev/ttyUSB0
+If the board does not start (its green light stays off), take the adapter's
+wires off the header and plug the power in again: an adapter can feed the
+board through its pins and keep it from starting.
 
 Use
 ---
@@ -58,6 +61,15 @@ added to it are settings, for example:
 Known words: prompt= max_tokens= ctx= threads= think= temp= topp= seed=
 print_tokens= shutdown=. Keep it one line of plain text. Without the file the
 card starts with threads=4.
+
+A port for programs
+-------------------
+There is a second serial port, for programs instead of people: pin 18 is the
+board's transmit and pin 16 its receive, at 115200 baud. It does not speak
+text but frames with a checksum; tools/llmserial.py in the project's
+repository is a client for it ("llmserial.py /dev/ttyUSB0 chat"). The card
+takes these two pins at every boot. Add llm_port=off to settings.txt to leave
+them alone.
 
 What is on the card, and whose it is
 ------------------------------------

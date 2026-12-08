@@ -97,8 +97,8 @@ fn kernel_main
         mov     x1, #(MAP_DEV_HI - MAP_DEV_LO) << 30
         bl      mem_exclude
         .ifdef  BOARD_RADXA3W
-        mov     x0, #NPU_MEM                    // nor is the NPU's memory (npu.s)
-        mov     x1, #NPU_MEM_SIZE
+        mov     x0, #NPU_MEM                    // nor is the NPU's memory (npu.s, which
+        mov     x1, #NPU_MEM_SIZE               // takes this for the list's last entry)
         bl      mem_exclude
         .endif
         bl      arena_init

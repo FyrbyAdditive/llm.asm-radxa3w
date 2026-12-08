@@ -11,11 +11,11 @@ Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM
 | | Milestone | State |
 | --- | --- | --- |
 | M0 | Workstation, repository, oracle | Done |
-| M1 | Design document | Reviewed 30 Nov 2026; board sections reworked 6 Dec 2026, not reviewed |
+| M1 | Design document | Reviewed 30 Nov 2026; board sections reworked 6 Dec 2026 and read against the source on 9 Dec 2026 |
 | M2 | Engine port | Done |
 | M3 | Bare metal on QEMU `virt` | Done |
 | M4 | LLM serial port in QEMU | Done |
-| | Rework for the Radxa ZERO 3W | Done in QEMU; awaiting review |
+| | Rework for the Radxa ZERO 3W | Done; its design sections read against the source and the board on 9 Dec 2026 (log, "Design review") |
 | M5 | First light on the board | Console part done 7 Dec 2026; UART4, the LLM port, on 8 Dec 2026 |
 | M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire run on 8 Dec 2026 |
 | M8, M9 | On the board | Not started |
@@ -54,10 +54,11 @@ Since 8 Dec 2026 (design decision D11) that holds for the verification engine on
 - `llm_baud=` other than 115200, and `llm_port=text`, on the board.
 - Serial bytes lost on a real wire: none were in 1,000 requests at 115200 baud; nothing provokes a loss.
 - `raw=1` and `single_turn=1` beyond a smoke run.
+- The check that the NPU's memory is free (9 Dec 2026), on the board: neither that a boot from the card still uses the NPU, nor that a model loaded across `0x3f00_0000` turns it off. The image on the test card is the one before it (CRC-32 `32388f62`).
 
 ## Size
 
-Bytes of code and constants per file in the `BOARD=radxa3w` image, on 8 Dec 2026 with the row-scaled layers and the NPU (D11).
+Bytes of code and constants per file in the `BOARD=radxa3w` image, on 9 Dec 2026 with the row-scaled layers and the NPU (D11).
 
 | File | Bytes | Budget |
 | --- | --- | --- |
@@ -72,14 +73,14 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, on 8 Dec 2026
 | `engine/matmul.s` | 1,868 | 1,400 |
 | `engine/head2.s` | 2,936 | 3,000 |
 | `engine/rowq.s` | 2,800 | 2,900 |
-| `npu.s` | 2,232 | 2,300 |
+| `npu.s` | 2,328 | 2,300 |
 | `engine/tokenizer.s` | 436 | 800 |
 | `engine/transformer.s` | 2,408 | 4,500 |
-| **Image** | **23,796** | 40,000 |
+| **Image** | **23,892** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. `engine/matmul.s` is over its line by 468: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes, and `matmul_list` and `dequant_x`, which the two-stage output layer calls, are 260. The two-stage output layer (8 Dec 2026, design decision D10) added 3,504 bytes to the image in all. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
-The row-scaled layers and the NPU (8 Dec 2026, design decision D11) added 5,856 bytes: `engine/rowq.s` 2,800, `npu.s` 2,232 (968 of them the register list), and 824 in `smp.s`, `engine/transformer.s` and `kernel.s`. `smp.s` is over its line by 344: `par_rowq`, with the quantising jobs and the NPU's part of a matmul, is 440 of its bytes. The `BOARD=virt` image has no NPU code and is 21,220 bytes; the board's check image (`NPU_CHECK=1`) is 24,036.
+The row-scaled layers and the NPU (8 Dec 2026, design decision D11) added 5,856 bytes: `engine/rowq.s` 2,800, `npu.s` 2,232 (968 of them the register list), and 824 in `smp.s`, `engine/transformer.s` and `kernel.s`. `smp.s` is over its line by 344: `par_rowq`, with the quantising jobs and the NPU's part of a matmul, is 440 of its bytes. The `BOARD=virt` image has no NPU code and is 21,220 bytes; the board's check image (`NPU_CHECK=1`) is 24,036. `npu.s` is over its line by 28 since 9 Dec 2026: the check that its memory is free is 96 bytes.
 
 ## Speed
 
@@ -883,3 +884,13 @@ Against this unit's fast settings the card's are 18% slower on the prompt and 22
 *What was ruled out.* From the card with the new image, console attached: 250 `/bench` runs back to back, 1,001 s, the cores at the script's 1.025 V; every reply the recorded one, 96.46 to 96.85 and 13.18 to 13.21 tok/s (`2026-12-08-llm-port-console.log`). That is twice the time the first soak ran, at a higher load. Then the second run of the table, 12 minutes on the port, without a fault. So neither the load, the supply voltage nor the port's traffic repeats it; a disturbed supply or wire is the likeliest and is not shown.
 
 *Not done.* `llm_baud=` at another rate; `llm_port=text` on the board; the console and the port in use together, which needs a second adapter; the cause of the power loss.
+
+**Design review (9 Dec 2026).** Asked for by Tim Ellis ("do the design review now"). Sections 4, 5, 10, 11 and 13 of `docs/DESIGN.md` and the board's part of section 9, reworked for this board on 6 Dec and not read by anyone since, were read against the source and the logs of 7 to 9 Dec. By Claude; no person has reviewed them.
+
+*One gap in the design, now closed.* `NPU_MEM` is a fixed address, 528 MiB at `0x3f00_0000`. `kernel_main` kept it out of the arena, and `npu_init` wrote the NPU's copy of the weights there, without anything checking that the loader had not put the model, the device tree or a reservation in it. The card's script keeps clear of it (the model ends at `0x307a_90c0`); a model loaded by hand a little higher would have been overwritten while it was being read. `npu_init` now leaves the NPU off unless the whole range lies in one `/memory` range and no excluded range but its own touches it (96 bytes; `npu.s` 2,328, the image 23,892). Tim Ellis agreed to the check on 9 Dec 2026. It passes the host and QEMU tests, which have no NPU, and has not run on the board: the board's own device tree has no reservation there, but what U-Boot adds to it at boot is not known until it runs.
+
+*What had fallen behind, and is corrected in `docs/DESIGN.md`:* the entry sequence lacked `board_init`; the load addresses were the Pi's (the image is loaded at `0x0028_0000` and runs at `0x0040_0000`, the model at `0x0a20_0000`); a test file that no longer exists was cited; the BSS was given as 1.1 MiB and is 2.07; the plans for a 2 GB board predate D11; the UART's FIFO depth, the hardware status of the board's constants and of UART4, and the list of things not yet known were as before the board ran. `docs/PLAN.md` listed a tool that does not exist.
+
+*What the design did not say, and now does.* The clocks the image sets and what the card sets before it, with which of them are outside Rockchip's settings, as a table in section 10 and as decision D12 in section 1 (the decision itself is Tim Ellis's of 8 Dec, "fast obviously"). That the image relies on the card's script for the cores' 1.025 V and for load addresses clear of the NPU's memory. That the LLM port takes header pins 16 and 18 at every boot unless `llm_port=off`; `sdcard/README.txt` says it too, and what to do when a serial adapter keeps the board from starting.
+
+*Left as found.* Sections 6 to 8 and 12 were kept current as the work went and were not read again line by line. `board.inc`'s header and section 10 now agree on how `virt` is selected.
