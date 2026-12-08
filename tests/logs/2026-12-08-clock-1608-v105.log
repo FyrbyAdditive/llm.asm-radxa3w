@@ -1,0 +1,626 @@
+<INTERRUPT>
+=> echo RUN w1
+RUN w1
+=> load mmc 1:3 0x08300000 /usr/lib/linux-image-6.1.84-10-rk2410-nocsf/rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+163428 bytes read in 203 ms (786.1 KiB/s)
+=> cp.b 0x1f00000 0x280000 0x8000
+=> mw.l 0x002807d0 0x7fff1043
+=> crc32 0x0a200000 265a90c0
+crc32 for 0a200000 ... 307a90bf ==> 2e1495b4
+=> mw.l 0xfdd20108 0x000f0001
+=> mw.l 0xfdd20114 0x1f000100
+=> crc32 0x1f00000 0x45c8
+crc32 for 01f00000 ... 01f045c7 ==> 94072f9a
+=> regulator dev vdd_cpu
+dev: vdd_cpu @ rk860x@40
+=> regulator value 1050000
+=> regulator status
+Regulator vdd_cpu status:
+ * enable:         1 (true)
+ * value uV:       1050000
+ * current uA:     Function not implemented (err: -38)
+ * mode id:        Function not implemented (err: -38)
+=> md.l 0xfdd20108 1
+fdd20108: 00000001                               ....
+=> md.l 0xfdd20114 1
+fdd20114: 00000111                               ....
+=> setenv bootargs print_tokens=1
+=> booti 0x00280000 0x0a200000:265a90c0 0x08300000
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   Using Device Tree in place at 0000000008300000, end 000000000832ae63
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+
+[console.py: first bytes 12:18:40]
+Total: 370045.1/370051.763 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1030.21 ms (24.27 tok/s)
+[decode]  53 tok in 4035.94 ms (12.88 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.81 ms (24.28 tok/s)
+[decode]  53 tok in 4036.17 ms (12.88 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1030.02 ms (24.27 tok/s)
+[decode]  53 tok in 4035.42 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /reboot
+
+[console.py: first bytes 12:19:00]
+DDR 03ea844c5d typ 26/12/07-23:02.08,fwver: v1.23
+ln
+wdqs_if: 0x1010100
+LP4/4x derate en, other dram:1x trefi
+SRX
+ddrconfig:7
+MID:0xff
+LPDDR4, 324MHz
+BW=32 Col=10 Bk=8 CS0 Row=17 CS1 Row=17 CS=2 Die BW=16 Size=8192MB
+tdqss_lf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_lf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+tdqss_hf: cs0 dqs0: -24ps, dqs1: -96ps, dqs2: -72ps, dqs3: -96ps, 
+tdqss_hf: cs1 dqs0: 24ps, dqs1: -96ps, dqs2: -96ps, dqs3: -96ps, 
+
+change to: 324MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x61
+
+change to: 528MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:0
+vrefinner:41%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+
+change to: 780MHz
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:41%
+dram drv:40,odt:0
+clk skew:0x58
+rx vref: 16.4%
+tx vref: 38.0%
+
+change to: 1332MHz(final freq)
+PHY drv:clk:38,ca:38,DQ:30,odt:60
+vrefinner:16%, vrefout:29%
+dram drv:40,odt:80
+vref_ca:00000068
+clk skew:0x2b
+rx vref: 16.4%
+tx vref: 32.0%
+cs 0:
+rdtrn RS:
+DQS0:0x31, DQS1:0x30, DQS2:0x31, DQS3:0x33, 
+min  : 0xb  0xb  0xf  0xa  0x2  0x5  0x9  0x2 , 0x6  0x5  0x4  0x3  0xb  0xe  0xe  0xb ,
+       0x4  0x4  0x2  0x4  0x4  0x4  0x3  0x5 , 0x2  0x6  0x6  0x2  0x7  0xa  0x2  0x4 ,
+mid  :0x24 0x24 0x27 0x23 0x1b 0x1d 0x21 0x1a ,0x1e 0x1e 0x1c 0x1c 0x23 0x25 0x25 0x22 ,
+      0x1e 0x1d 0x1b 0x1e 0x1c 0x1d 0x1c 0x1e ,0x1c 0x1e 0x1f 0x1b 0x1f 0x22 0x1d 0x1d ,
+max  :0x3d 0x3e 0x3f 0x3d 0x34 0x36 0x3a 0x33 ,0x37 0x38 0x35 0x35 0x3b 0x3d 0x3c 0x3a ,
+      0x38 0x37 0x35 0x39 0x35 0x36 0x36 0x37 ,0x36 0x37 0x39 0x34 0x38 0x3a 0x39 0x36 ,
+range:0x32 0x33 0x30 0x33 0x32 0x31 0x31 0x31 ,0x31 0x33 0x31 0x32 0x30 0x2f 0x2e 0x2f ,
+      0x34 0x33 0x33 0x35 0x31 0x32 0x33 0x32 ,0x34 0x31 0x33 0x32 0x31 0x30 0x37 0x32 ,
+wrtrn RS:
+DQS0:0x27, DQS1:0x1b, DQS2:0x1f, DQS3:0x1b, 
+min  :0x59 0x5b 0x5d 0x5a 0x4f 0x54 0x58 0x50 0x53 ,0x47 0x44 0x43 0x3f 0x49 0x4b 0x4c 0x4a 0x48 ,
+      0x3e 0x3f 0x3d 0x3f 0x3e 0x3e 0x3e 0x43 0x3b ,0x3c 0x3f 0x3e 0x3b 0x3f 0x44 0x3b 0x3d 0x3f ,
+mid  :0x73 0x75 0x77 0x75 0x69 0x6d 0x72 0x6a 0x6d ,0x5f 0x5d 0x5b 0x59 0x62 0x63 0x63 0x61 0x5f ,
+      0x5a 0x5a 0x57 0x5a 0x56 0x56 0x58 0x5a 0x55 ,0x55 0x58 0x57 0x52 0x57 0x5a 0x55 0x56 0x5a ,
+max  :0x8e 0x90 0x92 0x90 0x83 0x87 0x8c 0x84 0x87 ,0x78 0x77 0x73 0x73 0x7c 0x7c 0x7a 0x78 0x77 ,
+      0x76 0x76 0x72 0x75 0x6f 0x6f 0x72 0x72 0x6f ,0x6f 0x71 0x70 0x6a 0x70 0x71 0x70 0x6f 0x76 ,
+range:0x35 0x35 0x35 0x36 0x34 0x33 0x34 0x34 0x34 ,0x31 0x33 0x30 0x34 0x33 0x31 0x2e 0x2e 0x2f ,
+      0x38 0x37 0x35 0x36 0x31 0x31 0x34 0x2f 0x34 ,0x33 0x32 0x32 0x2f 0x31 0x2d 0x35 0x32 0x37 ,
+cs 1:
+rdtrn RS:
+DQS0:0x31, DQS1:0x30, DQS2:0x31, DQS3:0x33, 
+min  : 0xb  0xb  0xf  0xa  0x2  0x5  0x9  0x2 , 0x6  0x5  0x4  0x3  0xb  0xe  0xe  0xb ,
+       0x4  0x4  0x2  0x4  0x4  0x4  0x3  0x5 , 0x2  0x6  0x6  0x2  0x7  0xa  0x2  0x4 ,
+mid  :0x24 0x24 0x27 0x23 0x1b 0x1d 0x21 0x1a ,0x1e 0x1e 0x1c 0x1c 0x23 0x25 0x25 0x22 ,
+      0x1e 0x1d 0x1b 0x1e 0x1c 0x1d 0x1c 0x1e ,0x1c 0x1e 0x1f 0x1b 0x1f 0x22 0x1d 0x1d ,
+max  :0x3d 0x3e 0x3f 0x3d 0x34 0x36 0x3a 0x33 ,0x37 0x38 0x35 0x35 0x3b 0x3d 0x3c 0x3a ,
+      0x38 0x37 0x35 0x39 0x35 0x36 0x36 0x37 ,0x36 0x37 0x39 0x34 0x38 0x3a 0x39 0x36 ,
+range:0x32 0x33 0x30 0x33 0x32 0x31 0x31 0x31 ,0x31 0x33 0x31 0x32 0x30 0x2f 0x2e 0x2f ,
+      0x34 0x33 0x33 0x35 0x31 0x32 0x33 0x32 ,0x34 0x31 0x33 0x32 0x31 0x30 0x37 0x32 ,
+wrtrn RS:
+DQS0:0x27, DQS1:0x1b, DQS2:0x1f, DQS3:0x1b, 
+min  :0x59 0x5b 0x5d 0x5a 0x4f 0x54 0x58 0x50 0x53 ,0x47 0x44 0x43 0x3f 0x49 0x4b 0x4c 0x4a 0x48 ,
+      0x3e 0x3f 0x3d 0x3f 0x3e 0x3e 0x3e 0x43 0x3b ,0x3c 0x3f 0x3e 0x3b 0x3f 0x44 0x3b 0x3d 0x3f ,
+mid  :0x73 0x75 0x77 0x75 0x69 0x6d 0x72 0x6a 0x6d ,0x5f 0x5d 0x5b 0x59 0x62 0x63 0x63 0x61 0x5f ,
+      0x5a 0x5a 0x57 0x5a 0x56 0x56 0x58 0x5a 0x55 ,0x55 0x58 0x57 0x52 0x57 0x5a 0x55 0x56 0x5a ,
+max  :0x8e 0x90 0x92 0x90 0x83 0x87 0x8c 0x84 0x87 ,0x78 0x77 0x73 0x73 0x7c 0x7c 0x7a 0x78 0x77 ,
+      0x76 0x76 0x72 0x75 0x6f 0x6f 0x72 0x72 0x6f ,0x6f 0x71 0x70 0x6a 0x70 0x71 0x70 0x6f 0x76 ,
+range:0x35 0x35 0x35 0x36 0x34 0x33 0x34 0x34 0x34 ,0x31 0x33 0x30 0x34 0x33 0x31 0x2e 0x2e 0x2f ,
+      0x38 0x37 0x35 0x36 0x31 0x31 0x34 0x2f 0x34 ,0x33 0x32 0x32 0x2f 0x31 0x2d 0x35 0x32 0x37 ,
+CBT RS:
+cs:0 min  :0x43 0x3e 0x39 0x30 0x37 0x2f 0x40 ,0x43 0x3d 0x38 0x2a 0x38 0x2e 0x3f ,
+cs:0 mid  :0x7f 0x7f 0x76 0x72 0x72 0x71 0x6c ,0x80 0x7f 0x74 0x6a 0x73 0x6e 0x6b ,
+cs:0 max  :0xbb 0xc1 0xb4 0xb4 0xae 0xb4 0x99 ,0xbd 0xc1 0xb0 0xaa 0xae 0xaf 0x97 ,
+cs:0 range:0x78 0x83 0x7b 0x84 0x77 0x85 0x59 ,0x7a 0x84 0x78 0x80 0x76 0x81 0x58 ,
+cs:1 min  :0x44 0x3f 0x39 0x31 0x38 0x30 0x3b ,0x46 0x3f 0x38 0x2b 0x38 0x2f 0x3c ,
+cs:1 mid  :0x80 0x81 0x76 0x73 0x73 0x71 0x6b ,0x82 0x81 0x74 0x6c 0x74 0x6f 0x6b ,
+cs:1 max  :0xbd 0xc3 0xb4 0xb6 0xaf 0xb3 0x9c ,0xbf 0xc3 0xb1 0xad 0xb1 0xb0 0x9b ,
+cs:1 range:0x79 0x84 0x7b 0x85 0x77 0x83 0x61 ,0x79 0x84 0x79 0x82 0x79 0x81 0x5f ,
+out
+U-Boot SPL board init
+U-Boot SPL rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:50)
+SPL Hotkey: ctrl+c
+sfc cmd=9fH(6BH-x4)
+unknown raw ID 0 0 0
+unrecognized JEDEC id bytes: 00, 00, 00
+Trying to boot from MMC2
+No misc partition
+spl: partition error
+Trying fit image at 0x4000 sector
+## Verified-boot: 0
+## Checking atf-1 0x00040000 ... sha256(d7623f2738...) + OK
+## Checking uboot 0x00a00000 ... sha256(02fc7f4d01...) + OK
+## Checking fdt 0x00b5b048 ... sha256(3deb542f0f...) + OK
+## Checking atf-2 0xfdcc1000 ... sha256(6cff1ca02d...) + OK
+## Checking atf-3 0x0005c000 ... sha256(1ceb7c563d...) + OK
+## Checking atf-4 0xfdcce000 ... sha256(673d5b3eb1...) + OK
+## Checking atf-5 0xfdcd0000 ... sha256(59cdd7d1fa...) + OK
+## Checking atf-6 0x0005a000 ... sha256(7a657e895a...) + OK
+Jumping to U-Boot(0x00a00000) via ARM Trusted Firmware(0x00040000)
+Total: 262.531/427.553 ms
+
+INFO:    Preloader serial: 2
+NOTICE:  BL31: v2.3():v2.3-896-g70d3deb59:huan.he, fwver: v1.45
+NOTICE:  BL31: Built : 16:38:07, Mar  4 2025
+INFO:    GICv3 without legacy support detected.
+INFO:    ARM GICv3 driver initialized in EL3
+INFO:    pmu v1 is valid 220114
+INFO:    l3 cache partition cfg-0
+INFO:    dfs DDR fsp_param[0].freq_mhz= 1332MHz
+INFO:    dfs DDR fsp_param[1].freq_mhz= 324MHz
+INFO:    dfs DDR fsp_param[2].freq_mhz= 528MHz
+INFO:    dfs DDR fsp_param[3].freq_mhz= 780MHz
+INFO:    Using opteed sec cpu_context!
+INFO:    boot cpu mask: 0
+INFO:    BL31: Initializing runtime services
+WARNING: No OPTEE provided by BL2 boot loader, Booting device without OPTEE initialization. SMC`s destined for OPTEE will return SMC_UNK
+ERROR:   Error initializing runtime service opteed_fast
+INFO:    BL31: Preparing for EL3 exit to normal world
+INFO:    Entry point address = 0xa00000
+INFO:    SPSR = 0x3c9
+usb dr_mode not found
+usb dr_mode not found
+
+
+U-Boot rk2410-2017.09-51-f7a5177-g03f7dd9 #runner (Jul 14 2025 - 08:04:48 +0000)
+
+Model: Radxa ZERO 3
+MPIDR: 0x0
+PreSerial: 2, raw, 0xfe660000
+DRAM:  7.7 GiB
+Sysmem: init
+Relocation Offset: ed205000
+Relocation fdt: eb7f6d18 - eb7fecd0
+CR: M/C/I
+usb dr_mode not found
+usb dr_mode not found
+Using default environment
+
+Hotkey: ctrl+c
+DM: v1
+dwmmc@fe2b0000: 1, dwmmc@fe2c0000: 2, sdhci@fe310000: 0
+switch to partitions #0, OK
+mmc1 is current device
+Bootdev(atags): mmc 1
+MMC1: Legacy, 52Mhz
+PartType: EFI
+No misc partition
+boot mode: None
+FIT: No boot partition
+Failed to load DTB, ret=-19
+No valid DTB, ret=-22
+Failed to get kernel dtb, ret=-22
+I2c0 speed: 100000Hz
+vsel-gpios- not found! Error: -2
+FAN53555 Option[8] Rev[1] Detected!
+fan53555_rk860_calibration>>>>>>hardware have rk860-0, reg[0x0e] = 0x4
+fan53555_rk860_calibration>>>>>>hardware do not have rk860-1
+fan53555_rk860_calibration>>>>>rk860_type = 1
+vdd_cpu init 1000000 uV
+PMIC:  RK8170 (on=0x40, off=0x00)
+vdd_logic init 900000 uV
+vdd_gpu init 900000 uV
+io-domain: OK
+Failed to get scmi clk dev
+dmc_fsp failed, ret=-19
+Override default fdtfile to rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+Model: Radxa ZERO 3
+## Error: Can't overwrite "ethaddr"
+## Error inserting "ethaddr" variable, errno=1
+## Error: Can't overwrite "eth1addr"
+## Error inserting "eth1addr" variable, errno=1
+CLK: (sync kernel. arm: enter 816000 KHz, init 816000 KHz, kernel 0N/A)
+  apll 816000 KHz
+  dpll 666000 KHz
+  gpll 1188000 KHz
+  cpll 1000000 KHz
+  npll 1200000 KHz
+  vpll 24000 KHz
+  hpll 24000 KHz
+  ppll 200000 KHz
+  armclk 816000 KHz
+  aclk_bus 150000 KHz
+  pclk_bus 100000 KHz
+  aclk_top_high 300000 KHz
+  aclk_top_low 200000 KHz
+  hclk_top 150000 KHz
+  pclk_top 100000 KHz
+  aclk_perimid 300000 KHz
+  hclk_perimid 150000 KHz
+  pclk_pmu 100000 KHz
+No misc partition
+Net:   No ethernet found.
+Hit Ctrl+C key in 0 seconds to stop autoboot...
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> <INTERRUPT>
+=> 
+[console.py: at the U-Boot prompt]
+echo RUN vchk
+RUN vchk
+=> regulator dev vdd_cpu
+dev: vdd_cpu @ rk860x@40
+=> regulator status
+Regulator vdd_cpu status:
+ * enable:         1 (true)
+ * value uV:       1000000
+ * current uA:     Function not implemented (err: -38)
+ * mode id:        Function not implemented (err: -38)
+=> echo DONE vchk
+DONE vchk
+=> echo RUN wb1
+RUN wb1
+=> load mmc 1:3 0x08300000 /usr/lib/linux-image-6.1.84-10-rk2410-nocsf/rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+163428 bytes read in 202 ms (790 KiB/s)
+=> cp.b 0x1f00000 0x280000 0x8000
+=> mw.l 0x002807d0 0x7fff1043
+=> crc32 0x0a200000 265a90c0
+crc32 for 0a200000 ... 307a90bf ==> 2e1495b4
+=> mw.l 0xfdd20108 0x000f0001
+=> mw.l 0xfdd20114 0x1f000100
+=> regulator dev vdd_cpu
+dev: vdd_cpu @ rk860x@40
+=> regulator value 1050000
+=> regulator status
+Regulator vdd_cpu status:
+ * enable:         1 (true)
+ * value uV:       1050000
+ * current uA:     Function not implemented (err: -38)
+ * mode id:        Function not implemented (err: -38)
+=> md.l 0xfdd20108 1
+fdd20108: 00000001                               ....
+=> md.l 0xfdd20114 1
+fdd20114: 00000111                               ....
+=> setenv bootargs print_tokens=1
+=> booti 0x00280000 0x0a200000:265a90c0 0x08300000
+Fdt Ramdisk skip relocation
+No misc partition
+## Flattened Device Tree blob at 0x08300000
+   Booting using the fdt blob at 0x08300000
+   Using Device Tree in place at 0000000008300000, end 000000000832ae63
+## reserved-memory:
+  ramoops@110000: addr=110000 size=f0000
+Adding bank: 0x00200000 - 0xf0000000 (size: 0xefe00000)
+Adding bank: 0x100000000 - 0x200000000 (size: 0x100000000)
+
+[console.py: first bytes 12:19:30]
+Total: 30063.940/30070.700 ms
+
+Starting kernel ...
+
+
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.05 ms (24.29 tok/s)
+[decode]  53 tok in 4032.76 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.60 ms (24.28 tok/s)
+[decode]  53 tok in 4033.44 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.47 ms (24.28 tok/s)
+[decode]  53 tok in 4033.33 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.59 ms (24.28 tok/s)
+[decode]  53 tok in 4033.05 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.66 ms (24.28 tok/s)
+[decode]  53 tok in 4032.91 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.30 ms (24.29 tok/s)
+[decode]  53 tok in 4033.14 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.89 ms (24.27 tok/s)
+[decode]  53 tok in 4033.15 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.08 ms (24.29 tok/s)
+[decode]  53 tok in 4033.24 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.19 ms (24.29 tok/s)
+[decode]  53 tok in 4032.99 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.19 ms (24.29 tok/s)
+[decode]  53 tok in 4033.19 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.44 ms (24.29 tok/s)
+[decode]  53 tok in 4033.06 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.88 ms (24.27 tok/s)
+[decode]  53 tok in 4032.86 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It reduces the need for more memory by storing data that is accessed again quickly. This improves performance by minimizing the number of times data needs to be retrieved from main memory.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,25271,279,1184,369,803,4938,553,27572,821,429,374,24758,1549,6157,13,1096,34950,5068,553,76291,279,1372,315,3039,821,3880,311,387,30403,504,1887,4938,13
+[prefill] 25 tok in 1029.21 ms (24.29 tok/s)
+[decode]  52 tok in 3958.20 ms (12.88 tok/s, cores=4) ctx=79/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.63 ms (24.28 tok/s)
+[decode]  53 tok in 4033.15 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.40 ms (24.29 tok/s)
+[decode]  53 tok in 4032.85 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.65 ms (24.28 tok/s)
+[decode]  53 tok in 4033.21 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.73 ms (24.28 tok/s)
+[decode]  53 tok in 4033.31 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.57 ms (24.28 tok/s)
+[decode]  53 tok in 4032.91 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271
+A CPU cache is a small amount of memory used to store frequently accessed data and instructions. It helps speed up processing by storing data that is likely to be used again. The cache is organized in a way that allows it to quickly retrieve data from memory when needed.
+GEN_TOKENS:32,13940,6500,374,264,2613,3311,315,4938,1483,311,3553,13814,24758,821,323,11221,13,1084,8609,4628,705,8692,553,27572,821,429,374,4363,311,387,1483,1549,13,576,6500,374,16645,304,264,1616,429,6147,432,311,6157,17179,821,504,4938,979,4362,13
+[prefill] 25 tok in 1029.49 ms (24.28 tok/s)
+[decode]  53 tok in 4032.76 ms (12.89 tok/s, cores=4) ctx=80/2048
+
+asm-llm> /bench
+PROMPT_TOKENS:151644,872,198,840,20772,1246,264,13940,6500,4278,304,220,18,63594,22870,13,151645,198,151644,77091,198,151667,271,151668,271

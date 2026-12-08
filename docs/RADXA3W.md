@@ -473,4 +473,14 @@ Two things from that work that hold beyond it:
 - *Where a buffer lies can cost 10%.* Prefill fell from 49.8 to 45.0 tok/s when the lab image grew past a page: `.bss` moved 4 KiB against the arena, and with it the batch's digits against the eight rows of weights the kernel keeps beside them, which are exactly 8 KiB, one way of the L1 cache, so the two always met in the same sets. The branch pins the digits at a measured place within 64 KiB (`lab/head2/scan-*.out`). The kernel on main is not exposed in this way: its rows are 1,088 bytes, so they fall differently against its buffers every row, and decode has stayed within 0.02 tok/s across images of different sizes.
 - *Measured and not worth building.* Skipping zero activations: under 5% of them are zero. Guessing the next token from the text so far and verifying two tokens in one pass over the weights: right for 14% of tokens on ordinary replies (46% to 64% on a 2,000-token reply that repeats itself), which is 5 to 7% of decode, and only with row-scaled decode, where a second token in a pass is nearly free; with the kernel on main a second token costs half a pass more.
 
-*Open.* 1560 MHz memory and 1608 MHz cores at 1.05 V are still not tried with this image.
+*Open.* 1560 MHz memory is still not tried.
+
+**1608 MHz at 1.050 V does not hold (8 Dec 2026).** Log: `tests/logs/2026-12-08-clock-1608-v105.log`. Asked for by Tim Ellis. Nothing in the tree changed: the image of tag `head2` from RAM, its PLL word patched to 1608 MHz (`0x7fff1043`), and the cores' supply raised from U-Boot before each boot (`regulator dev vdd_cpu; regulator value 1050000`), as on 7 Dec. SCLK 1608 MHz, ACLK 804; memory at 1332 MHz.
+
+| Run | Result |
+| --- | --- |
+| `/bench`, 3 times in one boot | Prefill 24.27 tok/s, decode 12.88 or 12.89, all three the reference tokens |
+| After `/reboot` | `regulator status`: 1.000 V again; a reset undoes the setting |
+| `/bench`, meant to be 100 times in one boot | Benches 1 to 12 and 14 to 19 the reference tokens at 24.27 to 24.29 and 12.88 or 12.89. Bench 13 gave a different reply, 52 tokens, the same as the reference for 19 tokens and then not: a wrong result with no trap. Bench 20 printed the prompt's tokens and nothing more: the board hung in that prefill, about 100 s of generation into the boot |
+
+So the rate that is 12% of prefill and 2.6% of decode faster computes wrongly within two minutes at this voltage, on this board in open air. The two benches of 7 Dec at this setting were too few to show it. The chip's temperature is not read, so whether it is heat is not known; the three benches of the first boot, from a cooler start, were right. Nothing above 1.050 V has been tried, and 1800 MHz hung at once on 7 Dec. 1416 MHz at U-Boot's 1.000 V stays the image's rate. The board was left hung and needs its power cycled.
