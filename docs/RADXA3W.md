@@ -404,3 +404,19 @@ The decode figures in the middle two rows are from the stream-test build, whose 
 Against the image of the section before on the stock card: prefill 20.96 to 21.52, decode 9.47 to 11.32. After the second write of the 1332 MHz block the bench gave 11.31: the blob trains anew at each boot.
 
 *Open.* All of this is one board, at room temperature, for under an hour. Radxa ships the board at 1056 MHz, and Rockchip gives the RK3566 no faster blob; the 666 MHz port clock is faster than the blob chose at either frequency tried. 1560 MHz is not tried: the port would have to run at 780 MHz to be worth it, and a blob that fails to train costs a trip to a card reader. A card without the changed block runs this image as before.
+
+**Soak at 1332 MHz (8 Dec 2026, night).** Log: `tests/logs/2026-12-07-ddr-soak.log`. Tag `ddr1332`. Nothing in the tree changed; this is the image of the section before, run for 3 h 26 min without a pause, in eight cycles. A cycle is three boots and stops the soak at the first check that fails. None did.
+
+| Each cycle | Over the eight |
+| --- | --- |
+| `/bench`, 200 times in one boot | 1,600 replies, all the reference tokens; prefill 21.49 to 21.54 tok/s, decode 11.31 or 11.32 |
+| The 1785-token reply | Eight times the same 1785 tokens; 234.0 to 234.3 s, 7.61 or 7.62 tok/s |
+| Five parity prompts | All match, eight times; prefill 21.51 to 21.87, decode 11.04 to 11.32 |
+| The model copied above 4 GiB with the port at 666 MHz, from U-Boot | Eight copies of 643 MB, each summing to the model's CRC |
+| The model's CRC as U-Boot loads it, each boot | Right at all 24 boots; the blob trained to 1332 MHz at each |
+
+Decode did not drift: the first and the last cycle's benches are the same to 0.01 tok/s.
+
+*Two earlier starts are in the same log.* The first was stopped by hand after its 200 benches (all the reference tokens, 11.32) to give the board to another test; its long reply finished at 7.62 tok/s and was not checked. The second stopped after one bench saying the board did not answer. The board was idle at its prompt: the test script had reused a run label and counted the first start's lines. The run above uses labels of its own (`zb1` and so on).
+
+*Open.* Still one board at room temperature, in open air; the chip's temperature is not read, so how near the cores run to their limit is not known. 1560 MHz is not tried.
