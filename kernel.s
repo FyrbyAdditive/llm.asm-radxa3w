@@ -474,7 +474,10 @@ fn generate
         add     x0, x9, x22, lsl #2
         sub     x1, x20, x22
         mov     x2, x21
-        mov     x3, #1                          // logits for the last one
+        ldr     s0, [x29, #F_TEMP]              // logits for the last one: all of
+        fcmp    s0, #0.0                        // them (1), or for a greedy pick
+        mov     x3, #1                          // enough to find the largest (2)
+        cinc    x3, x3, le
         bl      forward_n
         add     x22, x22, x0
         add     x21, x21, x0
@@ -519,7 +522,10 @@ fn generate
         mov     x26, #0
         mov     x0, x23
         mov     x1, x21
+        ldr     s0, [x29, #F_TEMP]
+        fcmp    s0, #0.0
         mov     x2, #1
+        cinc    x2, x2, le
         bl      forward
         add     x21, x21, #1
         b       12b

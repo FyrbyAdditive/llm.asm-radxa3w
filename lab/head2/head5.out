@@ -1,0 +1,10 @@
+states 1718
+ 32 columns, scale 0.9 rms/40: error rms 3.60; rows left median   383 mean    3624 p90  10482 p99  50409 max 104631; MB a token 85.8; best row missed 0 times
+ 32 columns, scale 1.0 rms/40: error rms 3.52; rows left median   342 mean    3174 p90   8767 p99  38751 max  80075; MB a token 85.3; best row missed 0 times
+ 32 columns, scale 1.1 rms/40: error rms 3.61; rows left median   450 mean    3815 p90  11255 p99  44319 max  93270; MB a token 86.0; best row missed 0 times
+ 64 columns, scale 0.9 rms/40: error rms 3.58; rows left median   202 mean    2256 p90   6081 p99  30365 max  69701; MB a token 86.8; best row missed 0 times
+ 64 columns, scale 1.0 rms/40: error rms 3.51; rows left median   188 mean    1979 p90   5336 p99  25531 max  60966; MB a token 86.5; best row missed 0 times
+ 64 columns, scale 1.1 rms/40: error rms 3.60; rows left median   250 mean    2411 p90   6681 p99  31003 max  69490; MB a token 86.9; best row missed 0 times
+ 96 columns, scale 0.9 rms/40: error rms 3.58; rows left median   146 mean    1581 p90   4197 p99  21593 max  52974; MB a token 88.5; best row missed 0 times
+ 96 columns, scale 1.0 rms/40: error rms 3.51; rows left median   134 mean    1387 p90   3711 p99  18798 max  47658; MB a token 88.3; best row missed 0 times
+ 96 columns, scale 1.1 rms/40: error rms 3.60; rows left median   171 mean    1693 p90   4728 p99  22493 max  55138; MB a token 88.6; best row missed 0 times

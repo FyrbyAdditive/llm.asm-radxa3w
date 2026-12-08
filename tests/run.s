@@ -117,7 +117,7 @@ _start: ldr     x9, [sp]
         add     x0, x9, x25, lsl #2
         sub     x1, x24, x25
         mov     x2, x25
-        mov     x3, #1                          // logits for the last one
+        mov     x3, #2                          // logits for the last one, for a greedy pick
         bl      forward_n
         add     x25, x25, x0
         cmp     x25, x24
@@ -148,14 +148,29 @@ _start: ldr     x9, [sp]
         b.hs    6f                              // enough, or the context is full
         mov     x0, x27
         mov     x1, x25
-        mov     x2, #1
+        mov     x2, #2
         bl      forward
+        .ifdef  H2_STATS                        // rows the output layer's second pass took: total, steps
+        adrl    x9, g_h2
+        ldr     x9, [x9, #56]
+        adrl    x10, h2stats
+        ldp     w11, w12, [x10]
+        add     w11, w11, w9
+        add     w12, w12, #1
+        stp     w11, w12, [x10]
+        .endif
         add     x25, x25, #1
         b       5b
 6:      mov     x0, #1
         adr     x1, s_nl
         mov     x2, #1
         bl      write
+        .ifdef  H2_STATS
+        adr     x0, s_h2
+        adrl    x1, h2stats
+        mov     x2, #2
+        bl      csv
+        .endif
         adr     x0, s_gen
         ldr     x1, [x19, #CTX_GEN]
         mov     x2, x26
@@ -276,8 +291,10 @@ cpu_off:
 
 s_prompt:       .asciz  "PROMPT_TOKENS:"
 s_gen:          .asciz  "GEN_TOKENS:"
+s_h2:           .asciz  "H2_ROWS:"
 s_nl:           .asciz  "\n"
 
         .bss
         .balign 16
 scratch:        .space  256
+h2stats:        .space  16

@@ -1,0 +1,23 @@
+states 65
+states 130
+states 149
+states 172
+states 237
+states 275
+states 340
+states 405
+plane 4
+plane 5
+plane 6
+4-bit coarse weights, bound by norm         : rows left: median  81242  mean    75768  p90 148884  max 151888  (of 151936)
+4-bit coarse weights, bound by weighted norm: rows left: median  51014  mean    57478  p90 128808  max 150838  (of 151936)
+4-bit coarse weights, bound by abs sum      : rows left: median 122281  mean   100297  p90 151698  max 151936  (of 151936)
+   actual error of the coarse logits, in units of the gap between the top logit and the median: median 0.0970, largest 0.1971
+5-bit coarse weights, bound by norm         : rows left: median    152  mean     1434  p90   4144  max  40781  (of 151936)
+5-bit coarse weights, bound by weighted norm: rows left: median     89  mean      575  p90   1416  max  16647  (of 151936)
+5-bit coarse weights, bound by abs sum      : rows left: median    313  mean     3095  p90   8407  max  70451  (of 151936)
+   actual error of the coarse logits, in units of the gap between the top logit and the median: median 0.0470, largest 0.0903
+6-bit coarse weights, bound by norm         : rows left: median      7  mean       32  p90     77  max    977  (of 151936)
+6-bit coarse weights, bound by weighted norm: rows left: median      6  mean       19  p90     42  max    430  (of 151936)
+6-bit coarse weights, bound by abs sum      : rows left: median      7  mean       41  p90    108  max   1375  (of 151936)
+   actual error of the coarse logits, in units of the gap between the top logit and the median: median 0.0247, largest 0.0527

@@ -142,6 +142,84 @@ par_rowq0:
         mov     x25, x6
         mov     x26, x7
         mov     x28, x8
+        bl      quant
+        mov     x20, x25
+11:     tst     x20, #3                         // no vector: zeros
+        b.eq    12f
+        mov     x0, x20
+        mov     x1, x24
+        bl      rowq_blank
+        add     x20, x20, #1
+        b       11b
+12:     adrl    x9, g_rqp
+        stp     x27, x28, [x9]
+        mov     x0, x19
+        mov     x1, x22
+        lsr     x2, x23, #3                     // eights of rows
+        orr     x3, x24, #1 << 32
+        mov     x4, x25
+        mov     x5, x26
+        bl      run
+        ldp     x27, x28, [sp, #80]
+        ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #96
+        ret
+
+// LAB: void par_head2(const float *x, float *out)
+// The output layer for a greedy pick (engine/head2.s): out's largest is the
+// logits' largest, in the same place, and every other row is below it.
+fn par_head2
+        stp     x29, x30, [sp, #-96]!
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        stp     x25, x26, [sp, #64]
+        stp     x27, x28, [sp, #80]
+        mov     x22, x1
+        adrl    x19, g_h2
+        ldr     x24, [x19, #8]                  // K
+        mov     x1, #0                          // quantised as for the kernel,
+        lsr     x2, x24, #5
+        mov     x3, #2
+        bl      run
+        adrl    x0, g_h2f                       // those values again, to 15 bits
+        mov     x1, x24
+        bl      dequant_x
+        adrl    x21, g_h2f
+        mov     x25, #1
+        mov     x26, #0
+        bl      quant
+        bl      head2_prep
+        mov     x0, x22                         // the first pass, every four of rows
+        mov     x1, #0
+        ldr     x2, [x19]
+        lsr     x2, x2, #2
+        mov     x3, #1 << 35
+        mov     x4, #1
+        mov     x5, #0
+        bl      run
+        mov     x0, x22
+        bl      head2_scan
+        mov     x2, x0                          // the rows listed, by the kernel
+        mov     x0, x22
+        mov     x1, #0
+        mov     x3, #1 << 36
+        mov     x4, #1
+        mov     x5, #0
+        bl      run
+        ldp     x27, x28, [sp, #80]
+        ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #96
+        ret
+
+// quant: quantise x25 vectors of x24 values at x21, x26 bytes apart.
+quant:  str     x30, [sp, #-16]!
 q_begin:
         mov     x0, x21                         // each core's largest |x| of its
         mov     x1, #0                          // sixteens of values,
@@ -159,30 +237,7 @@ q_begin:
         mov     x4, x25
         mov     x5, x26
         bl      run
-        mov     x20, x25
-11:     tst     x20, #3                         // no vector: zeros
-        b.eq    12f
-        mov     x0, x20
-        mov     x1, x24
-        bl      rowq_blank
-        add     x20, x20, #1
-        b       11b
-12:
-q_end:  adrl    x9, g_rqp
-        stp     x27, x28, [x9]
-        mov     x0, x19
-        mov     x1, x22
-        lsr     x2, x23, #3                     // eights of rows
-        orr     x3, x24, #1 << 32
-        mov     x4, x25
-        mov     x5, x26
-        bl      run
-        ldp     x27, x28, [sp, #80]
-        ldp     x25, x26, [sp, #64]
-        ldp     x23, x24, [sp, #48]
-        ldp     x21, x22, [sp, #32]
-        ldp     x19, x20, [sp, #16]
-        ldp     x29, x30, [sp], #96
+q_end:  ldr     x30, [sp], #16
         ret
 
 // ----------------------------------------------------------------------------
@@ -262,7 +317,9 @@ share:  adrl    x9, g_pool
         mov     x3, x4
         b.hi    quant_x                         // (x, vector, first, last)
         b       attn_range                      // (kv_base, pos, first, last)
-4:      tbnz    x12, #32, 5f
+4:      tbnz    x12, #36, 8f
+        tbnz    x12, #35, 7f
+        tbnz    x12, #32, 5f
         tst     x12, #3 << 33
         b.ne    6f
         mov     x2, x12
@@ -289,6 +346,18 @@ share:  adrl    x9, g_pool
         mov     x5, x14
         tbnz    x12, #34, rowq_digits
         b       rowq_max
+7:      mov     x1, x3                          // the output layer's first pass:
+        mov     x2, x4                          // (out, q0, q1, thread)
+        mov     x3, x14
+        b       head2_range
+8:      mov     x5, x4                          // and its second: (E, out, K, list, c0, c1)
+        mov     x4, x3
+        mov     x1, x0
+        adrl    x9, g_h2
+        ldr     x0, [x9, #16]
+        ldr     x2, [x9, #8]
+        ldr     x3, [x9, #24]
+        b       matmul_list
 3:      add     x0, x0, x3, lsl #4
         add     x1, x1, x3, lsl #4
         sub     x2, x4, x3
@@ -401,6 +470,7 @@ k_wait: .quad   150000000                       // ns
 
         .bss
         .balign 64
+g_h2f:  .space  4 * 4096                        // LAB: the output layer's activations, as the kernel takes them
         .global g_online
 g_online:
         .space  64

@@ -24,6 +24,7 @@
 //            from the fours have each their own, [K/8][h, l][8]
 //
 //   void rowq_convert(const void *W, s8 *dst, float *S, u64 N, u64 K)
+//   float rowq_row(const void *row, s8 *dst, u64 K)
 //   void rowq_max(const float *x, u64 c0, u64 c1, u64 n, u64 stride, u64 t)
 //                      thread t's part of quantising n vectors: the largest
 //                      |x| among values 16 c0 up to 16 c1 of each
@@ -165,6 +166,37 @@ fn rowq_convert
         add     x5, x5, #1
         b       1b
 9:      ret
+
+// ----------------------------------------------------------------------------
+// float rowq_row(const void *row, s8 *dst, u64 K)
+// One filed row at its row scale, in column order: what rowq_convert gives
+// it. Returns the scale.
+// ----------------------------------------------------------------------------
+fn rowq_row
+        lsr     x6, x2, #5
+        add     x10, x0, x2
+        movi    v0.2d, #0
+        mov     x12, x6
+1:      ldr     h1, [x10], #2
+        fcvt    s1, h1
+        fmaxnm  s0, s0, s1
+        subs    x12, x12, #1
+        b.ne    1b
+        add     x10, x0, x2
+2:      ldr     h1, [x10], #2
+        fcvt    s1, h1
+        movi    v2.2d, #0
+        fcmp    s0, #0.0
+        b.eq    3f
+        fdiv    s2, s1, s0
+3:      dup     v2.4s, v2.s[0]
+        ldp     q3, q4, [x0], #32
+        cv      3
+        cv      4
+        stp     q3, q4, [x1], #32
+        subs    x6, x6, #1
+        b.ne    2b
+        ret
 
 // slot: x11 = where the digits of vector x1 of x3 go, for its first eight
 // columns; x12 = bytes from there to the next eight's.

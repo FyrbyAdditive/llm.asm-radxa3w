@@ -408,6 +408,78 @@ h_rq_matmul:                                    // a0 Wn, a1 S, a2 x [n][K], a3 
         b.lo    3b
         b       after
 
+h_head2:                                        // a0 E, a1 gain, a2 x, a3 N, a4 K, a5 shares; out [N], lower limit, rows redone
+        buf     x0, A0
+        buf     x1, A1
+        ldr     x2, [x19, #A3]
+        ldr     x3, [x19, #A4]
+        adrl    x4, h2mem
+        call    head2_init
+        buf     x0, A2                          // quantised as for the kernel,
+        mov     x1, #0
+        mov     x2, #0
+        ldr     x3, [x19, #A4]
+        lsr     x3, x3, #5
+        call    quant_x
+        adrl    x0, h2x                         // and those values to 15 bits
+        ldr     x1, [x19, #A4]
+        call    dequant_x
+        mov     x22, #1
+        str     x22, [sp, #-16]!
+        adrl    x25, h2x
+        bl      rq_quant
+        add     sp, sp, #16
+        call    head2_prep
+        mov     x22, #0
+1:      buf     x0, OUT_OFF
+        ldr     x9, [x19, #A3]
+        lsr     x9, x9, #2                      // fours of rows, in a5 shares
+        ldr     x10, [x19, #A5]
+        mul     x1, x22, x9
+        udiv    x1, x1, x10
+        add     x2, x22, #1
+        mul     x2, x2, x9
+        udiv    x2, x2, x10
+        mov     x3, x22
+        call    head2_range
+        add     x22, x22, #1
+        ldr     x9, [x19, #A5]
+        cmp     x22, x9
+        b.lo    1b
+        buf     x0, OUT_OFF
+        call    head2_scan
+        mov     x22, x0
+        buf     x0, A0                          // the listed rows, in two shares
+        buf     x1, OUT_OFF
+        ldr     x2, [x19, #A4]
+        adrl    x9, g_h2
+        ldr     x3, [x9, #24]
+        mov     x4, #0
+        lsr     x5, x22, #1
+        call    matmul_list
+        buf     x0, A0
+        buf     x1, OUT_OFF
+        ldr     x2, [x19, #A4]
+        adrl    x9, g_h2
+        ldr     x3, [x9, #24]
+        lsr     x4, x22, #1
+        mov     x5, x22
+        call    matmul_list
+        buf     x9, OUT_OFF
+        ldr     x10, [x19, #A3]
+        add     x9, x9, x10, lsl #2
+        str     w22, [x9, #4]
+        adrl    x10, g_h2l
+        ldr     s0, [x10]
+        mov     x11, #1
+3:      ldr     s1, [x10, #64]!
+        fmaxnm  s0, s0, s1
+        add     x11, x11, #1
+        cmp     x11, #8
+        b.lo    3b
+        str     s0, [x9]
+        b       after
+
 copy:   cbz     x2, 2f                          // x0 = dst (advanced), x1 = src, x2 = bytes
 1:      ldrb    w9, [x1], #1
         strb    w9, [x0], #1
@@ -439,8 +511,12 @@ ops:
         op      30, h_rq_convert
         op      31, h_rq_quant
         op      32, h_rq_matmul
+        op      40, h_head2
         .word   0, 0
 
         .bss
         .balign 64
 inbuf:  .space  IN_MAX
+        .balign 64
+h2mem:  .space  32 << 20
+h2x:    .space  4 * 4096

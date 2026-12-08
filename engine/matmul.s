@@ -24,6 +24,13 @@
 //                              one vector: out[r] for the rows of all M whose
 //                              weights start in thread t's quarter of every
 //                              64 KiB of memory, t of four
+//   void  matmul_list(const void *W, float *out, u64 K, const u32 *list,
+//                     u64 c0, u64 c1)
+//                              LAB, one vector: out[r] for each row r =
+//                              list[c], c0 <= c < c1; the list rises
+//   void  dequant_x(float *out, u64 K)
+//                              LAB: vector 0 of g_xq as the kernel takes it,
+//                              values times their blocks' scales
 //   void  dequant_row(const void *row, float *out, u64 K)
 //   float dot_f32(const float *a, const float *b, u64 n)
 //   void  saxpy_f32(float *dst, const float *src, u64 n, float alpha)
@@ -354,6 +361,80 @@ fn matmul_banks
         ldp     x21, x22, [sp, #32]
         ldp     x19, x20, [sp, #16]
         ldp     x29, x30, [sp], #96
+        ret
+
+// ----------------------------------------------------------------------------
+// void matmul_list(const void *W, float *out, u64 K, const u32 *list, u64 c0,
+//                  u64 c1)
+// A listed row at a time; while it is done its lines ask for the next
+// listed row's.
+// x19 W, x20 out, x21 K, x22 c, x23 c1, x24 list, x25 bytes between rows.
+// ----------------------------------------------------------------------------
+fn matmul_list
+        stp     x29, x30, [sp, #-96]!
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        stp     x25, x26, [sp, #64]
+        stp     x27, x28, [sp, #80]
+        mov     x19, x0
+        mov     x20, x1
+        mov     x21, x2
+        mov     x24, x3
+        mov     x22, x4
+        mov     x23, x5
+        add     x25, x21, x21, lsr #4
+1:      cmp     x22, x23
+        b.hs    3f
+        ldr     w3, [x24, x22, lsl #2]
+        add     x22, x22, #1
+        sub     x28, x25, #64
+        cmp     x22, x23
+        b.hs    2f
+        ldr     w9, [x24, x22, lsl #2]
+        sub     x9, x9, x3
+        mul     x28, x9, x25
+        sub     x28, x28, #64
+2:      mov     x0, x19
+        mov     x1, x20
+        mov     x2, x21
+        add     x4, x3, #1
+        mov     x7, #0
+        bl      rows
+        b       1b
+3:      ldp     x27, x28, [sp, #80]
+        ldp     x25, x26, [sp, #64]
+        ldp     x23, x24, [sp, #48]
+        ldp     x21, x22, [sp, #32]
+        ldp     x19, x20, [sp, #16]
+        ldp     x29, x30, [sp], #96
+        ret
+
+// ----------------------------------------------------------------------------
+// void dequant_x(float *out, u64 K)
+// ----------------------------------------------------------------------------
+fn dequant_x
+        adrl    x9, g_xq
+        add     x10, x9, #MAX_K
+1:      ld1r    {v1.4s}, [x10], #4
+        mov     w11, #2
+2:      ldr     q0, [x9], #16
+        sxtl    v2.8h, v0.8b
+        sxtl2   v3.8h, v0.16b
+        sxtl    v4.4s, v2.4h
+        sxtl2   v5.4s, v2.8h
+        sxtl    v6.4s, v3.4h
+        sxtl2   v7.4s, v3.8h
+        .irp    r, 4, 5, 6, 7
+        scvtf   v\r\().4s, v\r\().4s
+        fmul    v\r\().4s, v\r\().4s, v1.4s
+        .endr
+        stp     q4, q5, [x0], #32
+        stp     q6, q7, [x0], #32
+        subs    w11, w11, #1
+        b.ne    2b
+        subs    x1, x1, #32
+        b.ne    1b
         ret
 
 // rows: out x1 [r] = row r of W x0 . vector x7, for x3 <= r < x4; K x2.

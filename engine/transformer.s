@@ -57,6 +57,9 @@
         .ifndef RQ_MIN_N
         .equ    RQ_MIN_N, 1                     // LAB: batches of at least this go row-scaled
         .endif
+        .ifndef HEAD2
+        .equ    HEAD2, 1                        // LAB: a greedy pick's logits in two stages (engine/head2.s)
+        .endif
 
         .bss
         .balign 16
@@ -202,7 +205,21 @@ fn model_init
         ldr     x1, [x20, #CTX_HEAD_DIM]
         ldr     s0, [x20, #CTX_ROPE_THETA]
         bl      rope_init
+        .if     RQ_MIN_N <= BATCH               // LAB: no batch goes row-scaled otherwise
         bl      rowq_init
+        .endif
+        .if     HEAD2                           // LAB: the output layer's coarse copy
+        ldr     x0, [x20, #CTX_VOCAB]
+        ldr     x1, [x20, #CTX_DIM]
+        bl      head2_size
+        bl      arena_alloc
+        mov     x4, x0
+        ldr     x0, [x20, #CTX_EMB]
+        ldr     x1, [x20, #CTX_FINAL_NORM]
+        ldr     x2, [x20, #CTX_VOCAB]
+        ldr     x3, [x20, #CTX_DIM]
+        bl      head2_init
+        .endif
         mov     x0, #0
 9:      pop2    x23, x24
         pop2    x21, x22
@@ -221,7 +238,6 @@ rowq_init:
         adrl    x19, g_ctx
         ldr     x9, [x19, #CTX_N_LAYERS]
         lsl     x0, x9, #6
-        add     x0, x0, #16                     // and the output layer's
         bl      arena_alloc
         adrl    x9, g_rqtab
         str     x0, [x9]
@@ -284,25 +300,6 @@ rowq_init:
         add     x21, x21, #1
         b       1b
 9:
-        .if     RQ_MIN_N <= 1                   // decode row-scaled too: the output layer
-        ldr     x23, [x19, #CTX_VOCAB]
-        ldr     x24, [x19, #CTX_DIM]
-        mul     x0, x23, x24
-        add     x0, x0, #0x10000
-        bl      arena_alloc
-        add     x0, x0, #0xf, lsl #12
-        add     x0, x0, #0xfff
-        and     x26, x0, #~0xffff
-        lsl     x0, x23, #2
-        bl      arena_alloc
-        stp     x26, x0, [x20], #16
-        mov     x2, x0
-        mov     x1, x26
-        ldr     x0, [x19, #CTX_EMB]
-        mov     x3, x23
-        mov     x4, x24
-        bl      rowq_convert
-        .endif
         ldp     x25, x26, [sp, #64]
         ldp     x23, x24, [sp, #48]
         ldp     x21, x22, [sp, #32]
@@ -442,20 +439,16 @@ fn forward_n
         mov     x3, x25
         ldr     s0, [x19, #CTX_RMS_EPS]
         bl      rmsnorm
-        .if     RQ_MIN_N <= 1
-        adrl    x9, g_rqtab
-        ldr     x9, [x9]
-        ldr     x10, [x19, #CTX_N_LAYERS]
-        add     x9, x9, x10, lsl #6
-        ldp     x0, x1, [x9]
-        ldr     x2, [x19, #CTX_X]
-        ldr     x3, [x19, #CTX_LOGITS]
-        ldr     x4, [x19, #CTX_VOCAB]
-        mov     x5, x25
-        mov     x6, #1
-        mov     x7, #0
-        bl      par_rowq
-        .else
+        .if     HEAD2
+        ldr     x9, [x29, #F_WANT]              // 2: only the largest is wanted
+        cmp     x9, #2
+        b.ne    43f
+        ldr     x0, [x19, #CTX_X]
+        ldr     x1, [x19, #CTX_LOGITS]
+        bl      par_head2
+        b       44f
+43:
+        .endif
         ldr     x0, [x19, #CTX_EMB]
         ldr     x1, [x19, #CTX_X]
         ldr     x2, [x19, #CTX_LOGITS]
@@ -464,8 +457,7 @@ fn forward_n
         mov     x5, #1
         mov     x6, #0
         bl      par_matmul
-        .endif
-        neg     x0, x27
+44:     neg     x0, x27
         bl      shift
 5:      mov     x0, x21
         ldp     x27, x28, [sp, #80]

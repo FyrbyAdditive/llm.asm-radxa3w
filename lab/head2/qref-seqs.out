@@ -1,0 +1,36 @@
+seq 0: 29 tokens, 11 scored, 9 s
+seq 1: 36 tokens, 14 scored, 16 s
+seq 2: 88 tokens, 65 scored, 36 s
+seq 3: 84 tokens, 65 scored, 54 s
+seq 4: 44 tokens, 19 scored, 63 s
+seq 5: 43 tokens, 23 scored, 72 s
+seq 6: 98 tokens, 65 scored, 93 s
+seq 7: 62 tokens, 38 scored, 106 s
+seq 8: 84 tokens, 65 scored, 124 s
+seq 9: 85 tokens, 65 scored, 143 s
+seq 10: 86 tokens, 65 scored, 163 s
+seq 11: 58 tokens, 31 scored, 174 s
+seq 12: 84 tokens, 65 scored, 195 s
+seq 13: 84 tokens, 65 scored, 219 s
+seq 14: 81 tokens, 65 scored, 241 s
+seq 15: 79 tokens, 56 scored, 258 s
+seq 16: 94 tokens, 65 scored, 279 s
+seq 17: 104 tokens, 65 scored, 303 s
+seq 18: 89 tokens, 65 scored, 323 s
+seq 19: 90 tokens, 65 scored, 344 s
+seq 20: 84 tokens, 59 scored, 362 s
+seq 21: 85 tokens, 65 scored, 382 s
+seq 22: 69 tokens, 41 scored, 397 s
+seq 23: 88 tokens, 65 scored, 416 s
+seq 24: 93 tokens, 65 scored, 437 s
+seq 25: 82 tokens, 65 scored, 455 s
+seq 26: 90 tokens, 65 scored, 475 s
+seq 27: 41 tokens, 21 scored, 483 s
+seq 28: 94 tokens, 65 scored, 504 s
+seq 29: 85 tokens, 65 scored, 523 s
+seq 30: 85 tokens, 65 scored, 542 s
+seq 31: 133 tokens, 65 scored, 571 s
+U: 1743 positions; KL from float: mean 0.00126 median 0.00029 p95 0.00547 max 0.0470 nats; top token differs from float's at 20 (1.15%); predicts the sequence's own next token at 98.7%
+R: 1743 positions; KL from float: mean 0.00297 median 0.00076 p95 0.01311 max 0.0918 nats; top token differs from float's at 35 (2.01%); predicts the sequence's own next token at 97.6%
+H: 1743 positions; KL from float: mean 0.00215 median 0.00053 p95 0.00909 max 0.0542 nats; top token differs from float's at 30 (1.72%); predicts the sequence's own next token at 98.2%
+S: 1743 positions; KL from float: mean 0.00528 median 0.00116 p95 0.02340 max 0.1467 nats; top token differs from float's at 53 (3.04%); predicts the sequence's own next token at 96.3%
