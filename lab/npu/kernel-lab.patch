@@ -1,0 +1,213 @@
+--- /dev/fd/63	2026-12-08 15:54:06.399255215 +0100
++++ nlab2/kernel.s	2026-12-08 15:23:43.410335101 +0100
+@@ -204,11 +204,201 @@
+         str     xzr, [x25, #O_THINK]
+         adr     x0, s_nothink
+         b       say
+-bench:  str     xzr, [x25, #O_POS]
++bench:  mov     x0, #0
++        bl      npulab
++        str     xzr, [x25, #O_POS]
+         adr     x0, s_bench
+         mov     x1, #s_bench_end - s_bench
+         bl      turn
++        mov     x0, #1
++        bl      npulab
+         b       repl
++// npulab: the lab script at LAB, if one is there. Entries of five u64:
++//   1 addr value        write a 32-bit register
++//   2 addr              read one and print it
++//   3 list amount control repeat   run the NPU from a register list, repeat
++//                       times, and print the time and the last status
++//   4 addr mask want    wait for (register & mask) == want, and print it
++//   0                   end
++        .equ    LAB, 0x05f00000
++        .equ    NPU, 0xfde40000
++npulab: stp     x29, x30, [sp, #-96]!
++        stp     x19, x20, [sp, #16]
++        stp     x21, x22, [sp, #32]
++        stp     x23, x24, [sp, #48]
++        stp     x25, x26, [sp, #64]
++        stp     x27, x28, [sp, #80]
++        mov     x19, #LAB
++        mov     x27, #NPU
++        cbz     x0, 0f
++        adrl    x9, g_labnext                   // after the bench: go on where the script paused
++        ldr     x19, [x9]
++        str     xzr, [x9]
++        cbz     x19, 9f
++        b       1f
++0:      ldr     x9, [x19], #8
++        ldr     x10, k_lab
++        cmp     x9, x10
++        b.ne    9f
++1:      ldp     x20, x21, [x19]
++        ldp     x22, x23, [x19, #16]
++        ldr     x24, [x19, #32]
++        add     x19, x19, #40
++        cbz     x20, 9f
++        cmp     x20, #2
++        b.eq    2f
++        b.hi    3f
++        str     w22, [x21]                      // 1: write
++        b       1b
++2:      ldr     w25, [x21]                      // 2: read
++        adr     x0, s_labr
++        b       8f
++3:      cmp     x20, #4
++        b.eq    4f
++        b.hi    5f
++        bl      timer_ns                        // 3: run
++        mov     x26, x0
++        mov     x28, #0
++        mov     w25, #0
++31:     str     w21, [x27, #0x10]               // the list
++        str     w22, [x27, #0x14]               // how many, less one
++        mov     w9, #0x300
++        str     w9, [x27, #0x20]
++        str     w9, [x27, #0x24]
++        str     w23, [x27, #0x30]               // task control
++        str     wzr, [x27, #0x34]
++        mov     w9, #1
++        str     w9, [x27, #0x08]
++        str     wzr, [x27, #0x08]
++        mov     x9, #0x1000000                  // about a second of looking
++32:     ldr     w25, [x27, #0x2c]
++        tst     w25, #0x300
++        b.ne    33f
++        subs    x9, x9, #1
++        b.ne    32b
++        add     x28, x28, #1
++33:     mov     w9, #0x1ffff
++        str     w9, [x27, #0x24]
++        cbnz    x28, 34f                        // stop at the first that hangs
++        subs    x24, x24, #1
++        b.ne    31b
++34:     bl      timer_ns
++        sub     x26, x0, x26
++        adr     x0, s_labt
++        bl      con_puts
++        mov     x0, x21
++        bl      put_hex
++        adr     x0, s_labns
++        bl      con_puts
++        mov     x0, x26
++        bl      put_u64
++        adr     x0, s_labto
++        bl      con_puts
++        mov     x0, x28
++        bl      put_u64
++        adr     x0, s_labst
++        b       81f
++4:      mov     x9, #0x100000                   // 4: wait
++41:     ldr     w25, [x21]
++        and     w10, w25, w22
++        cmp     w10, w23
++        b.eq    42f
++        subs    x9, x9, #1
++        b.ne    41b
++42:     adr     x0, s_labw
++8:      bl      con_puts
++        mov     x0, x21
++        bl      put_hex
++        adr     x0, s_labeq
++81:     bl      con_puts
++        mov     x0, x25
++        bl      put_hex
++        mov     w0, #'\n'
++        bl      con_putc
++        b       1b
++5:      cmp     x20, #7
++        b.hs    7f
++        cmp     x20, #6                         // 5 addr bytes: CRC-32; 6 addr words: print them
++        lsl     x10, x22, #2
++        csel    x10, x10, x22, eq
++        add     x28, x21, x10                   // the end
++        bic     x9, x21, #63
++51:     dc      civac, x9                       // the NPU wrote it: no cached copy
++        add     x9, x9, #64
++        cmp     x9, x28
++        b.lo    51b
++        dsb     sy
++        cmp     x20, #6
++        b.eq    6f
++        mov     w25, #-1
++        mov     x9, x21
++52:     ldr     w11, [x9], #4
++        crc32w  w25, w25, w11
++        cmp     x9, x28
++        b.lo    52b
++        mvn     w25, w25
++        adr     x0, s_labc
++        b       8b
++6:      adr     x0, s_labd
++        bl      con_puts
++        mov     x0, x21
++        bl      put_hex
++        adr     x0, s_labeq
++        bl      con_puts
++        mov     x26, x21
++61:     ldr     w0, [x26], #4
++        bl      put_hex
++        cmp     x26, x28
++        b.lo    61b
++        mov     w0, #'\n'
++        bl      con_putc
++        b       1b
++7:      b.ne    71f                             // 7 addr value: write 64 bits of RAM, through to memory
++        str     x22, [x21]
++        dc      cvac, x21
++        dsb     sy
++        b       1b
++71:     cmp     x20, #9
++        b.eq    73f
++        b.hi    74f
++        str     w21, [x27, #0x10]               // 8 list amount control: start the NPU and go on
++        str     w22, [x27, #0x14]
++        mov     w9, #0x300
++        str     w9, [x27, #0x20]
++        str     w9, [x27, #0x24]
++        str     w23, [x27, #0x30]
++        str     wzr, [x27, #0x34]
++        mov     w9, #1
++        str     w9, [x27, #0x08]
++        str     wzr, [x27, #0x08]
++        b       1b
++73:     adrl    x9, g_labnext                   // 9: the bench now, the rest of the script after it
++        str     x19, [x9]
++        b       9f
++74:     bl      timer_ns                        // 10: the time
++        mov     x25, x0
++        adr     x0, s_labn
++        b       8b
++9:      ldp     x27, x28, [sp, #80]
++        ldp     x25, x26, [sp, #64]
++        ldp     x23, x24, [sp, #48]
++        ldp     x21, x22, [sp, #32]
++        ldp     x19, x20, [sp, #16]
++        ldp     x29, x30, [sp], #96
++        ret
++        .balign 8
++k_lab:  .ascii  "NPULAB01"
++s_labr: .asciz  "LAB R"
++s_labw: .asciz  "LAB W"
++s_labt: .asciz  "LAB T"
++s_labeq: .asciz " ="
++s_labns: .asciz " ns "
++s_labto: .asciz " timeouts "
++s_labst: .asciz " status"
++s_labc: .asciz  "LAB C"
++s_labd: .asciz  "LAB D"
++s_labn: .asciz  "LAB N"
++        .balign 4
+ help:   adr     x0, s_help
+ say:    bl      con_puts
+         b       repl
+@@ -764,3 +954,7 @@
+         .balign 8
+ g_opt:          .space  O_SIZE
+ g_prompt:       .space  TEXT_MAX
++
++        .section .bss
++        .balign 8
++g_labnext: .space 8
