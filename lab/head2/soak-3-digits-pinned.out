@@ -1,0 +1,82 @@
+== RQ_MIN_N=99 build and upload 08:46:54
+npu/r6/build-b/radxa3w/image.img: 20784 bytes, crc32 3d26604f, len 0x5130, 537 words to write
+n99ut4 [prefill] 25 tok in 1158.53 ms (21.58 tok/s)
+n99ut4 [decode]  53 tok in 4139.49 ms (12.56 tok/s, cores=4) ctx=80/2048
+n99ut4 gen ['0xc3cb7bce'] n [53]
+== RQ_MIN_N=99 cycle 1 08:47:55
+decode (12.56 100
+n99b1 model crc 2e1495b4
+n99b1 rebooted to U-Boot
+prefill (21.57 16
+prefill (21.58 73
+prefill (21.59 11
+replies the host's: 100
+n99l1 [prefill] 39 tok in 1815.63 ms (21.48 tok/s)
+n99l1 [decode]  1785 tok in 218232.85 ms (8.17 tok/s, cores=4) ctx=1826/2048
+n99l1 gen ['0x657c6a40'] [1785]
+n99l1 rebooted
+n99p1 phase1-cache-64 192 of 192 match (generated 192) | 21.60 tok/s 12.20 tok/s
+n99p1 en-concise-64 53 of 53 match (generated 53) | 21.58 tok/s 12.56 tok/s
+n99p1 ru-utf8-64 72 of 72 match (generated 72) | 21.63 tok/s 12.45 tok/s
+n99p1 logic-math-96 96 of 96 match (generated 96) | 21.49 tok/s 12.44 tok/s
+n99p1 think-mode-192 192 of 192 match (generated 192) | 21.84 tok/s 12.37 tok/s
+n99p1 ALL MATCH | rebooted
+== RQ_MIN_N=2 build and upload 09:03:28
+npu/r6/build-b/radxa3w/image.img: 20792 bytes, crc32 2bd87e95, len 0x5138, 538 words to write
+n2ut4 [prefill] 25 tok in 500.36 ms (49.96 tok/s)
+n2ut4 [decode]  61 tok in 4774.77 ms (12.57 tok/s, cores=4) ctx=88/2048
+n2ut4 gen ['0x816384da'] n [61]
+== RQ_MIN_N=2 cycle 1 09:04:32
+decode (12.56 10
+decode (12.57 90
+n2b1 model crc 2e1495b4
+n2b1 rebooted to U-Boot
+prefill (49.91 2
+prefill (49.92 3
+prefill (49.93 11
+prefill (49.94 40
+prefill (49.95 24
+prefill (49.96 9
+prefill (49.97 9
+prefill (49.98 2
+replies the host's: 100
+n2l1 [prefill] 39 tok in 794.93 ms (49.06 tok/s)
+n2l1 [decode]  2000 tok in 255454.42 ms (7.83 tok/s, cores=4) ctx=2041/2048
+n2l1 gen ['0x78b40a04'] [2000]
+n2l1 rebooted
+n2p1 phase1-cache-64 192 of 192 match (generated 192) | 48.06 tok/s 12.22 tok/s
+n2p1 en-concise-64 61 of 61 match (generated 61) | 49.93 tok/s 12.57 tok/s
+n2p1 ru-utf8-64 72 of 72 match (generated 72) | 46.96 tok/s 12.46 tok/s
+n2p1 logic-math-96 96 of 96 match (generated 96) | 49.07 tok/s 12.45 tok/s
+n2p1 think-mode-192 192 of 192 match (generated 192) | 47.40 tok/s 12.37 tok/s
+n2p1 ALL MATCH | rebooted
+== RQ_MIN_N=1 build and upload 09:20:42
+npu/r6/build-b/radxa3w/image.img: 20792 bytes, crc32 e2efb179, len 0x5138, 2 words to write
+n1ut4 [prefill] 25 tok in 500.46 ms (49.95 tok/s)
+n1ut4 [decode]  47 tok in 3593.88 ms (12.80 tok/s, cores=4) ctx=74/2048
+n1ut4 gen ['0x9cb0161b'] n [47]
+== RQ_MIN_N=1 cycle 1 09:21:09
+decode (12.75 46
+decode (12.76 54
+n1b1 model crc 2e1495b4
+n1b1 rebooted to U-Boot
+prefill (49.91 4
+prefill (49.92 8
+prefill (49.93 23
+prefill (49.94 24
+prefill (49.95 26
+prefill (49.96 8
+prefill (49.97 6
+prefill (49.98 1
+replies the host's: 100
+n1l1 [prefill] 39 tok in 795.07 ms (49.05 tok/s)
+n1l1 [decode]  2000 tok in 253270.98 ms (7.89 tok/s, cores=4) ctx=2041/2048
+n1l1 gen ['0xd10954f9'] [2000]
+n1l1 rebooted
+n1p1 phase1-cache-64 192 of 192 match (generated 192) | 48.03 tok/s 12.35 tok/s
+n1p1 en-concise-64 47 of 47 match (generated 47) | 49.97 tok/s 12.75 tok/s
+n1p1 ru-utf8-64 72 of 72 match (generated 72) | 46.91 tok/s 12.64 tok/s
+n1p1 logic-math-96 96 of 96 match (generated 96) | 49.09 tok/s 12.61 tok/s
+n1p1 think-mode-192 192 of 192 match (generated 192) | 47.37 tok/s 12.53 tok/s
+n1p1 ALL MATCH | rebooted
+== all cycles passed 09:35:37

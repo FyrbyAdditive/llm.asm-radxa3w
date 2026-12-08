@@ -1,0 +1,107 @@
+== RQ_MIN_N=99 build and upload 07:12:04
+npu/r6/build-b/radxa3w/image.img: 20784 bytes, crc32 725aa8f0, len 0x5130, 0 words to write
+k99ut4 [prefill] 25 tok in 1159.94 ms (21.55 tok/s)
+k99ut4 [decode]  53 tok in 4141.35 ms (12.56 tok/s, cores=4) ctx=80/2048
+k99ut4 gen ['0xc3cb7bce'] n [53]
+== RQ_MIN_N=99 cycle 1 07:12:29
+decode (12.57 100
+k99b1 model crc 2e1495b4
+k99b1 rebooted to U-Boot
+prefill (21.54 8
+prefill (21.55 70
+prefill (21.56 22
+replies the host's: 100
+k99l1 [prefill] 39 tok in 1821.20 ms (21.41 tok/s)
+k99l1 [decode]  1785 tok in 218297.29 ms (8.17 tok/s, cores=4) ctx=1826/2048
+k99l1 gen ['0x657c6a40'] [1785]
+k99l1 rebooted
+k99p1 phase1-cache-64 192 of 192 match (generated 192) | 21.58 tok/s 12.19 tok/s
+k99p1 en-concise-64 53 of 53 match (generated 53) | 21.56 tok/s 12.56 tok/s
+k99p1 ru-utf8-64 72 of 72 match (generated 72) | 21.60 tok/s 12.44 tok/s
+k99p1 logic-math-96 96 of 96 match (generated 96) | 21.43 tok/s 12.43 tok/s
+k99p1 think-mode-192 192 of 192 match (generated 192) | 21.85 tok/s 12.36 tok/s
+k99p1 ALL MATCH | rebooted
+== RQ_MIN_N=99 cycle 2 07:28:00
+decode (12.56 100
+k99b2 model crc 2e1495b4
+k99b2 rebooted to U-Boot
+prefill (21.54 6
+prefill (21.55 76
+prefill (21.56 18
+replies the host's: 100
+k99l2 [prefill] 39 tok in 1821.48 ms (21.41 tok/s)
+k99l2 [decode]  1785 tok in 218055.17 ms (8.18 tok/s, cores=4) ctx=1826/2048
+k99l2 gen ['0x657c6a40'] [1785]
+k99l2 rebooted
+k99p2 phase1-cache-64 192 of 192 match (generated 192) | 21.58 tok/s 12.19 tok/s
+k99p2 en-concise-64 53 of 53 match (generated 53) | 21.55 tok/s 12.56 tok/s
+k99p2 ru-utf8-64 72 of 72 match (generated 72) | 21.61 tok/s 12.44 tok/s
+k99p2 logic-math-96 96 of 96 match (generated 96) | 21.42 tok/s 12.43 tok/s
+k99p2 think-mode-192 192 of 192 match (generated 192) | 21.85 tok/s 12.36 tok/s
+k99p2 ALL MATCH | rebooted
+== RQ_MIN_N=2 build and upload 07:43:32
+npu/r6/build-b/radxa3w/image.img: 20792 bytes, crc32 f6ed9263, len 0x5138, 538 words to write
+k2ut4 [prefill] 25 tok in 554.38 ms (45.10 tok/s)
+k2ut4 [decode]  61 tok in 4776.42 ms (12.56 tok/s, cores=4) ctx=88/2048
+k2ut4 gen ['0x816384da'] n [61]
+== RQ_MIN_N=2 cycle 1 07:44:35
+decode (12.56 100
+k2b1 model crc 2e1495b4
+k2b1 rebooted to U-Boot
+prefill (44.92 1
+prefill (44.93 1
+prefill (44.95 4
+prefill (44.96 1
+prefill (44.97 2
+prefill (44.98 2
+prefill (44.99 4
+prefill (45.00 9
+prefill (45.01 13
+prefill (45.02 9
+prefill (45.03 14
+prefill (45.04 18
+prefill (45.05 11
+prefill (45.06 9
+prefill (45.07 1
+prefill (45.08 1
+replies the host's: 100
+k2l1 [prefill] 39 tok in 883.83 ms (44.13 tok/s)
+k2l1 [decode]  2000 tok in 255491.13 ms (7.82 tok/s, cores=4) ctx=2041/2048
+k2l1 gen ['0x78b40a04'] [2000]
+k2l1 rebooted
+k2p1 phase1-cache-64 192 of 192 match (generated 192) | 43.31 tok/s 12.20 tok/s
+k2p1 en-concise-64 61 of 61 match (generated 61) | 45.09 tok/s 12.55 tok/s
+k2p1 ru-utf8-64 72 of 72 match (generated 72) | 42.22 tok/s 12.44 tok/s
+k2p1 logic-math-96 96 of 96 match (generated 96) | 44.15 tok/s 12.43 tok/s
+k2p1 think-mode-192 192 of 192 match (generated 192) | 43.70 tok/s 12.36 tok/s
+k2p1 ALL MATCH | rebooted
+== RQ_MIN_N=2 cycle 2 08:00:46
+decode (12.56 100
+k2b2 model crc 2e1495b4
+k2b2 rebooted to U-Boot
+prefill (44.91 1
+prefill (44.94 1
+prefill (44.95 1
+prefill (44.96 1
+prefill (44.98 1
+prefill (44.99 4
+prefill (45.00 11
+prefill (45.01 11
+prefill (45.02 18
+prefill (45.03 12
+prefill (45.04 11
+prefill (45.05 14
+prefill (45.06 11
+prefill (45.07 3
+replies the host's: 100
+k2l2 [prefill] 39 tok in 884.21 ms (44.11 tok/s)
+k2l2 [decode]  2000 tok in 255694.83 ms (7.82 tok/s, cores=4) ctx=2041/2048
+k2l2 gen ['0x78b40a04'] [2000]
+k2l2 rebooted
+k2p2 phase1-cache-64 192 of 192 match (generated 192) | 43.30 tok/s 12.20 tok/s
+k2p2 en-concise-64 61 of 61 match (generated 61) | 45.07 tok/s 12.55 tok/s
+k2p2 ru-utf8-64 72 of 72 match (generated 72) | 42.19 tok/s 12.44 tok/s
+k2p2 logic-math-96 96 of 96 match (generated 96) | 44.15 tok/s 12.43 tok/s
+k2p2 think-mode-192 192 of 192 match (generated 192) | 43.69 tok/s 12.36 tok/s
+k2p2 ALL MATCH | rebooted
+== all cycles passed 08:16:58

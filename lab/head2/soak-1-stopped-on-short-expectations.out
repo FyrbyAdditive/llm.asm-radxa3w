@@ -1,0 +1,24 @@
+== RQ_MIN_N=99 build and upload 06:52:37
+npu/r6/build-b/radxa3w/image.img: 20784 bytes, crc32 725aa8f0, len 0x5130, 2182 words to write
+g99ut4 [prefill] 25 tok in 1160.10 ms (21.55 tok/s)
+g99ut4 [decode]  53 tok in 4140.49 ms (12.56 tok/s, cores=4) ctx=80/2048
+g99ut4 gen ['0xc3cb7bce'] n [53]
+== RQ_MIN_N=99 cycle 1 06:55:32
+decode (12.56 100
+g99b1 model crc 2e1495b4
+g99b1 rebooted to U-Boot
+prefill (21.54 12
+prefill (21.55 75
+prefill (21.56 13
+replies the host's: 100
+g99l1 [prefill] 39 tok in 1821.02 ms (21.42 tok/s)
+g99l1 [decode]  1785 tok in 218254.13 ms (8.17 tok/s, cores=4) ctx=1826/2048
+g99l1 gen ['0x657c6a40'] [1785]
+g99l1 rebooted
+g99p1 phase1-cache-64 64 of 64 DIFFER (generated 192) | 21.59 tok/s 12.19 tok/s
+g99p1 en-concise-64 53 of 53 match (generated 53) | 21.55 tok/s 12.56 tok/s
+g99p1 ru-utf8-64 64 of 64 DIFFER (generated 72) | 21.61 tok/s 12.44 tok/s
+g99p1 logic-math-96 96 of 96 match (generated 96) | 21.42 tok/s 12.43 tok/s
+g99p1 think-mode-192 192 of 192 match (generated 192) | 21.86 tok/s 12.36 tok/s
+g99p1 MISMATCH | rebooted
+STOP: parity failed
