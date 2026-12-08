@@ -628,6 +628,13 @@ Not run: `make test-a55`, `test-qemu-a55` and `test-serial-a55` (the whole engin
 
 *The recordings.* The reference replies changed with the arithmetic: `en-concise-64`, the bench prompt, now ends after 47 tokens where the oracle's reply has 53; the two agree for the first 13. The oracle's are kept in `tests/expected/parity/` for the verification engine.
 
-*On the card.* `/llm/image.img` on the card's root partition is this image, 23,716 bytes; the image that was there, 13,068 bytes of 7 Dec, is kept on the development machine. The model on the card is unchanged.
+*On the card.* `/llm/image.img` on the card's root partition is this image, 23,716 bytes, and `/llm/image-check.img` the check image, 24,036; both were read back from the card after a remount and are the built files. The image that was there, 13,068 bytes of 7 Dec, is kept on the development machine as `~/radxa3w-card-backup-2026-12-08/image-2026-12-07.img`. The model on the card is unchanged (CRC-32 `2e1495b4`). From U-Boot's prompt:
+
+```
+load mmc 1:3 0x00280000 /llm/image.img
+load mmc 1:3 0x0a200000 /llm/model.asmbin
+load mmc 1:3 0x08300000 /usr/lib/linux-image-6.1.84-10-rk2410-nocsf/rockchip/rk3566-radxa-zero-3w-aic8800ds2.dtb
+booti 0x00280000 0x0a200000:265a90c0 0x08300000
+```
 
 *To do at the next power-on.* Boot as before, `/bench`: the lab build gave 96.7 tok/s for the prompt, 13.2 for decode and the 47-token reply. Then the check image, `make BOARD=radxa3w NPU_CHECK=1`, whose `/bench` prints how many of the NPU's results were compared with the cores' and how many differed. Save the log under `tests/logs/` and record both here.
