@@ -87,34 +87,40 @@ The row-scaled layers and the NPU (8 Dec 2026, design decision D11) added 5,856 
 
 On the board, 8 Dec 2026: the same prompt (25 tokens, "Explain how a CPU cache works in 3 concise sentences."), the same model file, four threads. Details and conditions are in the log below, "Against Linux on the same board".
 
-| | Cores | Prompt, tok/s | Decode, tok/s |
-| --- | --- | --- | --- |
-| This image (tag `npu`) | 1416 MHz, 1.000 V | 96.7 | 13.2 |
-| llama.cpp under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 37.2 | 6.4 |
-| llama.cpp, cores held to 1416 MHz | 1416 MHz, 0.925 V | 29.9 | 6.05 |
-| The reference engine under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 8.9 | 6.6 |
-| The reference engine, cores held to 1416 MHz | 1416 MHz, 0.925 V | 8.3 | 6.1 |
+| | Cores | Memory | Prompt, tok/s | Decode, tok/s |
+| --- | --- | --- | --- | --- |
+| This image as built and as on the card: Rockchip's settings for every RK3566 | 1416 MHz, 1.025 V | 1056 MHz | 79.7 | 10.3 |
+| The image of tag `npu`: this unit's fast settings | 1416 MHz, 1.000 V | 1332 MHz | 96.7 | 13.2 |
+| llama.cpp under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 1332 MHz | 37.2 | 6.4 |
+| llama.cpp, cores held to 1416 MHz | 1416 MHz, 0.925 V | 1332 MHz | 29.9 | 6.05 |
+| The reference engine under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 1332 MHz | 8.9 | 6.6 |
+| The reference engine, cores held to 1416 MHz | 1416 MHz, 0.925 V | 1332 MHz | 8.3 | 6.1 |
 
-Memory ran at 1332 MHz under load in all five. Against the faster of the two Linux programs at each, the image takes the prompt 2.6 times as fast and generates twice as fast: the first token comes after 0.26 s where llama.cpp takes 0.67 s, once llama.cpp has spent its 8 s starting.
+The Linux rows were measured from a card whose memory set-up had been changed to 1332 MHz; Linux on Radxa's stock 1056 MHz was not measured. Like for like, with memory at 1332 MHz, the image of tag `npu` takes the prompt 2.6 times as fast as llama.cpp and generates twice as fast: the first token comes after 0.26 s where llama.cpp takes 0.67 s, once llama.cpp has spent its 8 s starting. The image as built gives up that memory clock and one bus divider to stay inside Rockchip's figures on any board (log, "The card boots by a script, on settings every board can take"), and is still 2.1 and 1.6 times as fast as llama.cpp was with the faster memory.
 
 ## The card
 
-`make card` builds `build/card/llm-radxa3w.img`, 647 MiB: an SD card as a file, with no operating system on it. Written to a card, it is meant to take a Radxa ZERO 3W from power-on to the `asm-llm>` prompt on the serial console (header pin 8 the board's transmit, pin 10 its receive, pin 6 ground; 1,500,000 baud 8N1). **Built and checked on the development machine on 8 Dec 2026; not yet booted** (log below, "A card without Linux").
+`make card` builds `build/card/llm-radxa3w.img`, 647 MiB: an SD card as a file, with no operating system on it. Written to a card, it takes a Radxa ZERO 3W from power-on to the `asm-llm>` prompt on the serial console (header pin 8 the board's transmit, pin 10 its receive, pin 6 ground; 1,500,000 baud 8N1). What has been run from it is in the log below, "A card without Linux" and "The card boots by a script, on settings every board can take".
 
 | Where | What | Whose |
 | --- | --- | --- |
 | Sector 1 | GPT with one partition, marked bootable (attribute bit 2), which is how Radxa's U-Boot picks the partition to look in | `sgdisk` |
-| Sectors 64 to 19589 | The board's boot loader exactly as in Radxa's image `radxa-zero3_bookworm_kde_b1`, except the 120 sectors at 64, which are the block that trains the memory at 1332 MHz ("The memory clock" in the log) | Rockchip's DDR blob v1.23 and BL31 v1.45 (binaries from `rkbin`); Radxa's U-Boot 2017.09 with its SPL (GPL-2.0) |
-| Sector 32768, FAT32, 630 MiB, label `LLMASM` | `extlinux/extlinux.conf`, `image.img`, `model.asmbin`, `rk3566-radxa-zero-3w.dtb`, `README.txt` | Ours (`sdcard/`, `build/radxa3w/image.img`); the model is Qwen3-0.6B (Apache-2.0) in upstream's `.asmbin` form; the device tree is from Radxa's kernel package 6.1.84-10-rk2410 (GPL-2.0) |
+| Sectors 64 to 19589 | The board's boot loader exactly as in Radxa's image `radxa-zero3_bookworm_kde_b1`; its memory set-up trains the memory at 1056 MHz | Rockchip's DDR blob v1.23 and BL31 v1.45 (binaries from `rkbin`); Radxa's U-Boot 2017.09 with its SPL (GPL-2.0) |
+| Sector 32768, FAT32, 630 MiB, label `LLMASM` | `boot.scr`, `settings.txt`, `image.img`, `model.asmbin`, `rk3566-radxa-zero-3w.dtb`, `README.txt` | Ours (`sdcard/`, `build/radxa3w/image.img`); the model is Qwen3-0.6B (Apache-2.0) in upstream's `.asmbin` form; the device tree is from Radxa's kernel package 6.1.84-10-rk2410 (GPL-2.0) |
 
-`tools/mkcard.py` puts it together and writes only that file. The boot loader and the device tree are not in this repository; `CARD_REFS` (default `../llm.asm-refs/radxa-image`) names the directory with `loader-area.bin` (the first 32,768 sectors of Radxa's image), `ddr-test/region-1332.bin` and the device tree. FAT, because Radxa's U-Boot read the model from the Linux card's ext4 at 4.2 MiB/s, 147 s, where it read the kernel at 11.4; whether FAT is faster is to be measured at the first boot. Two builds give the same bytes (SHA-256 `b00d5204...97db` with tag `npu`'s image).
+`tools/mkcard.py` puts it together and writes only that file. The boot loader and the device tree are not in this repository; `CARD_REFS` (default `../llm.asm-refs/radxa-image`) names the directory with `loader-area.bin` (the first 32,768 sectors of Radxa's image) and the device tree. FAT, because Radxa's U-Boot reads the model from it at 11.5 MiB/s, 53 s, where it read it from the Linux card's ext4 at 4.2 MiB/s, 147 s. Two builds give the same bytes.
+
+*How it boots.* U-Boot finds `boot.scr` on the flagged partition and runs it. The script is `sdcard/boot.cmd` behind U-Boot's 64-byte script header, which `mkcard.py` writes. It reads `settings.txt` (one line, `bootargs=` and the image's settings; without the file, `threads=4`), the model, the image and the device tree, sets the cores' supply to 1.025 V with U-Boot's `regulator` command, and starts the image with `booti`, the model as the initrd. It is a script and not the `extlinux.conf` the plan named (R1) because Radxa's U-Boot cuts an `extlinux.conf` entry's initrd size to nine characters, which loses the last digit of any size of 256 MiB or more: the image was handed `0x265a90c` for the model's `0x265a90c0` and refused it.
+
+*Settings every RK3566 can take.* The card is for any Radxa ZERO 3W with enough memory, so what it sets is what Rockchip gives for every chip: the memory at 1056 MHz from Radxa's own set-up, the cores at 1416 MHz, 1.025 V on their supply (the table's figure for the slowest chips; U-Boot leaves 1.000 V), the cluster's clock at half the cores' as Rockchip's boot loader sets it, and the NPU at the 600 MHz and 0.9 V U-Boot leaves. This unit takes the prompt a fifth faster and generates a quarter faster with its memory at 1332 MHz and the cluster's clock undivided (tag `npu`), and that is one board's evidence.
 
 Writing it to a card erases the card, and is done by a person: `sudo dd if=build/card/llm-radxa3w.img of=/dev/sdX bs=4M conv=fsync` with the card's device for `sdX`, or any card-writing program. `sdcard/README.txt`, which is also on the card, is the guide for whoever gets one.
 
 To know before handing a card on:
 
 - It carries other people's binaries (the table). U-Boot's and the device tree's licence asks for the source to be offered with them; Rockchip's two binaries come under the terms in `rkbin`. Read those before publishing the image.
-- The memory at 1332 MHz and the cores at 1416 MHz and 1.000 V are outside Rockchip's figures for the RK3566 and were soaked on one board. On a board where the memory does not train the card will not boot; `make card` with the stock block (`region-orig.bin`) is the way back to 1056 MHz, and the image as built has not been run there since the NPU went in.
+- It has run on one board. That its settings are Rockchip's makes it likely, not shown, that another board runs it. Rockchip's table asks 75 mV more on the cores below 0 °C, which nothing here does, and nothing reads the temperature.
+- A board with a boot loader on its eMMC may start from that and not from the card's. Untried: this board has no eMMC.
 - Only the 8 GB board has run it. The image stops with a message where it does not find about 870 MiB free in one piece; going by the memory map that is the case on 1 GB and 2 GB boards, and the 4 GB board is untried.
 - The plan's M9 said to package the card's files without the model. This image has the model in it, as asked for on 8 Dec 2026 ("so others can plug and play with the card").
 
@@ -779,3 +785,58 @@ In `C1` the clocks were sampled 6 s into each run, which is still inside that st
 | Built twice | The same bytes |
 
 *What is not known until a card is written and booted.* Whether Radxa's U-Boot takes the partition (it scanned only the two flagged partitions of the Linux card, so the flag is set here), finds `/extlinux/extlinux.conf` at the top of a FAT partition, and boots the entry without a menu; how long it takes to read the model from FAT; and whether anything in the day's boots depended on a file elsewhere on the Linux card. The extlinux route itself, as against commands typed at U-Boot's prompt, has not been taken with our image at all.
+
+**The card boots by a script, on settings every board can take (8 Dec 2026, 22:00).** Log: `tests/logs/2026-12-08-npu-main.log`, from the first `Retrieving file: /extlinux/extlinux.conf` to the end; runs `u1` to `u19` (no `u14`). Asked for by Tim Ellis: "put it on the card for testing", and "this needs to work as a redistributable image that works on any of these boards". The card image of the entry before was written to the card with `dd` in a reader, by that instruction, and read back equal.
+
+*The first boots stopped in the image.* U-Boot took the flagged FAT partition, found `/extlinux/extlinux.conf`, read the model in 53.4 s (11.5 MiB/s; 147 s from the Linux card's ext4), the image and the device tree, started the image, and the image printed `fatal: not a complete .asmbin v2 Qwen3 Q8_0 model` and halted. What was found at U-Boot's prompt, a power cycle after each halt:
+
+| Run | What | Result |
+| --- | --- | --- |
+| `u2`, `u3` | The three files loaded by hand, their CRC-32, and `booti 0x00280000 0x0a200000:265a90c0 0x08300000` | Model `2e1495b4`, image `dec699ed`, device tree `6acbe00b`, all as built; the image starts and answers |
+| `u4` | `sysboot` on the card's `extlinux.conf` | The same `fatal` |
+| `u5` | The environment after the menu's loads | `filesize=0x5ca4`: this U-Boot writes sizes with `0x` in front |
+| `u7`, `u8` | The loads by hand, the model's size saved with `setenv llm_size ${filesize}` and given to `booti` | `llm_size=0x265a90c0`; the image starts |
+
+U-Boot's menu code (`cmd/pxe.c`, `label_boot`) builds the initrd argument with `strncat(bootm_argv[2], env_get("filesize"), 9)`: nine characters, which was eight digits before sizes had `0x` in front. `0x265a90c0` becomes `0x265a90c`, 38 MiB, and `model_init` rightly refuses a model whose header says 614 MiB. Any initrd of 256 MiB or more is cut this way, so `extlinux.conf` cannot carry our model on this U-Boot. `scan_dev_for_scripts` runs a `boot.scr` from the same partition when no `extlinux.conf` is there, and a script can pass the size itself.
+
+*The script.* `sdcard/boot.cmd`, wrapped by `tools/mkcard.py` with the 64-byte header `mkimage -T script` writes (`file` reads it as a U-Boot script; the host has no `mkimage`). `sdcard/settings.txt` takes the place of the menu's `append` line: the script imports it with `env import -t -r`, so its one line is `bootargs=...`. `sdcard/extlinux/` is gone. The addresses are written out in the script: they are this U-Boot's own, and mainline's defaults would put a 614 MiB model across the device tree. Before the card was written again, the wrapped script was typed into RAM at `0x00c00000` (`u10`: 361 `mw.l`, CRC-32 `6205ea1f` as on the host) and run with `source` under the variables the card scan sets (`u11`): no `settings.txt` on that card, so `threads=4`; the model, the image and the device tree read; the regulator set; the image at its prompt.
+
+*Rockchip's figures, from the board's device tree* (`opp-table-0`, `npu-opp-table`, `dmc-opp-table` in Radxa's `rk3566-radxa-zero-3w-aic8800ds2.dtb`). The kernel sorts chips into four grades by a ring oscillator's count and gives each its own voltage:
+
+| Cores at | Slowest grade | | | Fastest grade (this unit) |
+| --- | --- | --- | --- | --- |
+| 1104 MHz | 0.900 V | 0.850 | 0.850 | 0.850 |
+| 1416 MHz | 1.025 V | 0.975 | 0.950 | 0.925 |
+| 1608 MHz, not on every chip (`opp-supported-hw` `0xf9` against `0xfb`) | 1.100 V | 1.050 | 1.025 | 1.000 |
+| 1800 MHz, not on every chip | 1.150 V | 1.100 | 1.075 | 1.050 |
+
+All rows allow up to 1.150 V, and 75 mV more is asked below 0 °C. So U-Boot's 1.000 V is 25 mV short of the table at 1416 MHz for the slowest grade, and the image cannot tell the grade. The script sets 1.025 V with U-Boot's `regulator dev vdd_cpu; regulator value 1025000` (`u9`: `regulator status` 1,000,000 uV before and 1,025,000 after); that is inside the table for every grade, and it changes no rate (`u11` below). The NPU's 600 MHz is 0.850 V in its table for every chip and its supply, `vdd_gpu`, is at 0.9 V from U-Boot. The memory's table has one entry, 1560 MHz, not for every chip; what Radxa ships is the DDR set-up's 1056 MHz.
+
+*What the settings cost on this unit.* `/bench`, tok/s, every reply the same 47 tokens as in `m1s`. The cluster's divider was patched in RAM (`mw.l 0x002807a8 0x830f0001`), which makes the loaded image byte for byte the one now built (CRC-32 `ee0b29df`; with the word put back, `dec699ed`).
+
+| Run | Memory | Cluster's clock | Cores' supply | Prompt | Decode |
+| --- | --- | --- | --- | --- | --- |
+| `m1s` (earlier today) | 1332 MHz | 1416 MHz, undivided | 1.000 V | 96.5 to 96.8 | 13.18 to 13.21 |
+| `u11`, 3 benches | 1332 MHz | undivided | 1.025 V | 96.5 to 96.7 | 13.18 to 13.21 |
+| `u12`, 3 | 1332 MHz | 708 MHz, Rockchip's | 1.025 V | 89.9 to 90.8 | 11.84 to 11.85 |
+| `u18`, 3 | 1056 MHz, Radxa's | undivided | 1.025 V | 85.1 to 85.7 | 10.82 to 10.83 |
+| `u19`, 5: the card as built | 1056 MHz | 708 MHz | 1.025 V | 79.5 to 79.8 | 10.27 to 10.28 |
+
+Against this unit's fast settings the card's are 18% slower on the prompt and 22% in decode.
+
+*The memory set-up back to Radxa's.* From U-Boot's prompt as on 7 Dec, with Tim Ellis's approval at the time: the 120 sectors read (`u13`: `73f1e5f0`, the 1332 MHz block), 78 `mw.b`, `15387d33`; written and read back with the same sum (`u16`); after a reset the blob trains to 1056 MHz (`u17`). `mkcard.py` no longer replaces the block, and its `--ddr` option is gone: the loader area copied from Radxa's image has the stock one.
+
+*In the tree.* `drivers.s`: the cluster's divider word, `0x830f0000` to `0x830f0001`, and its comments; the image is the same 23,716 bytes, per file as in the size table. `tools/mkcard.py`, `Makefile`, `sdcard/boot.cmd`, `sdcard/settings.txt`, `sdcard/README.txt`. The fast settings are tag `npu` and the 1332 MHz block kept in `llm.asm-refs/radxa-image/ddr-test/`.
+
+*The card as built, with no one typing.* `make card` (SHA-256 `b66c7621...3930`) written to the card in a reader with `dd` and read back equal, the card put in the board, the power turned on, and nothing sent to the board until the prompt (the end of the log, after `u19`):
+
+| | |
+| --- | --- |
+| Memory | Trained to 1056 MHz |
+| U-Boot | `Found U-Boot script /boot.scr`; `settings.txt` read, 19 bytes; the model in 53.4 s; the regulator set |
+| Power-on to `Starting kernel ...` | 57.3 s by U-Boot's own count, 53.4 of them reading the model; the banner and `asm-llm>` follow within a second, 4 of 4 cores |
+| `/bench`, 5 times | Prompt 79.4 to 79.9 tok/s, decode 10.27 to 10.28; the same reply each time |
+
+*Not done.* A second board, a 4 GB board, a board with a loader on its eMMC. A soak at these settings (the long ones were at 1332 MHz and 1.000 V). The check image (`NPU_CHECK=1`) at these settings. Editing `settings.txt` on a card and booting it.
+
+*Tests.* `make test test-qemu` on this tree: every suite passed (the QEMU image has no board clock code and is unchanged).

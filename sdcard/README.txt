@@ -8,8 +8,10 @@ RK3566's NPU.
 
 What you need
 -------------
-- A Radxa ZERO 3W with 8 GB of memory. It was built and measured on that
-  board only. 1 GB and 2 GB boards do not have room for it; 4 GB is untried.
+- A Radxa ZERO 3W with 8 GB of memory. It was built and measured on one such
+  board. 1 GB and 2 GB boards do not have room for it and say so; 4 GB is
+  untried. A board with a system on its eMMC storage may start from the
+  eMMC's boot loader and not this card's; that is untried too.
 - A 3.3 V USB serial adapter that can do 1,500,000 baud (FTDI FT232R does).
   The board has no screen output from this card: everything is on the serial
   console.
@@ -27,8 +29,8 @@ control. For example:  picocom -b 1500000 /dev/ttyUSB0
 Use
 ---
 Put the card in, connect the serial adapter, power the board. The boot loader
-prints for a few seconds, then reads the model from the card, which takes a
-minute or more with nothing printed. Then:
+prints for a few seconds, then reads the model from the card, which takes
+about a minute with nothing printed. Then:
 
   ==============================================================
     llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
@@ -45,16 +47,17 @@ Type a message and press Enter. Commands:
   /help      this list
 
 After each reply a line shows the speed. On the board it was measured on, a
-25-token prompt is read at about 96 tokens a second and the reply is written
-at about 13 tokens a second.
+25-token prompt is read at about 80 tokens a second and the reply is written
+at about 10 tokens a second.
 
 Settings
 --------
-The file extlinux/extlinux.conf on this card has a line starting "append".
-Words added to it are settings, for example:
-  append threads=4 max_tokens=256 temp=0.7 seed=7
+The file settings.txt on this card has one line, starting "bootargs=". Words
+added to it are settings, for example:
+  bootargs=threads=4 max_tokens=256 temp=0.7 seed=7
 Known words: prompt= max_tokens= ctx= threads= think= temp= topp= seed=
-print_tokens= shutdown=.
+print_tokens= shutdown=. Keep it one line of plain text. Without the file the
+card starts with threads=4.
 
 What is on the card, and whose it is
 ------------------------------------
@@ -65,7 +68,10 @@ What is on the card, and whose it is
                              licence, weights rounded to 8 bits and repacked.
   rk3566-radxa-zero-3w.dtb   the board's description, from Radxa's Linux kernel
                              package 6.1.84-10-rk2410 (GPL-2.0).
-  extlinux/extlinux.conf     tells the boot loader what to load.
+  boot.scr                   tells the boot loader what to load. Its text is
+                             readable inside the file; edit settings.txt, not
+                             this.
+  settings.txt               the settings above.
   before the partition       the board's boot loader as Radxa ships it:
                              Rockchip's memory set-up (DDR blob v1.23) and
                              Trusted Firmware (BL31 v1.45), both Rockchip
@@ -73,12 +79,9 @@ What is on the card, and whose it is
                              build of U-Boot 2017.09 (GPL-2.0; source at
                              github.com/radxa/u-boot).
 
-Two things on this card differ from what Radxa and Rockchip ship, and are
-outside what Rockchip specifies for this chip:
-- The memory set-up is changed to run the memory at 1332 MHz, where the stock
-  setting for the RK3566 is 1056 MHz.
-- The program runs the cores at 1416 MHz at 1.000 V and changes two bus clock
-  dividers.
-Both were soaked on one board. On another board they may not hold; a board
-that does not start, or gives garbled replies, is the sign. Nothing here is
-written to the board itself: take the card out and the board is as it was.
+The memory set-up, the clocks and the voltages are the ones Rockchip gives
+for every RK3566: memory at 1056 MHz as Radxa ships the board, the cores at
+1416 MHz, and 1.025 V on the cores' supply, which the boot loader is told to
+set before the program starts. Below 0 degrees C Rockchip asks for a higher
+voltage, which this card does not set. Nothing here is written to the board
+itself: take the card out and the board is as it was.

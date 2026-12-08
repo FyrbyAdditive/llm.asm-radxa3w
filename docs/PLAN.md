@@ -8,7 +8,7 @@ This repository is a fork of `llm.asm-pi`, taken at commit `b9144ed` after miles
 
 | | Decision | Proposed or decided | Why it needs a person |
 | --- | --- | --- | --- |
-| R1 | Who loads the image and the model | **Decided:** U-Boot, from an `extlinux.conf` on the card: our image as the kernel, the model as the initrd | Rule 1 as written for the Pi allowed nothing third-party on the card. The RK3566 cannot start without third-party code there: its boot ROM loads a DDR-training blob, U-Boot SPL and TF-A from the card or eMMC. The proposal accepts that chain as this board's firmware. |
+| R1 | Who loads the image and the model | **Decided:** U-Boot, from an `extlinux.conf` on the card: our image as the kernel, the model as the initrd. Since 8 Dec 2026 from a U-Boot script, `boot.scr`, with the same three files: the U-Boot on the board cuts the initrd size an `extlinux.conf` entry passes (docs/RADXA3W.md, "The card") | Rule 1 as written for the Pi allowed nothing third-party on the card. The RK3566 cannot start without third-party code there: its boot ROM loads a DDR-training blob, U-Boot SPL and TF-A from the card or eMMC. The proposal accepts that chain as this board's firmware. |
 | R2 | Which header UART is the LLM port | UART4: pin 18 TX, pin 16 RX, pin 14 or 20 ground | Pins 8 and 10 are the debug console on this board, so the LLM port moves. |
 | R3 | HDMI console (M7) | Dropped from the milestones; a stretch goal | There is no firmware service that hands over a framebuffer. A screen needs our own display-controller and HDMI transmitter drivers, likely several thousand bytes and weeks at the bench. |
 | R4 | Which memory size the board has | **Decided:** the board is the 8 GB one, with no eMMC; it boots from the SD card | The 1 GB board cannot hold the model and the KV cache. |
@@ -71,7 +71,7 @@ These are the facts the design depends on. Each was read on 6 Dec 2026 from the 
 | --- | --- | --- |
 | SoC and CPU | Rockchip RK3566, 4 x Cortex-A55; cores are `cpu@0`, `@100`, `@200`, `@300` | Linux `rk356x-base.dtsi` |
 | Boot chain | Boot ROM, then DDR training and U-Boot SPL, TF-A at EL3, U-Boot proper. Mainline U-Boot has the board as `radxa-zero-3-rk3566_defconfig` | U-Boot v2025.01 |
-| Boot files | U-Boot reads `extlinux/extlinux.conf` from the card and runs `booti` with a kernel, an initrd and a device tree | U-Boot standard boot; to confirm with the U-Boot actually on the board |
+| Boot files | U-Boot reads `extlinux/extlinux.conf` from the card and runs `booti` with a kernel, an initrd and a device tree | U-Boot standard boot. On the board's U-Boot, 8 Dec 2026: it reads the file and loads all three, then passes the model's size cut short; `boot.scr` is used |
 | Load addresses | Kernel at `0x0028_0000`, device tree at `0x0830_0000`, initrd at `0x0A20_0000` | Read from the board's U-Boot on 7 Dec 2026 (Radxa's vendor build; mainline's differ) |
 | Image placement | `booti` leaves the image where it was loaded only if bit 3 of the header's flags is set; otherwise it moves it to the base of RAM, address 0, which belongs to the firmware. Our header sets the bit | U-Boot `arch/arm/lib/image.c` |
 | Entry state | EL2, MMU and caches off, device tree pointer in x0 | Standard arm64 boot protocol; verify |
@@ -86,7 +86,7 @@ These are the facts the design depends on. Each was read on 6 Dec 2026 from the 
 | SD card | DesignWare MMC controller at `0xFE2B_0000`. Not driven by the image: U-Boot loads everything | `rk356x-base.dtsi` |
 | Emulation | QEMU has no RK3566 machine and its `virt` machine has no 16550 | Use QEMU `virt` with `-cpu cortex-a55` as the test double; the 16550 code runs first on the bench |
 
-Starting `extlinux/extlinux.conf`:
+Starting `extlinux/extlinux.conf` (as planned; the card has `sdcard/boot.cmd` and `settings.txt` since 8 Dec 2026):
 
 ```
 default llm
@@ -116,7 +116,7 @@ serial.s      LLM port: framing and request loop
 board.inc     assemble-time constants for BOARD=radxa3w or BOARD=virt
 engine/       math.s  matmul.s  tokenizer.s  transformer.s  constants.inc
 link.ld
-sdcard/       extlinux/extlinux.conf
+sdcard/       boot.cmd (U-Boot's script), settings.txt, README.txt
 tests/        Linux test driver for the engine, kernel vectors, QEMU and hardware tests
 tools/        llmserial.py, mksd.sh, export_weights.py (upstream's exporter)
 docs/         DESIGN.md, RADXA3W.md
