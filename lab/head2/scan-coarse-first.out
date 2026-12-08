@@ -1,0 +1,45 @@
+== RQ_AT=896 RQ_AT1=960
+s0t4 [decode]  47 tok in 3618.53 ms (12.71 tok/s, cores=4) ctx=74/2048
+s0t4     446831 494977 70 276675 6692637 1442987 2094442 213458
+s0t4     3290161 924196 2520 13294743 44939391 9762585 14484967 561995
+s0t4     358134 713545 1612534 1121372 2344097 138271 267043 440580
+s0t4 gen ['0x9cb0161b'] n [47]
+== RQ_AT=1920 RQ_AT1=1984
+npu/r6p/build-b/radxa3w/image.img: 21368 bytes, crc32 c104397b, len 0x5378, 48 words to write
+upload checksum 2e1495b4, want c104397b
+== RQ_AT=2944 RQ_AT1=3008
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/352080694220/scratchpad/npu/mkup.py", line 9, in <module>
+    b = open(sys.argv[4], "rb").read()
+        ^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/s/352080694220/scratchpad/npu/stash.img'
+== RQ_AT=3968 RQ_AT1=4032
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/352080694220/scratchpad/npu/mkup.py", line 9, in <module>
+    b = open(sys.argv[4], "rb").read()
+        ^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/s/352080694220/scratchpad/npu/stash.img'
+== RQ_AT=4992 RQ_AT1=5056
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/352080694220/scratchpad/npu/mkup.py", line 9, in <module>
+    b = open(sys.argv[4], "rb").read()
+        ^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/s/352080694220/scratchpad/npu/stash.img'
+== RQ_AT=6016 RQ_AT1=6080
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/352080694220/scratchpad/npu/mkup.py", line 9, in <module>
+    b = open(sys.argv[4], "rb").read()
+        ^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/s/352080694220/scratchpad/npu/stash.img'
+== RQ_AT=7040 RQ_AT1=7104
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/352080694220/scratchpad/npu/mkup.py", line 9, in <module>
+    b = open(sys.argv[4], "rb").read()
+        ^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/s/352080694220/scratchpad/npu/stash.img'
+== RQ_AT=8064 RQ_AT1=8128
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/352080694220/scratchpad/npu/mkup.py", line 9, in <module>
+    b = open(sys.argv[4], "rb").read()
+        ^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/s/352080694220/scratchpad/npu/stash.img'

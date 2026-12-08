@@ -675,7 +675,11 @@ rq_next:
         .global g_rqx
         .global g_rqx1
         .global g_rqs
+        .balign 0x10000                         // LAB: where the digits lie within 64 KiB
+        .space  0x6e00                          // sets how well the caches keep them beside
 g_rqx:  .space  (BATCH / 4 << RQ_QUAD) + 64     // the digits, and the last turn's reach
+        .balign 0x2000                          // the weights. Measured on the board: a
+        .space  0x1fc0                          // prompt is 12% slower 4 KiB from here.
 g_rqx1: .space  (2 << RQ_QUAD - 2) + 64         // one or two vectors' own
 g_rqs:  .space  4 * BATCH                       // each vector's scale,
         .space  4 * BATCH                       // and (g_rqk) what quantises it

@@ -1,11 +1,11 @@
 #!/bin/bash
 # soak_g.sh CYCLES: lab tree npu/r6 (two-stage output layer) with shipped arithmetic in the layers (RQ_MIN_N=99,
-# reference tokens) and with row-scaled prompt batches (RQ_MIN_N=2, expectations npu/fin2). Each: build, upload, then
+# reference tokens) and with row-scaled prompt batches (RQ_MIN_N=2, expectations npu/fin2) or every batch (RQ_MIN_N=1, npu/fin3). Each: build, upload, then
 # per cycle 100 benches, the long reply and the five prompts, every reply compared with the expected tokens.
 S=/tmp/claude-1000/s/352080694220/scratchpad
 cd $S || exit 1; CY=$1
-for cfg in "99 0xc3cb7bce 0x657c6a40 ref" "2 0x816384da 0x78b40a04 fin2"; do
-  set -- $cfg; N=$1; BC=$2; LC=$3; W=$4; P=g$N
+for cfg in "99 0xc3cb7bce 0x657c6a40 ref192" "2 0x816384da 0x78b40a04 fin2" "1 0x9cb0161b 0xd10954f9 fin3"; do
+  set -- $cfg; N=$1; BC=$2; LC=$3; W=$4; P=n$N
   echo "== RQ_MIN_N=$N build and upload $(date +%T)"
   DEFS="RQ_MIN_N=$N" npu/board.sh r6 ${P}u 1 > soakg-$N-up.out 2>&1; cat soakg-$N-up.out
   grep -q "$BC" soakg-$N-up.out || { echo "STOP: upload or first bench failed"; exit 1; }
