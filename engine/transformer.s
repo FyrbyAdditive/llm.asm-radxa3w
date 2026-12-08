@@ -219,6 +219,7 @@ fn model_init
         ldr     x2, [x20, #CTX_VOCAB]
         ldr     x3, [x20, #CTX_DIM]
         bl      head2_init
+        bl      par_head2_rows
         .endif
         mov     x0, #0
 9:      pop2    x23, x24

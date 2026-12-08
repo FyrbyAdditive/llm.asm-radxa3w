@@ -218,6 +218,19 @@ fn par_head2
         ldp     x29, x30, [sp], #96
         ret
 
+// LAB: void par_head2_rows(void)
+// The coarse copy's rows, after head2_init.
+fn par_head2_rows
+        adrl    x9, g_h2
+        ldr     x2, [x9]                        // N: its fours of rows
+        lsr     x2, x2, #2
+        mov     x0, #0
+        mov     x1, #0
+        mov     x3, #1 << 37
+        mov     x4, #1
+        mov     x5, #0
+        b       run
+
 // quant: quantise x25 vectors of x24 values at x21, x26 bytes apart.
 quant:  str     x30, [sp, #-16]!
 q_begin:
@@ -317,7 +330,8 @@ share:  adrl    x9, g_pool
         mov     x3, x4
         b.hi    quant_x                         // (x, vector, first, last)
         b       attn_range                      // (kv_base, pos, first, last)
-4:      tbnz    x12, #36, 8f
+4:      tbnz    x12, #37, 9f
+        tbnz    x12, #36, 8f
         tbnz    x12, #35, 7f
         tbnz    x12, #32, 5f
         tst     x12, #3 << 33
@@ -358,6 +372,10 @@ share:  adrl    x9, g_pool
         ldr     x2, [x9, #8]
         ldr     x3, [x9, #24]
         b       matmul_list
+9:      mov     x0, x3                          // and its coarse copy's rows, once:
+        mov     x1, x4                          // (q0, q1, thread)
+        mov     x2, x14
+        b       head2_rows
 3:      add     x0, x0, x3, lsl #4
         add     x1, x1, x3, lsl #4
         sub     x2, x4, x3

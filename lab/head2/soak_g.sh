@@ -5,7 +5,7 @@
 S=/tmp/claude-1000/s/352080694220/scratchpad
 cd $S || exit 1; CY=$1
 for cfg in "99 0xc3cb7bce 0x657c6a40 ref192" "2 0x816384da 0x78b40a04 fin2" "1 0x9cb0161b 0xd10954f9 fin3"; do
-  set -- $cfg; N=$1; BC=$2; LC=$3; W=$4; P=n$N
+  set -- $cfg; N=$1; BC=$2; LC=$3; W=$4; P=v$N
   echo "== RQ_MIN_N=$N build and upload $(date +%T)"
   DEFS="RQ_MIN_N=$N" npu/board.sh r6 ${P}u 1 > soakg-$N-up.out 2>&1; cat soakg-$N-up.out
   grep -q "$BC" soakg-$N-up.out || { echo "STOP: upload or first bench failed"; exit 1; }

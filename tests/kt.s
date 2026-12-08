@@ -415,6 +415,16 @@ h_head2:                                        // a0 E, a1 gain, a2 x, a3 N, a4
         ldr     x3, [x19, #A4]
         adrl    x4, h2mem
         call    head2_init
+        mov     x0, #0                          // the coarse copy in two shares
+        ldr     x1, [x19, #A3]
+        lsr     x1, x1, #3
+        mov     x2, #0
+        call    head2_rows
+        ldr     x0, [x19, #A3]
+        lsr     x1, x0, #2
+        lsr     x0, x0, #3
+        mov     x2, #1
+        call    head2_rows
         buf     x0, A2                          // quantised as for the kernel,
         mov     x1, #0
         mov     x2, #0

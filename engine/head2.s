@@ -30,7 +30,9 @@
 //
 //   u64  head2_size(u64 N, u64 K)        bytes of memory head2_init needs
 //   void head2_init(const void *E, const float *gain, u64 N, u64 K, void *mem)
-//                      E: the output layer as filed, N rows of K. One core.
+//                      E: the output layer as filed, N rows of K
+//   void head2_rows(u64 q0, u64 q1, u64 thread)
+//                      then: the coarse copy of fours of rows q0 up to q1
 //   void head2_prep(void)                after the 15-bit quantising (the
 //                                        digits of a vector alone, rowq.s)
 //   void head2_range(float *out, u64 q0, u64 q1, u64 thread)
@@ -128,29 +130,19 @@ fn head2_size
 
 // ----------------------------------------------------------------------------
 // void head2_init(const void *E, const float *gain, u64 N, u64 K, void *mem)
-// x19 the filed row, x20 gain, x21 N, x22 K, x23 g_h2, x24 row, x25 the
-// column order, x26 the row's four in the coarse copy, x27 their 80 bytes,
-// x28 the row at its row scale, rounded (g_h2w). s8 the row scale, s11 the
-// scale of the codes; sums of squares: d9 of W, d12 of W - C on the coded
-// columns, d13 on the kept.
+// The memory shared out and the order of the columns; head2_rows does the
+// rest. x20 gain, x21 N, x22 K, x23 g_h2, x24 marks, x25 the column order.
 // ----------------------------------------------------------------------------
 fn head2_init
-        stp     x29, x30, [sp, #-144]!
-        stp     x19, x20, [sp, #16]
-        stp     x21, x22, [sp, #32]
-        stp     x23, x24, [sp, #48]
-        stp     x25, x26, [sp, #64]
-        stp     x27, x28, [sp, #80]
-        stp     d8, d9, [sp, #96]
-        stp     d10, d11, [sp, #112]
-        stp     d12, d13, [sp, #128]
-        mov     x19, x0
+        stp     x20, x21, [sp, #-48]!
+        stp     x22, x23, [sp, #16]
+        stp     x24, x25, [sp, #32]
         mov     x20, x1
         mov     x21, x2
         mov     x22, x3
         adrl    x23, g_h2
         stp     x21, x22, [x23, #H2_N]
-        str     x19, [x23, #H2_E]
+        str     x0, [x23, #H2_E]
         lsr     x9, x21, #2                     // the memory, shared out
         lsl     x10, x22, #1
         add     x10, x10, #2 * H2_COLS
@@ -167,7 +159,7 @@ fn head2_init
         add     x4, x4, x21, lsl #2
         str     x4, [x23, #H2_PERM]
 
-        adrl    x24, g_h2t                      // mark the H2_COLS largest gains
+        adrl    x24, g_h2s                      // mark the H2_COLS largest gains
         mov     x9, #0
 1:      strb    wzr, [x24, x9]
         add     x9, x9, #1
@@ -207,17 +199,55 @@ fn head2_init
         add     w13, w13, #1
         cmp     w13, #2
         b.lo    5b
+        ldp     x24, x25, [sp, #32]
+        ldp     x22, x23, [sp, #16]
+        ldp     x20, x21, [sp], #48
+        ret
 
+// ----------------------------------------------------------------------------
+// void head2_rows(u64 q0, u64 q1, u64 thread)
+// x19 the filed row, x21 the row to stop at, x22 K, x23 g_h2, x24 row, x25
+// the column order, x26 the row's four in the coarse copy, x27 their 80 bytes,
+// x28 the thread's own 8 KiB: the row at its row scale, rounded; at 4096 what
+// each block is times; at 4608 the codes [256] and levels [16]. s8 the row
+// scale, s11 the scale of the codes; sums of squares: d9 of W, d12 of W - C on
+// the coded columns, d13 on the kept.
+// ----------------------------------------------------------------------------
+fn head2_rows
+        cmp     x0, x1
+        b.hs    26f
+        stp     x29, x30, [sp, #-144]!
+        stp     x19, x20, [sp, #16]
+        stp     x21, x22, [sp, #32]
+        stp     x23, x24, [sp, #48]
+        stp     x25, x26, [sp, #64]
+        stp     x27, x28, [sp, #80]
+        stp     d8, d9, [sp, #96]
+        stp     d10, d11, [sp, #112]
+        stp     d12, d13, [sp, #128]
+        adrl    x23, g_h2
+        ldr     x22, [x23, #H2_K]
+        ldr     x19, [x23, #H2_E]
+        ldr     x25, [x23, #H2_PERM]
         ldr     x26, [x23, #H2_P]
         ldr     x27, [x23, #H2_M]
-        adrl    x28, g_h2w
-        mov     x24, #0
+        lsl     x24, x0, #2
+        lsl     x21, x1, #2
+        add     x9, x22, x22, lsr #4
+        madd    x19, x24, x9, x19
+        lsl     x9, x22, #1
+        add     x9, x9, #2 * H2_COLS
+        madd    x26, x0, x9, x26
+        mov     x9, #80
+        madd    x27, x0, x9, x27
+        adrl    x28, g_h2s
+        add     x28, x28, x2, lsl #13
 10:     mov     x0, x19                         // the row at its row scale, rounded
         mov     x1, x28
         mov     x2, x22
         bl      rowq_row
         fmov    s8, s0
-        adrl    x13, g_h2r                      // and what each block is times, to
+        add     x13, x28, #4096                 // and what each block is times, to
         add     x10, x19, x22                   // be at that scale unrounded
         lsr     x12, x22, #5
 11:     ldr     h1, [x10], #2
@@ -250,7 +280,8 @@ fn head2_init
         b.ne    14f
         fmov    s11, #1.0
 
-14:     adrl    x12, g_h2t                      // for each rounded weight its code,
+14:     add     x12, x28, #4096                 // for each rounded weight its code,
+        add     x12, x12, #512
         adr     x13, k_mid                      // and the sixteen levels at this scale
         mov     x9, #-128
         mov     x10, #0
@@ -283,7 +314,7 @@ fn head2_init
         fmov    d9, xzr
         fmov    d12, xzr
         fmov    d13, xzr
-        adrl    x13, g_h2r
+        add     x13, x28, #4096
         sub     x17, x22, #H2_COLS
         lsr     x17, x17, #3
         mov     x0, x25
@@ -387,7 +418,7 @@ fn head2_init
         ldp     x21, x22, [sp, #32]
         ldp     x19, x20, [sp, #16]
         ldp     x29, x30, [sp], #144
-        ret
+26:     ret
 
 // ----------------------------------------------------------------------------
 // void head2_prep(void)
@@ -645,6 +676,4 @@ k_051:  .double 0.51
 g_h2:   .space  128
 g_h2l:  .space  8 * 64                          // each thread's largest lower limit
 g_h2d:  .space  2 * H2_MAXK + 64                // digits, coarse order: [K/8][h, l][8]
-g_h2t:  .space  H2_MAXK                         // init: marks; then codes [256], levels [16]
-g_h2w:  .space  H2_MAXK                         // init: a row at its row scale, rounded
-g_h2r:  .space  H2_MAXK / 8                     // init: a row's blocks' factors
+g_h2s:  .space  8 * 8192                        // init: marks; then each thread's own (head2_rows)
