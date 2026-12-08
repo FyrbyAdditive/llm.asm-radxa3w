@@ -500,3 +500,48 @@ So the rate that is 12% of prefill and 2.6% of decode faster computes wrongly wi
 So the memory itself takes 1560 MHz, and the port the chip reads it through does not follow: undivided, at 780 MHz, the board hangs at `board_init`'s write, and the only other choice the divider gives is half, 390 MHz, where decode is 9.29 tok/s against 12.56 with the DDR at 1332 MHz and the port at 666. The port's limit on this board is somewhere above 666 MHz and at or below 780. 1332 MHz memory with the port undivided stays. An image as built must not be booted from a card set to 1560 MHz: it hangs.
 
 *Open.* A DDR clock between the two, with the port undivided between 666 and 780 MHz, is not tried: Rockchip gives no blob for one, so `lp4_freq` would be a value its blob was not built for, and a blob that fails to train needs the card in a reader.
+
+**The NPU from our own code (8 Dec 2026).** Log: `tests/logs/2026-12-08-npu-lab.log`. Asked for by Tim Ellis. Nothing in the image touches the NPU: these are runs of a lab build, main's image plus a routine in `/bench` that works through a script left in RAM from U-Boot (register writes and reads, an NPU task from a register list with a one-second timeout, a CRC-32 of its output). The lab build and its tools are on the branch `lab/rowq`, in `lab/npu/`. Memory at 1332 MHz, cores at 1416 MHz. The first lab image trapped before it reached the NPU, from a wrong branch in the lab routine; that run is in the log too.
+
+*It runs.* With the domain powered and its bus active (the two writes of 7 Dec), a task starts with six writes to the sequencer at `0xFDE4_0000`, as the vendor driver does it: the list's address to `0x10`, its length (116 for 113 entries and a tail of four) to `0x14`, `0x300` to `0x20` and `0x24`, `0x7001` to `0x30`, 0 to `0x34`, then 1 and 0 to `0x08`. It is done when `0x2C` shows bit 8 or 9. No IOMMU is set up: the addresses in the list are physical, below 4 GB. Every result below was compared with the same sums on the host, as a CRC-32 of the whole output; the weights and vectors were bytes of the model as it lies in RAM.
+
+| What | Result |
+| --- | --- |
+| The list | Rockchip's 113 register writes, as traced on 7 Dec, with the values that follow the shape worked out from the seven traces and from the runs here |
+| Layouts | Vectors: plain, M rows of K int8. Results: plain, M rows of N int32. Weights: groups of 16 rows, and in a group the rows' 32-byte blocks in turn (`[N/16][K/32][16][32]`). Rockchip's header describes other layouts for the vectors and results; with these register values the NPU takes plain ones |
+| More than one vector | `0x3010` is (M - 1) << 16, `0x4038` is N/2 - 2 in both halves, `0x107C` is K/8, `0x1040` gives the vectors one of the buffer's eight 32 KiB banks for each 32 KiB of M x K and the weights the rest. Any of these wrong and the task never ends |
+| A task that never ends | The NPU takes no further task. Its two resets (`0xFDD2_0408`, bits 11 and 12, set and cleared) bring it back |
+| Rows in one task | 8192 runs, 12288 does not |
+| Several tasks from one start | A list's tail can name the next list (its address at `0x10`, 116 at `0x14`, both with target `0x0101`) and `0x30` the number of tasks. A list that names itself ran 2962 times in a row |
+| Its clock | U-Boot leaves 600 MHz. With `CRU_CLKSEL_CON07` switched to the half divider, 800 MHz by the clock tree, every time was the same to 0.2% |
+
+*How fast.* One task, the mean of 5 or 10; the cores idle.
+
+| Vectors x K, weights K x N | Time | Weights read per second |
+| --- | --- | --- |
+| 1 x 64, 64 x 32 | 2.9 us, with the six writes and the wait | |
+| 1 x 1024, 1024 x 3072 (3 MB) | 0.714 ms | 4.4 GB |
+| 2, 4, 8 x 1024, the same weights | 0.728, 0.751, 0.775 ms | |
+| 16, 32, 64 x 1024, the same weights | 0.853, 1.020, 1.38 ms | 3.7, 3.1, 2.3 GB |
+| 1 and 16 x 1024, 1024 x 6144 | 1.43 and 1.70 ms | 4.4 and 3.7 GB |
+| 16 and 32 x 2048, 2048 x 1024 (2 MB) | 0.541 and 0.617 ms | |
+| 8, 16, 32 x 3072, 3072 x 1024 (3 MB) | 0.749, 0.796, 0.888 ms | |
+| 2 x 3072, 3072 x 3072 (9.4 MB) | 2.15 ms | 4.4 GB |
+
+So the NPU reads weights at 4.4 GB/s whatever its clock, and a further vector over the same weights costs it almost nothing: 32 vectors take 1.4 times as long as one. The cores' kernel reads weights at about 7 GB/s for one vector, and each further vector of a prompt batch costs it 0.4 of the first.
+
+*Beside the cores.* The NPU ran the 9.4 MB task over and over while `/bench` ran:
+
+| | Cores alone | NPU alone | Both |
+| --- | --- | --- | --- |
+| Prefill (tok/s) | 21.69 | | 20.19 |
+| Decode (tok/s) | 12.56 | | 8.48 |
+| NPU, weights read (GB/s) | | 4.4 | 3.7, over the 7.6 s of the bench |
+
+Decode alone reads about 7.1 GB/s. With the NPU beside it the cores read about 4.8 GB/s and the NPU 3.7: 8.5 GB/s together, a fifth more than the cores get alone.
+
+*What it could do.* Nothing that keeps the reference tokens. The NPU returns one integer sum for a row. The shipped arithmetic, upstream's, converts eight sums of four products to float in each 32-weight block, each with the block's scale, so the NPU would have to return as many numbers as there are weights. With the row-scaled weights that are set aside (one scale a row, on `lab/rowq`), its sum is the row's result, the same integer the cores' row-scaled kernel computes:
+
+- For the prompt, the NPU alone would take the matmuls of a batch of 8 tokens (16 digit vectors) in about 115 ms, of 16 tokens in about 135 ms, where the cores' row-scaled kernel takes an estimated 110 ms for 8 tokens. Sharing each matrix between the two, an estimate of 75 to 100 tok/s against 49.9 for the cores' row-scaled kernel and 21.7 for main. Not built.
+- For decode, the fifth more memory is an estimate of 14 to 15 tok/s against 12.56, also with row-scaled weights only. Not built.
+
