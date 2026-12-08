@@ -85,7 +85,15 @@ The row-scaled layers and the NPU (8 Dec 2026, design decision D11) added 5,856 
 
 ## Speed
 
-Not a result for the board. For orientation only, the image under KVM on the development machine decodes at roughly 90 to 115 tok/s on 4 cores and 23 tok/s on 1.
+On the board, 8 Dec 2026: the same prompt (25 tokens, "Explain how a CPU cache works in 3 concise sentences."), the same model file, four threads. Details and conditions are in the log below, "Against Linux on the same board".
+
+| | Cores | Prompt, tok/s | Decode, tok/s |
+| --- | --- | --- | --- |
+| This image (tag `npu`) | 1416 MHz, 1.000 V | 96.7 | 13.2 |
+| The reference engine under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 8.9 | 6.6 |
+| The same, cores held to 1416 MHz | 1416 MHz, 0.925 V | 8.3 | 6.1 |
+
+Memory ran at 1332 MHz in all three. The image answers the prompt's first token after 0.26 s where the Linux engine takes 2.8 s, and then generates twice as fast.
 
 ## Log
 
@@ -652,3 +660,43 @@ The check image, in which the cores compute every row and each of the NPU's resu
 So main gives what the lab build gave (96.7 and 13.2), with the two-stage output layer in the same image, and its reply on the board is the host build's recording byte for byte. Before D11, on the same clocks: 21.7 tok/s for the prompt and 12.56 for decode.
 
 Not run on the board: the other four reference prompts, a prompt longer than one batch, a console conversation, and the NPU's give-up path (it has never failed to answer).
+
+**Against Linux on the same board (8 Dec 2026, 18:15).** Log: `tests/logs/2026-12-08-npu-main.log`, from `RUN linux1`; the runs are between `LB-START` and `LB-DONE` for `L1`, `L2-t3` and `L3-1416`. Asked for by Tim Ellis. Nothing in the tree changed.
+
+*What ran.* The card's own system, Radxa's Debian 12 with kernel 6.1.84-10-rk2410, booted from the same card, and on it the reference Linux engine: jpr5/llm.asm@251f38d, `aarch64/`, its default fast build, a 64,312-byte static program with no libc (SHA-256 `78b87e10...403b`). It is the engine this port started from, and by its authors' own tables it is level with or ahead of llama.cpp on Arm servers; that is their measurement, not ours. It read `/llm/model.asmbin`, the file our image runs. The command, the bench prompt with the reference's settings:
+
+```
+./asm-llm -m /llm/model.asmbin -t 4 -n 64 --print-tokens -p "Explain how a CPU cache works in 3 concise sentences."
+```
+
+It chose its kernel `r2pf512` for the Cortex-A55 by itself. The first run, which had to read the model from the card, gave the same figures as the later ones, so the engine's own timing does not include loading. The clocks were sampled 3 s into each run, in decode.
+
+| Run | Linux settings | Cores under load | Memory under load | Prompt, tok/s | Decode, tok/s | Temperature |
+| --- | --- | --- | --- | --- | --- | --- |
+| `L1`, 6 runs | As it comes: `ondemand`, `dmc_ondemand`, 4 threads | 1800 MHz, 1.050 V | 1332 MHz | 8.83 to 8.93 | 6.54 to 6.60 | 38 °C at the start, 56 °C by the sixth |
+| `L2-t3`, 4 runs | The same, 3 threads (the engine's own default for 4 cores) | 1800 MHz, 1.050 V | 1332 MHz | 8.33 to 8.46 | 6.14 to 6.25 | to 58 °C |
+| `L3-1416`, 5 runs | `scaling_max_freq` 1416000, 4 threads | 1416 MHz, 0.925 V | 1332 MHz | 8.23 to 8.30 | 6.06 to 6.12 | 56 to 57 °C |
+
+All 15 replies were the same 63 tokens, the ones this build of the engine gives on the development machine.
+
+*Against the image* (run `m1s` above: 30 benches, prompt 96.51 to 96.76 tok/s, decode 13.18 to 13.21, cores at 1416 MHz and 1.000 V, memory at 1332 MHz):
+
+| Compared with | Prompt | Decode |
+| --- | --- | --- |
+| Linux as it comes (`L1`) | 10.9 times as fast | 2.0 times |
+| Linux at the image's core clock (`L3-1416`) | 11.7 times | 2.2 times |
+
+For the 25-token prompt that is 0.26 s before the first token where Linux takes 2.8 s.
+
+*What the difference is, and is not.* Linux itself costs little: the first image that ran on this board, the plain port of the same arithmetic, gave 7.55 and 5.53 tok/s at 1416 MHz with the memory at 1056 MHz, about where the Linux engine is with the memory at 1332. The rest was gained after that, and it is in this log: the memory port's clock undivided and the memory at 1332 MHz under our own control, a decode step's rows shared out by memory bank, the prompt taken in batches, the output layer in two stages, and the layers row-scaled and shared with the NPU. Some of these need no operating system to be absent; some (the bus dividers, the NPU driven from a register list) are things Radxa's kernel does not do.
+
+*Not like for like, and to be read with the figures.*
+
+- The replies differ. The Linux engine computes upstream's arithmetic and gave 63 tokens; the image computes the layers row-scaled (D11) and gave 47. Rates are per token, so they compare; the texts do not.
+- The Linux engine uses the four cores only, and takes prompt tokens one at a time. No program was run under Linux that uses the NPU for this model.
+- Linux runs the cores at 1.050 V and 1800 MHz, which this image does not use (1608 MHz at 1.050 V did not hold under it; entry above). Linux reads the temperature and the image cannot.
+- Linux's memory clock follows load: 324 MHz idle, 1332 MHz within the first seconds of a run.
+
+*Not run.* llama.cpp: the board's Linux has no network and no `cmake`, so it needs a build and a GGUF of the model put on the card. Our own engine as a Linux program on the board. Power drawn, under either.
+
+*How it was done, for a repeat.* The board came up in Linux, was logged into on the serial console, and the program and a 15-line script were sent down that console as hex lines with a CRC each (`put.py`, `r.py`, `lb.sh`, `lin.py`, kept outside this repository in `llm.asm-refs/linux-bench/`). Hex, because the first try in base64 happened to spell `fiq`, which drops Rockchip's console into its kernel debugger; `console` leaves it, and that episode is in the log. `/home/radxa/asm-llm` and `/home/radxa/lb.sh` are still on the card.
