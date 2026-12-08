@@ -579,3 +579,25 @@ Where the 258.6 ms of the 25-token prompt go (`n7q1`): the matmuls shared by cor
 *Decode.* With decode steps row-scaled too and sharing each matrix with the NPU (two vectors a task, 5,600 tasks a `/bench`), 13.2 tok/s against 12.56. The reply is then a third one: 47 tokens, equal to the host build's with the same arithmetic.
 
 *What adopting it would take.* A decision that replies may differ from the reference tokens (the row-scaled weights; set aside on 8 Dec). Recorded exceptions to the design rules: a second matmul path and a device with no test double (rule 3), a register list of 113 values traced from Rockchip's closed library in the image (rules 1 and 7), and results that can only be verified on the board (rule 8). `npu.s` is 2,656 bytes with the list, and its hooks in the pool and the kernel a few hundred more; the lab image with the row-scaled kernel and the NPU is 24,020 bytes against main's 17,860. Fixed addresses in the low bank for its buffers, which the lab build takes without asking the memory map; start-up converts another 420 MB, not timed.
+
+**Decided: the NPU and row-scaled weights, for the prompt and for decode (8 Dec 2026, night).** Decided by Tim Ellis on 8 Dec 2026, in these words: "log the different paths and the one we are taking - which is 'the same, decode steps through the NPU too' then tag and make it so". The tag `npu-chosen` marks this entry; the code follows it on main. The paths that were open, all measured on this board with memory at 1332 MHz and the cores at 1416 MHz, `/bench`:
+
+| # | Path | Prompt (tok/s) | Decode (tok/s) | Replies | Where it stands |
+|---|---|---|---|---|---|
+| 1 | Upstream's arithmetic throughout, the output layer in two stages (main up to this entry; tags `head2`, `ddr1332-kept`) | 21.7 | 12.56 | The oracle's tokens | Left behind by this decision. Kept as the verification build of the engine |
+| 2 | Prompt batches row-scaled, on the cores | 49.9 | 12.55 | Not the oracle's | Set aside on 8 Dec (earlier entry); `lab/rowq` |
+| 3 | Every matmul of the layers row-scaled, on the cores | 49.9 | 12.75 | Not the oracle's | The same. What QEMU and the host tests run under path 6, having no NPU |
+| 4 | Path 2 with the NPU sharing each matmul, batches up to 16 tokens | 79.9 | 12.55 | Path 2's | Lab run `n7a1` |
+| 5 | Path 2 with the NPU, batches up to 32, the split adapting | 96.3 to 96.7 | 12.56 | Path 2's | Lab runs `n7p1`, `n7t2` |
+| 6 | **Path 3 with the NPU: the prompt and decode steps both shared with it** | **96.5 to 96.7** | **13.17 to 13.20** | Path 3's | **Chosen.** Lab run `n7r1` |
+
+Tried for speed on the way and closed: memory at 1560 MHz (trains, decodes at 9.29 tok/s), the cores at 1608 MHz and 1.050 V (a wrong reply and a hang), the NPU with upstream's arithmetic (it returns one sum a row, where that arithmetic needs one for every four weights).
+
+What path 6 gives up, knowingly:
+
+- *The oracle's tokens.* Replies differ from the reference engine's after a few tokens. Measured earlier against the same weights with float activations, on 1,743 positions: upstream's arithmetic is 0.0013 nats of KL divergence from that and picks another top token at 1.15% of positions; every matmul row-scaled, 0.0030 and 2.01%; for scale, the weights rounded to 7 bits, 0.0053 and 3.04%. The model, its file and its weights' first rounding are unchanged; the layers' weights are rounded a second time, to one scale a row, when the image starts.
+- *An outside reference for whole replies.* What stands in its place: the engine with upstream's arithmetic in every matmul still matches the oracle byte for byte (a verification build, as `EXACT=1` is for the kernel); the row-scaled kernel matches a numpy statement of its arithmetic byte for byte; whole replies are compared with recordings of this arithmetic made on the host; and on the board a check build compares every NPU result with the cores'.
+- *A test double for all of it.* QEMU has no NPU. Under QEMU and in the host tests the cores compute every row, which gives the same bits.
+
+The exceptions to the design rules this needs are recorded as D11 in `docs/DESIGN.md`.
+

@@ -22,19 +22,20 @@ These are the places where this design departs from the plan, or where the plan 
 | D9 | How many cores are there, and how are they started? (Added in review.) | Discover them, as upstream does from the ACPI MADT: read every `/cpus` node and the `/psci` method from the device tree. Up to 64 cores; no core count, `CPU_ON` target or PSCI conduit is assembled in. | Upstream's SMP works on whatever machine it boots on and reports detected and online cores separately. The same image then runs on the board's 4 cores and on QEMU at any `-smp`. |
 | D8 | QEMU 8.2.2 (Ubuntu 24.04) gives `virt` one PL011, even with two `-serial` options. | Use the plan's fallback in M4: assemble with the console and the LLM port swapped onto the single UART. | Building a newer QEMU would be a host dependency for one test path. |
 | D10 | The output layer is the largest matmul of a decode step, and a greedy pick needs only its largest logit. May the image hold a second, coarse copy of that one matrix and a second inner loop to read it? (Added 8 Dec 2026, after measuring it on the board.) | Yes, for a greedy pick only (`engine/head2.s`). Accepted by Tim Ellis, 8 Dec 2026. | Decode goes from 11.33 to 12.56 tok/s and every reply keeps the oracle's tokens: the rows that could hold the largest logit are recomputed by the one kernel, so rule 8 is untouched. It is an exception to rule 3's "one matmul kernel": the first pass is a loop of its own. It costs 82 MiB of the arena, 1.3 s at boot and 3.5 KB of image. |
+| D11 | The layers' matmuls are nearly all of a prompt's time and most of a decode step's. May the image round the layers' weights a second time, to one scale a row, compute them with a kernel of its own, and share each matmul with the RK3566's NPU? (Added 8 Dec 2026, after measuring six paths on the board: `docs/RADXA3W.md`, "Decided: the NPU and row-scaled weights".) | Yes: path 6 of that entry. Decided by Tim Ellis, 8 Dec 2026. | The prompt goes from 21.7 to 96.7 tok/s and decode from 12.56 to 13.2. It ends rule 8's byte-for-byte match of whole replies with the reference engine: replies are this arithmetic's own. It is an exception to rule 3 (a second kernel for the layers, `engine/rowq.s`, and a device with no test double, `npu.s`), and to rules 1 and 7 in one place: the NPU's task is a list of 113 register values traced from Rockchip's closed library, data that cannot be rewritten, only credited. What replaces the lost check is in section 12. It costs 840 MiB of memory for two more copies of the layers' weights, and their conversion at start-up. |
 
 ## 2. Rules
 
 The eight design rules, restated from the plan. They outrank convenience; when one conflicts with a shortcut, work stops and a person decides.
 
-1. **Pure assembly.** A64 only. Nothing third-party is linked in.
+1. **Pure assembly.** A64 only. Nothing third-party is linked in. One exception (D11): the register values of the NPU's matmul task, traced from Rockchip's library, are a table in the image.
 2. **Size is a tracked number.** 40 KB stripped. Every milestone reports it per file.
-3. **One of everything.** One board (plus QEMU `virt` as a test double chosen at assemble time), one model format, one matmul kernel in the shipped image, no run-time feature selection. One exception, decided by a person (D10): the output layer's coarse first pass for a greedy pick. Every logit that can matter still comes from the one kernel.
+3. **One of everything.** One board (plus QEMU `virt` as a test double chosen at assemble time), one model format, one matmul kernel in the shipped image, no run-time feature selection. Two exceptions, each decided by a person. D10: the output layer's coarse first pass for a greedy pick; every logit that can matter still comes from the one kernel. D11: the layers' matmuls have a kernel of their own for row-scaled weights, and on the board the NPU computes a share of their rows.
 4. **Direct calls.** No syscall emulation, no interface structs, no adapter layers.
 5. **Upstream's machine model.** Identity map with large blocks, interrupts masked, everything polled, a bump arena, a spin-barrier thread pool.
 6. **One file per concern**, mirroring upstream.
 7. **Ported means rewritten**, credited in the file header and `NOTICE`.
-8. **Hard numerical verification.** Verification code lives in `tests/`, never in the image.
+8. **Hard numerical verification.** Verification code lives in `tests/`, never in the image. Since D11 the shipped arithmetic is not the reference engine's: the verification build of the engine matches the reference byte for byte, and the shipped kernels are each verified against a statement of their own arithmetic (section 12).
 
 ## 3. Conventions
 
