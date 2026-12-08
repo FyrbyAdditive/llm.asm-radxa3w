@@ -544,6 +544,38 @@ Decode alone reads about 7.1 GB/s. Beside the two-vector task the cores read abo
 
 *What it could do.* Nothing that keeps the reference tokens. The NPU returns one integer sum for a row. The shipped arithmetic, upstream's, converts eight sums of four products to float in each 32-weight block, each with the block's scale, so the NPU would have to return as many numbers as there are weights. With the row-scaled weights that are set aside (one scale a row, on `lab/rowq`), its sum is the row's result, the same integer the cores' row-scaled kernel computes:
 
-- For the prompt, the NPU alone would take the matmuls of a batch of 8 tokens (16 digit vectors) in about 115 ms, of 16 tokens in about 135 ms, where the cores' row-scaled kernel takes an estimated 110 ms for 8 tokens. Sharing each matrix between the two, an estimate of 75 to 100 tok/s against 49.9 for the cores' row-scaled kernel and 21.7 for main. Not built.
-- For decode, the most the extra memory could give is 14 to 15 tok/s against 12.56, and the second run above says it may be nothing; also with row-scaled weights only. Not built.
+- For the prompt, the NPU alone would take the matmuls of a batch of 8 tokens (16 digit vectors) in about 115 ms, of 16 tokens in about 135 ms, where the cores' row-scaled kernel takes an estimated 110 ms for 8 tokens. Sharing each matrix between the two, an estimate of 75 to 100 tok/s against 49.9 for the cores' row-scaled kernel and 21.7 for main. Built since: 96.7, in the next entry.
+- For decode, the most the extra memory could give is 14 to 15 tok/s against 12.56, and the second run above says it may be nothing; also with row-scaled weights only. Built since: 13.2, in the next entry.
 
+**The NPU in prompt processing, on the lab branch (8 Dec 2026, evening).** Log: `tests/logs/2026-12-08-npu-lab.log`, runs `n7a1` to `n7t2`. Asked for by Tim Ellis ("lets try the prefill"). Nothing of it is on main: it is the top commit of `lab/rowq` (`npu.s`, `npu-list.inc`, and hooks in `smp.s`, `engine/rowq.s` and `kernel.s`), and it needs the row-scaled weights that were set aside, so its replies are that build's, not the reference tokens. Memory at 1332 MHz, cores at 1416 MHz.
+
+*What it does.* At start-up the NPU is powered and each layer's four matrices are kept a third time, 420 MB in the NPU's layout at `0x4000_0000`, below 4 GiB where it can read them. For a matmul over a batch of prompt tokens the NPU takes the matrix's first rows and the cores' row-scaled kernel the rest, at the same time. A token's two digits are two int8 vectors to the NPU, which returns their two integer sums for each row; the cores then convert those with the instructions their own kernel ends on. So a row's result is the same bits whoever computes it, and the split does not change a reply. The split looks after itself: each kind of matrix keeps, for each batch size, how many 64ths of its rows the NPU takes, one more after a matmul the NPU finished first and one fewer after one the cores did. If a task does not end within about 0.1 s the NPU is reset and left alone, and the cores compute its rows. Decode steps do not use it (in the builds measured first).
+
+*Checked.* A check build has the cores compute every row and compares each NPU result with theirs, bit for bit, over 25 prompts of 13 to 37 tokens and a `/bench`:
+
+| Build | Batch sizes | NPU tasks | Results compared | Different | Replies equal to the host build's |
+|---|---|---|---|---|---|
+| Batches up to 16 (`n7k2`) | 8 to 16 | 5,936 | 139,991,040 | 0 | 25 of 25 |
+| Batches up to 32 (`n7s1`) | 13 to 32 | 3,472 | 206,648,064 | 0 | 25 of 25 |
+
+In every other run named here the `/bench` reply was the host's row-scaled reply, and no task was lost. QEMU has no NPU, so none of this runs in the test double: the virt image and the host test driver are built without it and still give the row-scaled replies.
+
+*Measured.* `/bench`, a prompt of 25 tokens:
+
+| Build | Prompt (tok/s) | Decode (tok/s) |
+|---|---|---|
+| main | 21.7 | 12.56 |
+| Row-scaled prompt, cores only (earlier entry) | 49.9 | 12.56 |
+| With the NPU, batches up to 16 (13 + 12 tokens), 40 of 64 rows to the NPU | 79.9 | 12.55 |
+| With the NPU, one batch of 25, 40 of 64 | 88.5 | 12.57 |
+| The same, 46 of 64 | 95.2 | |
+| The same, the split adapting | 96.3 to 96.7 | 12.56 |
+| The same, decode steps through the NPU too (`n7r1`) | 96.5 to 96.7 | 13.17 to 13.20 |
+
+With a fixed split and batches up to 16, 28, 34, 40, 46, 52 and 58 of 64 rows gave 69.4, 76.8, 79.9, 76.7, 72.2 and 68.5 tok/s; with one batch of 25, 46, 50, 54 and 58 gave 95.2, 94.8, 92.2 and 89.8. A larger batch suits the NPU, which takes a further vector almost for nothing; raising the batch limit to 32 needed one table in the lab kernel sized by it. By prompt length, one batch each: 13 tokens 80.9 tok/s, 16 tokens 89.3, 21 tokens 93.4, 25 tokens 96.4, 32 tokens 99.7; 33 to 37 tokens, two batches, 88.1 to 89.6.
+
+Where the 258.6 ms of the 25-token prompt go (`n7q1`): the matmuls shared by cores and NPU 139.7 ms, waiting for the NPU after the cores 1.7, converting its sums 26.2, quantising the vectors 13.5; outside the matmuls, the q and k norms, rotation and cache copy 19.4, attention 19.0, SiLU 20.9, the two input norms 6.0, and about 12 for the embedding rows and the last token's output layer. The 59 ms of q/k, attention and SiLU are one small job per token on the pool, or one core alone; they have not been reworked.
+
+*Decode.* With decode steps row-scaled too and sharing each matrix with the NPU (two vectors a task, 5,600 tasks a `/bench`), 13.2 tok/s against 12.56. The reply is then a third one: 47 tokens, equal to the host build's with the same arithmetic.
+
+*What adopting it would take.* A decision that replies may differ from the reference tokens (the row-scaled weights; set aside on 8 Dec). Recorded exceptions to the design rules: a second matmul path and a device with no test double (rule 3), a register list of 113 values traced from Rockchip's closed library in the image (rules 1 and 7), and results that can only be verified on the board (rule 8). `npu.s` is 2,656 bytes with the list, and its hooks in the pool and the kernel a few hundred more; the lab image with the row-scaled kernel and the NPU is 24,020 bytes against main's 17,860. Fixed addresses in the low bank for its buffers, which the lab build takes without asking the memory map; start-up converts another 420 MB, not timed.
