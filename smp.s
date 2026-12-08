@@ -142,6 +142,14 @@ par_rowq0:
         mov     x25, x6
         mov     x26, x7
         mov     x28, x8
+        .ifdef  BOARD_RADXA3W                   // LAB: the NPU's share (npu.s)
+        mov     x0, #-1
+        bl      npu_mark
+        mov     x0, x23
+        mov     x1, x24
+        mov     x2, x25
+        bl      npu_plan
+        .endif
         bl      quant
         mov     x20, x25
 11:     tst     x20, #3                         // no vector: zeros
@@ -151,15 +159,88 @@ par_rowq0:
         bl      rowq_blank
         add     x20, x20, #1
         b       11b
-12:     adrl    x9, g_rqp
+12:
+        .ifdef  BOARD_RADXA3W
+        mov     x0, #0
+        bl      npu_mark
+        bl      npu_go                          // LAB: the NPU has the first x20 rows,
+        mov     x20, x0                         // the cores the rest
+        .ifdef  NPU_CHECK                       // (to check it: the cores have them all)
+        mov     x0, x22
+        mov     x1, x20
+        mov     x2, x25
+        mov     x3, x26
+        bl      npu_check0
+        adrl    x9, g_rqp
+        stp     x27, x28, [x9]
+        mov     x0, x19
+        mov     x1, x22
+        lsr     x2, x23, #3
+        .else
+        adrl    x9, g_rqp
+        add     x10, x27, x20, lsl #2
+        stp     x10, x28, [x9]
+        madd    x0, x20, x24, x19
+        add     x1, x22, x20, lsl #2
+        sub     x2, x23, x20
+        lsr     x2, x2, #3
+        .endif
+        .else
+        adrl    x9, g_rqp
         stp     x27, x28, [x9]
         mov     x0, x19
         mov     x1, x22
         lsr     x2, x23, #3                     // eights of rows
+        .endif
         orr     x3, x24, #1 << 32
         mov     x4, x25
         mov     x5, x26
         bl      run
+        .ifdef  BOARD_RADXA3W
+        mov     x0, #1
+        bl      npu_mark
+        cbz     x20, 14f
+        adrl    x9, g_rqp
+        stp     x27, x28, [x9]
+        bl      npu_wait
+        mov     x21, x0
+        mov     x0, #2
+        bl      npu_mark
+        cbnz    x21, 13f
+        .ifdef  NPU_CHECK
+        mov     x0, #0x3f400000                 // its sums apart (NPU_T, npu.s), and compared
+        lsl     x5, x20, #2
+        .else
+        mov     x0, x22                         // its sums into out, in fours of rows
+        mov     x5, x26
+        .endif
+        mov     x1, #0
+        lsr     x2, x20, #2
+        mov     x3, #1 << 38
+        mov     x4, x25
+        bl      run
+        .ifdef  NPU_CHECK
+        mov     x0, x22
+        mov     x1, x20
+        mov     x2, x25
+        mov     x3, x26
+        bl      npu_check1
+        .endif
+        mov     x0, #3
+        bl      npu_mark
+        b       14f
+13:
+        .ifndef NPU_CHECK
+        mov     x0, x19                         // it did not answer: its rows on the cores
+        mov     x1, x22
+        lsr     x2, x20, #3
+        orr     x3, x24, #1 << 32
+        mov     x4, x25
+        mov     x5, x26
+        bl      run
+        .endif
+14:
+        .endif
         ldp     x27, x28, [sp, #80]
         ldp     x25, x26, [sp, #64]
         ldp     x23, x24, [sp, #48]
@@ -330,7 +411,11 @@ share:  adrl    x9, g_pool
         mov     x3, x4
         b.hi    quant_x                         // (x, vector, first, last)
         b       attn_range                      // (kv_base, pos, first, last)
-4:      tbnz    x12, #37, 9f
+4:
+        .ifdef  BOARD_RADXA3W
+        tbnz    x12, #38, 10f
+        .endif
+        tbnz    x12, #37, 9f
         tbnz    x12, #36, 8f
         tbnz    x12, #35, 7f
         tbnz    x12, #32, 5f
@@ -381,6 +466,12 @@ share:  adrl    x9, g_pool
         sub     x2, x4, x3
         lsl     x2, x2, #2
         b       silu_mul                        // (gate, up, n)
+        .ifdef  BOARD_RADXA3W
+10:     mov     x1, x3                          // LAB: the NPU's sums: (out, q0, q1, n, stride)
+        mov     x2, x4
+        ldp     x3, x4, [x9, #POOL_N]
+        b       npu_fin
+        .endif
 1:      ret
 
 // ----------------------------------------------------------------------------

@@ -50,6 +50,11 @@
         .equ    RQ_MAXK, 4096
         .equ    RQ_QUAD, 15                     // log2 of four vectors' digits: 8 RQ_MAXK bytes
         .equ    RQ_THREADS, 8                   // threads that may quantise
+        .if     BATCH > 16
+        .equ    RQ_MSH, 8                       // log2 of a thread's maxima: 4 BATCH bytes or more
+        .else
+        .equ    RQ_MSH, 6
+        .endif
         .ifndef RQ_PF1
         .equ    RQ_PF1, 1024                    // a vector alone asks for its weights this far ahead (0: not)
         .endif
@@ -236,7 +241,7 @@ fn rowq_blank
 // ----------------------------------------------------------------------------
 fn rowq_max
         adrl    x9, g_rqm
-        add     x9, x9, x5, lsl #6
+        add     x9, x9, x5, lsl #RQ_MSH
         add     x0, x0, x1, lsl #6
         sub     x2, x2, x1
 1:      mov     x10, x0
@@ -276,7 +281,7 @@ fn rowq_scales
         mov     x12, #0
 1:      movi    v0.2d, #0
         mov     x13, #0
-2:      add     x14, x9, x13, lsl #6
+2:      add     x14, x9, x13, lsl #RQ_MSH
         ldr     s2, [x14, x12, lsl #2]
         str     wzr, [x14, x12, lsl #2]
         fmaxnm  s0, s0, s2
@@ -309,11 +314,17 @@ fn rowq_digits
         mov     x14, x1
         mov     x15, #0                         // vector
         adrl    x16, g_rqs + 4 * BATCH
+        adrl    x5, g_rqa                       // LAB: the NPU's copy, if it takes one
+        ldp     x5, x6, [x5]
 1:      ld1r    {v3.4s}, [x16], #4
         mov     x1, x15
         bl      slot
         lsl     x17, x12, #1
         madd    x11, x14, x17, x11
+        lsl     x7, x15, #1                     // its two lines of this vector
+        madd    x7, x7, x6, x5
+        add     x7, x7, x14, lsl #4
+        add     x8, x7, x6
         mov     x9, x0
         mov     x10, x2
 2:      ldp     q4, q5, [x9], #32
@@ -342,7 +353,10 @@ fn rowq_digits
         xtn2    v6.8h, v7.4s
         xtn     v4.8b, v4.8h
         xtn2    v4.16b, v6.8h
-        mov     d25, v24.d[1]
+        cbz     x5, 25f
+        str     q24, [x7], #16
+        str     q4, [x8], #16
+25:     mov     d25, v24.d[1]
         mov     d5, v4.d[1]
         str     d24, [x11]                      // eight columns: h, l
         str     d4, [x11, #8]
@@ -352,7 +366,20 @@ fn rowq_digits
         add     x11, x17, x12
         subs    x10, x10, #1
         b.ne    2b
-        add     x0, x0, x4
+        cbz     x5, 28f
+        sub     x9, x7, x2, lsl #4              // out of the caches, to memory
+        bic     x9, x9, #63
+26:     dc      cvac, x9
+        add     x9, x9, #64
+        cmp     x9, x7
+        b.lo    26b
+        sub     x9, x8, x2, lsl #4
+        bic     x9, x9, #63
+27:     dc      cvac, x9
+        add     x9, x9, #64
+        cmp     x9, x8
+        b.lo    27b
+28:     add     x0, x0, x4
         add     x15, x15, #1
         cmp     x15, x3
         b.lo    1b
@@ -651,6 +678,44 @@ fn rowq_range
         ldp     x29, x30, [sp], #160
         ret
 
+// ----------------------------------------------------------------------------
+// LAB: void rowq_fin(const s32 *C, float *out, u64 line, u64 q0, u64 q1,
+//                    u64 n, u64 stride)
+// Rows 4 q0 up to 4 q1 from their integer sums, computed elsewhere (npu.s):
+// C is [2 n] lines, `line` bytes apart, vector v's sums with its high digits
+// and then with its low. The arithmetic is rowq_range's; g_rqp says whether
+// out is set or added to.
+// ----------------------------------------------------------------------------
+fn rowq_fin
+        adrl    x9, g_rqp
+        ldp     x9, x16, [x9]
+        adrl    x12, g_rqs
+        add     x9, x9, x3, lsl #4
+        add     x0, x0, x3, lsl #4
+        add     x1, x1, x3, lsl #4
+        sub     x4, x4, x3
+1:      ldr     s4, [x12], #4                   // the vector's scale
+        mov     x11, x0
+        add     x10, x0, x2
+        mov     x13, x1
+        mov     x14, x9
+        mov     x15, x4
+2:      ldr     q0, [x11], #16
+        ldr     q1, [x10], #16
+        ldr     q6, [x14], #16
+        fin     0, 1, 6
+        cbz     x16, 3f
+        ldr     q16, [x13]
+        fadd    v0.4s, v16.4s, v0.4s
+3:      str     q0, [x13], #16
+        subs    x15, x15, #1
+        b.ne    2b
+        add     x0, x0, x2, lsl #1
+        add     x1, x1, x6
+        subs    x5, x5, #1
+        b.ne    1b
+        ret
+
 // rq_next: x22 = the first eight rows from x22 on, below x23, that are this
 // thread's: all of them, or with a thread below 4 those whose weights start
 // in its quarter. The memory has eight banks of 8 KiB in turn (docs), so
@@ -684,7 +749,9 @@ g_rqx1: .space  (2 << RQ_QUAD - 2) + 64         // one or two vectors' own
 g_rqs:  .space  4 * BATCH                       // each vector's scale,
         .space  4 * BATCH                       // and (g_rqk) what quantises it
         .balign 64
-g_rqm:  .space  64 * RQ_THREADS                 // [thread][vector] largest |x|
+g_rqm:  .space  RQ_THREADS << RQ_MSH            // [thread][vector] largest |x|
         .balign 64
         .global g_rqp
+        .global g_rqa
+g_rqa:  .space  16                              // LAB: the NPU's vectors and K, or 0 (npu.s)
 g_rqp:  .space  16                              // the matmul in hand: its row scales; 1 to add to out

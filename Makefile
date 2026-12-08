@@ -98,12 +98,12 @@ test-a55: $(T)/run $(T)/run-exact
 # kernel. Every platform file is also assembled with clang and compared.
 BOARD    ?= virt
 EXACT    ?= 0
-PLATFORM := boot fdt drivers runtime smp kernel serial
+PLATFORM := boot fdt drivers runtime smp kernel serial npu
 I        := $(BUILD)/$(BOARD)$(if $(filter 1,$(EXACT)),-exact)
 BOARDSYM := $(if $(filter radxa3w,$(BOARD)),BOARD_RADXA3W,$(if $(filter virt-llm,$(BOARD)),BOARD_VIRT_LLM,BOARD_VIRT))
 IMAGE_O  := $(PLATFORM:%=$(I)/%.o) $(ENGINE:%=$(I)/%.o)
 
-$(I)/%.o: %.s macros.inc board.inc engine/constants.inc
+$(I)/%.o: %.s macros.inc board.inc engine/constants.inc npu-list.inc
 	@mkdir -p $(I)/clang
 	$(AS) $(ASFLAGS) --defsym $(BOARDSYM)=1 $< -o $@
 	@$(CLANG) -Wa,-defsym,$(BOARDSYM)=1 $< -o $(I)/clang/$*.o

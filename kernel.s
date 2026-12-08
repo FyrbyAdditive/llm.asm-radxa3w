@@ -126,7 +126,12 @@ fn kernel_main
         cbz     x0, 2f
 1:      mov     x0, x9
         bl      fatal
-2:      bl      banner
+2:
+        .ifdef  BOARD_RADXA3W                   // LAB: the NPU (npu.s)
+        bl      npu_init
+        bl      npu_stats
+        .endif
+        bl      banner
 
         ldp     x9, x0, [x25, #O_LLM]           // the LLM port: frames, text or off
         cmp     x9, #'o'
@@ -208,6 +213,9 @@ bench:  str     xzr, [x25, #O_POS]
         adr     x0, s_bench
         mov     x1, #s_bench_end - s_bench
         bl      turn
+        .ifdef  BOARD_RADXA3W
+        bl      npu_stats                       // LAB
+        .endif
         b       repl
 help:   adr     x0, s_help
 say:    bl      con_puts

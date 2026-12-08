@@ -63,6 +63,7 @@
 
         .bss
         .balign 16
+        .global g_rqtab
 g_rqtab:        .space  16                      // the table, and the next matmul's number
         .text
 
@@ -380,6 +381,13 @@ fn forward_n
         str     xzr, [x9, #8]
         adr     x9, r_embed
         bl      each
+        .ifdef  PROF
+        cmp     x21, #RQ_MIN_N
+        b.lo    77f
+        mov     x0, #4
+        bl      npu_mark
+77:
+        .endif
 
         mov     x22, #0
 1:      ldr     x9, [x19, #CTX_N_LAYERS]
@@ -395,6 +403,13 @@ fn forward_n
 
         adr     x9, r_norm_in
         bl      each
+        .ifdef  PROF
+        cmp     x21, #RQ_MIN_N
+        b.lo    77f
+        mov     x0, #5
+        bl      npu_mark
+77:
+        .endif
         ldr     x1, [x19, #CTX_XB]              // q|k|v = W xb
         ldr     x2, [x19, #CTX_Q]
         ldp     x3, x9, [x19, #CTX_Q_DIM]
@@ -403,8 +418,22 @@ fn forward_n
         bl      matmul
         adr     x9, r_qk
         bl      each
+        .ifdef  PROF
+        cmp     x21, #RQ_MIN_N
+        b.lo    77f
+        mov     x0, #6
+        bl      npu_mark
+77:
+        .endif
         adr     x9, r_attn
         bl      each
+        .ifdef  PROF
+        cmp     x21, #RQ_MIN_N
+        b.lo    77f
+        mov     x0, #7
+        bl      npu_mark
+77:
+        .endif
         ldr     x1, [x19, #CTX_ATT_OUT]         // x += W_o att_out
         ldr     x3, [x19, #CTX_DIM]
         ldr     x4, [x19, #CTX_Q_DIM]
@@ -412,6 +441,13 @@ fn forward_n
 
         adr     x9, r_norm_post
         bl      each
+        .ifdef  PROF
+        cmp     x21, #RQ_MIN_N
+        b.lo    77f
+        mov     x0, #8
+        bl      npu_mark
+77:
+        .endif
         ldr     x1, [x19, #CTX_XB]              // gate|up = W xb
         ldr     x2, [x19, #CTX_GATE]
         ldr     x3, [x19, #CTX_HIDDEN]
@@ -420,6 +456,13 @@ fn forward_n
         bl      matmul
         adr     x9, r_silu
         bl      each
+        .ifdef  PROF
+        cmp     x21, #RQ_MIN_N
+        b.lo    77f
+        mov     x0, #9
+        bl      npu_mark
+77:
+        .endif
         ldr     x1, [x19, #CTX_GATE]            // x += W_down gate
         mov     x3, x25
         ldr     x4, [x19, #CTX_HIDDEN]
