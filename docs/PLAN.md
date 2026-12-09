@@ -36,7 +36,7 @@ Done means:
 The image is written in the spirit of upstream `02-baremetal-os`: as small and clean as it can be. Code may be ported in from elsewhere, but it is rewritten to these rules; the habits of the place it came from do not come with it.
 
 1. **Pure assembly.** A64 only, no C, no libc, no runtime dependencies. Nothing third-party is linked in. Beyond the board's boot firmware (R1), the SD card holds only our image, the model and one text file.
-2. **Size is a tracked number.** Budget: 40 KB stripped, against upstream's 27 KB on x86. Every milestone reports the size, and a change that adds bytes says what they buy.
+2. **Size is a tracked number.** The image is as small as it can be while giving the best performance without losing quality. There is no fixed limit. Every milestone reports the size, and a change that adds bytes says what they buy. (Reworded by Tim Ellis on 9 Dec 2026: "as minimal as possible to enable optimum performance without losing quality". Until then the rule named a budget of 40 KB stripped, against upstream's 27 KB on x86, and `docs/DESIGN.md` a line per file; those figures are estimates now, not limits, and nothing is reported as over them.)
 3. **One of everything.** One board, with QEMU `virt` as a test double chosen at assemble time. One model format (`.asmbin` v2, Qwen3 Q8\_0). One matmul kernel in the shipped image. No run-time feature selection, no config file, no option without a user. (Two exceptions were decided on 8 Dec 2026: the output layer's coarse first pass for a greedy pick, `docs/DESIGN.md` D10; and row-scaled weights for the layers, with a kernel of their own and the board's NPU taking a share of each matmul, D11.)
 4. **Direct calls.** The REPL calls the tokenizer and transformer as plain functions. No syscall emulation, no interface structs, no layer whose only job is to adapt another layer.
 5. **Upstream's machine model.** Identity map with large blocks, interrupts masked, everything polled, a bump arena, a spin-barrier thread pool. One exception since 9 Dec 2026: the LLM port's received bytes come by an interrupt (design decision D13, the hardening M8 names).
@@ -159,7 +159,7 @@ Bootargs on the `append` line select the mode: `llm_port=frames` (default), `tex
 
 ## Milestones
 
-Ten milestones, each ending in an acceptance check, a size report against the 40 KB budget, and a stop for review. Milestones 0 to 4 need only the Spark and are done; 5 onward need the board and a person at the bench.
+Ten milestones, each ending in an acceptance check, a size report, and a stop for review. Milestones 0 to 4 need only the Spark and are done; 5 onward need the board and a person at the bench.
 
 ### M0. Workstation, repository and oracle
 
@@ -173,7 +173,7 @@ Accept: references and vectors are stored under `tests/expected/`, and the hello
 
 ### M1. Design document, no code
 
-- Write `docs/DESIGN.md`: the eight rules, register and naming conventions, macro policy, file map, memory map, size budget per file.
+- Write `docs/DESIGN.md`: the eight rules, register and naming conventions, macro policy, file map, memory map, a size estimate per file.
 - Inventory every routine in upstream `shared/`: keep or drop, and which reference its A64 form is ported from.
 - Fix the serial protocol's byte layout.
 
@@ -236,7 +236,7 @@ Accept: a tok/s table sits in `docs/RADXA3W.md`, and the soak shows zero framing
 - Write `docs/RADXA3W.md` in upstream's README style: build, wiring, card layout, commands, protocol, size breakdown, verified and not-verified lists.
 - Package the card's files without the model, and open an issue upstream asking to be listed under Ecosystem.
 
-Stretch goals, each a separate decision against the size budget: an HDMI text console (VOP2 and HDMI transmitter drivers, then `fbcon.s` after upstream's); a USB keyboard; a UART chainloader for development; other Qwen3 sizes.
+Stretch goals, each a separate decision with its cost in bytes stated: an HDMI text console (VOP2 and HDMI transmitter drivers, then `fbcon.s` after upstream's); a USB keyboard; a UART chainloader for development; other Qwen3 sizes.
 
 ## Risks and decision gates
 
@@ -248,7 +248,7 @@ On the Pi the largest unknown was how 614 MiB of weights reach RAM. On this boar
 | --- | --- |
 | U-Boot loads `qwen3-0.6b-q8_0.asmbin` (614 MiB) to `0x1218_0000` and passes its range in the device tree | Expected to work: the load ends near `0x3878_0000`, well inside RAM on a 2 GB board. FAT reads of this size take tens of seconds. The image checks the model's header at boot; M6 adds a one-time check of the whole file against its SHA-256 from the host. |
 
-If it fails, stop and ask: the fallback is our own SD driver, a large cost against the size budget.
+If it fails, stop and ask: the fallback is our own SD driver, a large cost in bytes.
 
 ### Other risks
 

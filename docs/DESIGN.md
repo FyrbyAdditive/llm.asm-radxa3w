@@ -2,7 +2,7 @@
 
 Status: **reviewed 30 Nov 2026** as the design of `llm.asm-pi`; **reworked 6 Dec 2026** for the Radxa ZERO 3W; the reworked parts (sections 4, 5, 10, 11, 13 and the board's UART) were read against the source and the board's logs on 9 Dec 2026, by Claude at Tim Ellis's request, and corrected where they had fallen behind. What that reading found is in `docs/RADXA3W.md`, "Design review". The open decisions R1 to R4 are in [PLAN.md](PLAN.md). D1 to D8 were accepted as recommended, with one change from the review: SMP follows upstream properly (D9, section 6): cores are discovered from firmware tables, not assumed.
 
-This document fixes how the image is built before any of it is written: the rules, the conventions every file follows, the memory map, which routines are ported and from where, the serial protocol's bytes, and a size budget per file. [PLAN.md](PLAN.md) says what is built and in what order; this says how.
+This document fixes how the image is built before any of it is written: the rules, the conventions every file follows, the memory map, which routines are ported and from where, the serial protocol's bytes, and a size estimate per file. [PLAN.md](PLAN.md) says what is built and in what order; this says how.
 
 References were read from clones at `alesha-pro/llm.asm@31ec3af` ("upstream") and `jpr5/llm.asm@251f38d` ("jpr5").
 
@@ -31,7 +31,7 @@ These are the places where this design departs from the plan, or where the plan 
 The eight design rules, restated from the plan. They outrank convenience; when one conflicts with a shortcut, work stops and a person decides.
 
 1. **Pure assembly.** A64 only. Nothing third-party is linked in. One exception (D11): the register values of the NPU's matmul task, traced from Rockchip's library, are a table in the image.
-2. **Size is a tracked number.** 40 KB stripped. Every milestone reports it per file.
+2. **Size is a tracked number.** As small as it can be while giving the best performance without losing quality; no fixed limit (Tim Ellis, 9 Dec 2026, in place of a budget of 40 KB). Every milestone reports it per file, and a change that adds bytes says what they buy.
 3. **One of everything.** One board (plus QEMU `virt` as a test double chosen at assemble time), one model format, one matmul kernel in the shipped image, no run-time feature selection. Two exceptions, each decided by a person. D10: the output layer's coarse first pass for a greedy pick; every logit that can matter still comes from the one kernel. D11: the layers' matmuls have a kernel of their own for row-scaled weights, and on the board the NPU computes a share of their rows.
 4. **Direct calls.** No syscall emulation, no interface structs, no adapter layers.
 5. **Upstream's machine model.** Identity map with large blocks, interrupts masked, everything polled, a bump arena, a spin-barrier thread pool. One interrupt is the exception (D13).
@@ -487,11 +487,11 @@ The image as built is for a card as built: started from Radxa's own loader it fi
 
 These, with `EXACT`, `ROWQ` and `NPU_CHECK`, are the only uses of conditional assembly. `ROWQ=0` assembles `engine/transformer.s` as the verification engine, the layers through `par_matmul` in upstream's arithmetic; it is never in an image that ships. `NPU_CHECK=1` is the board's verification image (section 12). The NPU's code is assembled for `BOARD_RADXA3W` only, as the board's clock words are.
 
-## 11. Size budget
+## 11. Size
 
-Stripped bytes of `.text` plus `.rodata`. The estimates come from the sizes of the equivalent upstream and jpr5 objects, less what is dropped.
+Stripped bytes of `.text` plus `.rodata`. The estimates were made before the code was written, from the sizes of the equivalent upstream and jpr5 objects, less what is dropped. They are estimates and not limits (rule 2 as reworded on 9 Dec 2026); the measured sizes are in `docs/RADXA3W.md`, "Size".
 
-| File | Budget | Basis |
+| File | Estimate | Basis |
 | --- | --- | --- |
 | `boot.s` | 1,500 | |
 | `fdt.s` | 900 | |
@@ -507,10 +507,9 @@ Stripped bytes of `.text` plus `.rodata`. The estimates come from the sizes of t
 | `engine/head2.s` | 3,000 | Added 8 Dec 2026 (D10); measured, 2,936 |
 | `engine/rowq.s` | 2,900 | Added 8 Dec 2026 (D11); measured, 2,800 |
 | `npu.s` | 2,300 | Added 8 Dec 2026 (D11), board only; measured, 2,328, of which the register list is 968 and the check that its memory is free 96 (9 Dec 2026) |
-| **Total** | **32,600** | Without the Pi design's framebuffer console and SD driver |
-| **Budget** | **40,000** | 7,400 in reserve |
+| **Total** | **32,600** | Without the Pi design's framebuffer console and SD driver. Measured on 9 Dec 2026: 24,140 |
 
-For scale: upstream's x86 image is 27,164 bytes, and jpr5's Linux engine alone is 53,680. A file that exceeds its line reports why at the milestone review; the 40,000 total moves only by a person's decision.
+For scale: upstream's x86 image is 27,164 bytes, and jpr5's Linux engine alone is 53,680. Until 9 Dec 2026 the total had a budget of 40,000 and each file's estimate was a line to stay under. Tim Ellis replaced that with the rule as it now stands: "as minimal as possible to enable optimum performance without losing quality". What is asked of a change is that it says what its bytes buy.
 
 ## 12. Tests
 

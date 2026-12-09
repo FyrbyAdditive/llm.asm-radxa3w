@@ -182,7 +182,7 @@ test-serial-a55:
 # Bytes per file in the image (.text and .rodata), and the image itself.
 size: $(I)/image.img
 	@size $(IMAGE_O) | awk 'NR>1 {printf "%6d  %s\n", $$1, $$6}'
-	@wc -c $< | awk '{printf "%6d  image (budget 40000)\n", $$1}'
+	@wc -c $< | awk '{printf "%6d  image\n", $$1}'
 
 # Chat with the image in QEMU (KVM, 4 cores). Ctrl-A X leaves QEMU.
 run: $(I)/image.img

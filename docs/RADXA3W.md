@@ -2,7 +2,7 @@
 
 An SD card that boots a Radxa ZERO 3W (Rockchip RK3566, four Cortex-A55 cores) straight into a chat with **Qwen/Qwen3-0.6B**. There is **no operating system on it: no Linux, no C, no libc**. It is a port of [alesha-pro/llm.asm, 02-baremetal-os](https://github.com/alesha-pro/llm.asm/tree/main/02-baremetal-os) to this board, by way of the A64 engine in [jpr5/llm.asm](https://github.com/jpr5/llm.asm).
 
-- **24,140 bytes** of code and constants in the image, against a budget of 40,000, with 2.07 MiB of zeroed data beside them. Per file under [Size](#size).
+- **24,140 bytes** of code and constants in the image, with 2.07 MiB of zeroed data beside them. Per file under [Size](#size).
 - **96.7 tok/s** reading a 25-token prompt and **13.2 tok/s** writing the reply, on the four cores and the RK3566's NPU. llama.cpp under Radxa's Linux on the same board and model gave 37.2 and 6.4.
 - **About a minute** from power-on to the `asm-llm>` prompt, nearly all of it the boot loader reading the 614 MiB model from the card.
 - **Two ways in**: a chat prompt on the debug serial port, and a second serial port that carries a framed protocol for programs, with a Python client.
@@ -314,36 +314,29 @@ How it got there, from 4.96 and 3.72 tok/s at first light, is the log of 7 and 8
 
 ## Size
 
-Bytes of code and constants per file in the `BOARD=radxa3w` image, on 9 Dec 2026 (`make BOARD=radxa3w size`). The budget lines are the design's (`docs/DESIGN.md`, section 11).
+Bytes of code and constants per file in the `BOARD=radxa3w` image, on 9 Dec 2026 (`make BOARD=radxa3w size`). The rule is that the image is as small as it can be while giving the best performance without losing quality, with no fixed limit, and that a change which adds bytes says what they buy. For scale, upstream's x86 image is 27,164 bytes.
 
-| File | Bytes | Budget |
-| --- | --- | --- |
-| `boot.s` | 900 | 1,500 |
-| `fdt.s` | 1,065 | 900 |
-| `drivers.s` | 1,048 | 1,600 |
-| `runtime.s` | 692 | 1,800 |
-| `smp.s` | 1,444 | 1,100 |
-| `kernel.s` | 3,199 | 6,000 |
-| `serial.s` | 828 | 1,400 |
-| `engine/math.s` | 2,168 | 3,400 |
-| `engine/matmul.s` | 1,868 | 1,400 |
-| `engine/head2.s` | 2,936 | 3,000 |
-| `engine/rowq.s` | 2,800 | 2,900 |
-| `npu.s` | 2,328 | 2,300 |
-| `engine/tokenizer.s` | 436 | 800 |
-| `engine/transformer.s` | 2,408 | 4,500 |
-| **Image** | **24,140** | 40,000 |
+| File | Bytes |
+| --- | --- |
+| `boot.s` | 900 |
+| `fdt.s` | 1,065 |
+| `drivers.s` | 1,048 |
+| `runtime.s` | 692 |
+| `smp.s` | 1,444 |
+| `kernel.s` | 3,199 |
+| `serial.s` | 828 |
+| `engine/math.s` | 2,168 |
+| `engine/matmul.s` | 1,868 |
+| `engine/head2.s` | 2,936 |
+| `engine/rowq.s` | 2,800 |
+| `npu.s` | 2,328 |
+| `engine/tokenizer.s` | 436 |
+| `engine/transformer.s` | 2,408 |
+| **Image** | **24,140** |
 
 The image's zeroed data is 2,166,144 bytes more, none of it in the file. The `BOARD=virt` image has no NPU code and is 21,484 bytes; the board's check image (`NPU_CHECK=1`) is 24,460.
 
-Four files are over their lines, and Tim Ellis accepted the two that are over since D11 on 9 Dec 2026:
-
-- `fdt.s`, by 165: the property and node names it looks for are 150 bytes of strings.
-- `engine/matmul.s`, by 468: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes, and `matmul_list` and `dequant_x`, which the two-stage output layer calls, are 260.
-- `smp.s`, by 344: `par_rowq`, with the quantising jobs and the NPU's part of a matmul, is 440 of its bytes.
-- `npu.s`, by 28: the check that its memory is free is 96 bytes.
-
-What the larger additions cost: the two-stage output layer (D10) 3,504 bytes; the row-scaled layers and the NPU (D11) 5,856, of which `npu.s`'s register list is 968; the port's interrupt (D13) 248.
+What the larger additions bought and cost: the two-stage output layer (D10), 3,504 bytes, for decode at 12.56 tok/s where it was 11.33; the row-scaled layers and the NPU (D11), 5,856 bytes of which `npu.s`'s register list is 968, for a prompt at 96.7 tok/s where it was 21.7 and decode at 13.2; the port's interrupt (D13), 248 bytes, so that no received byte is lost while the model computes.
 
 ## Verified
 
@@ -1241,6 +1234,8 @@ The card's image is the tree's again. Still not done on a card: an edited `setti
 | `soak`, 1,000 requests | Pass: 608 s, no framing error; the same time as the polled image took on 9 Dec |
 | `llmserial.py bench`, 64 tokens | The console's 47-token reply; 96.80 and 13.05 tok/s (96.40 and 13.02 with the polled image on 8 Dec) |
 
-*Past the ring* (QEMU under KVM, the `virt-llm` image, by hand with a script that was not kept): 1, 2, 3, 6 and 20 copies of the largest GENERATE written at once during a generation, 2,057 to 41,140 bytes. One copy is answered BUSY. More than the ring holds is answered with one BAD_FRAME, and once with a BUSY as well; each generation ran to its DONE, a PING after it was answered READY, and the next request was served. That is the loss the design states for a host that outruns the ring; at 115200 baud a host cannot, since the longest time between two polls on the board, a batch of 32 prompt tokens, is a third of a second, 3,800 bytes.
+*Past the ring* (QEMU under KVM, the `virt-llm` image, by hand with a script that was not kept): 1, 2, 3, 6 and 20 copies of the largest GENERATE written at once during a generation, 2,057 to 41,140 bytes. One copy is answered BUSY. More than the ring holds is answered with one BAD_FRAME, and once with a BUSY as well; each generation ran to its DONE, a PING after it was answered READY, and the next request was served. That is the loss the design states for a host that outruns the ring; at 115200 baud a host should not be able to: by arithmetic, not measurement, a batch of 32 prompt tokens at the bench prompt's 96.7 tok/s is a third of a second between two polls, 3,800 bytes.
 
 So every received byte on the board now comes through the interrupt, and the speed is what it was. Not shown: that the polled image fails the new case on the board (it was not run against it), and this image from a card.
+
+**Rule 2 reworded (9 Dec 2026).** Tim Ellis: the 40 KB limit is not set in stone, and nothing is to be reported as over it; the guidance is "as minimal as possible to enable optimum performance without losing quality". `docs/PLAN.md` and `docs/DESIGN.md` now say that: no fixed limit, the per-file figures of the design's section 11 are estimates, and a change that adds bytes still says what they buy. `make size` no longer prints a budget, and the size table above has no budget column. Nothing in the build ever failed on size. The image is 24,140 bytes. Entries of this log from before today speak of files over their lines; they are left as written.
