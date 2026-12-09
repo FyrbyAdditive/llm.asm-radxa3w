@@ -204,7 +204,7 @@ Settings are words of `key=value` on the image's command line. On the card that 
 
 For example: `bootargs=threads=4 max_tokens=256 temp=0.7 seed=7`.
 
-On the board, the card's own `settings.txt` and one edited by hand (`bootargs=threads=4 max_tokens=5`) have been booted; `llm_baud=` at another rate and `llm_port=text` have run in QEMU only; `raw=1` and `single_turn=1` have had a smoke run.
+On the board, the card's own `settings.txt` and one edited by hand (`bootargs=threads=4 max_tokens=5`) have been booted, and `llm_port=text llm_baud=500000` from U-Boot's prompt; the framed protocol has run at 115200 baud only; `raw=1` and `single_turn=1` have had a smoke run.
 
 ## The port for programs
 
@@ -384,7 +384,7 @@ On the board, one Radxa ZERO 3W with 8 GB, at room temperature in open air. Each
 - Heat. Nothing reads the temperature; every run was at room temperature in open air, and the longest without a pause was 3 h 26 min, on an earlier image. The plan's 24-hour soak has not been run; Tim Ellis put it after all other work, if at all (9 Dec 2026).
 - The cause of one loss of power during a soak on 8 Dec 2026 (log, "The LLM port on the board"). It has not happened again.
 - The console and the port for programs in use at the same moment: QEMU 8.2.2 has one UART, and the board has been tested with one adapter, on one port at a time.
-- `llm_baud=` other than 115200, and `llm_port=text`, on the board.
+- The framed protocol at a baud rate other than 115200 on the board. (`llm_port=text` at 500,000 baud has run there.)
 - Serial bytes lost on a real wire: none were in 3,000 requests at 115200 baud; nothing provokes a loss.
 - The NPU's give-up path: it has never failed to answer.
 - `raw=1` and `single_turn=1` beyond a smoke run.
@@ -1258,3 +1258,5 @@ So the image with the interrupt runs from a cold boot off the card, and an edite
 | U-Boot's start to `Starting kernel ...` | 57.3 s by its count |
 | `Starting kernel ...` to the banner and `asm-llm>` | 4.47 s, by the host's clock at the serial port. Not measured since D11 until now |
 | `/bench`, 3 times | Prompt 96.40 to 96.73 tok/s; the reply cut at 5 tokens, as the edited `settings.txt` asks; 4 of 4 cores |
+
+**The port as a text console at 500,000 baud (9 Dec 2026).** Logs: `tests/logs/2026-12-09-npu-check.log`, run k13 (the console), and `tests/logs/2026-12-09-llm-port-irq.log`, run p8 (the port). The card's image, still in RAM after `/reboot` (CRC-32 `116cf518` checked at U-Boot's prompt), started by hand with `threads=4 max_tokens=5 llm_port=text llm_baud=500000`. At the console: the banner, and `/bench` as before (96.52 tok/s). Then the adapter moved to pins 16 and 18 and opened at 500,000 baud: an empty line brought the prompt, and `/help`, `/bench` twice and a question were echoed and answered there (96.68 and 96.76 tok/s; "Two plus two is four"). 500,000 is the 24 MHz clock divided by 48, a divisor of 3. So `llm_port=text` and a `llm_baud=` other than the default work on the board. In this mode the port is polled, like the console; the framed protocol with its interrupt has run at 115200 only. With one adapter, the two ports were again not used at the same moment.

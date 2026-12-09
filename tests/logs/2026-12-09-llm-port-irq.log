@@ -63,3 +63,34 @@ $ tools/llmserial.py /dev/ttyUSB0 ping
 READY: protocol 1, 4 threads, context 2048
 exit 0
 === 2026-12-09T14:13:54+01:00 end p7
+=== 2026-12-09T14:34:29+0100 run p8: image 116cf518 warm-booted from U-Boot's prompt with bootargs 'threads=4 max_tokens=5 llm_port=text llm_baud=500000' (console log run k13); adapter moved to the LLM port by Tim Ellis; the port read as text at 500000 baud
+--- typed '', 13 bytes back:
+
+
+asm-llm> 
+--- typed '/help', 79 bytes back:
+/help
+commands: /clear /think /nothink /bench /reboot /halt /help
+
+asm-llm> 
+--- typed '/bench', 147 bytes back:
+/bench
+A CPU cache is a
+[prefill] 25 tok in 258.37 ms (96.76 tok/s)
+[decode]  5 tok in 291.22 ms (13.74 tok/s, cores=4) ctx=32/2048
+
+asm-llm> 
+--- typed 'What is two plus two?', 166 bytes back:
+What is two plus two?
+Two plus two is four
+[prefill] 18 tok in 228.24 ms (78.86 tok/s)
+[decode]  5 tok in 296.30 ms (13.50 tok/s, cores=4) ctx=57/2048
+
+asm-llm> 
+--- typed '/bench', 147 bytes back:
+/bench
+A CPU cache is a
+[prefill] 25 tok in 258.58 ms (96.68 tok/s)
+[decode]  5 tok in 291.06 ms (13.74 tok/s, cores=4) ctx=32/2048
+
+asm-llm> 
