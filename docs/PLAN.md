@@ -118,8 +118,8 @@ engine/       math.s  matmul.s  tokenizer.s  transformer.s  constants.inc
 link.ld
 sdcard/       boot.cmd (U-Boot's script), settings.txt, README.txt
 tests/        Linux test driver for the engine, kernel vectors, QEMU and hardware tests
-tools/        llmserial.py, console.py, mkcard.py
-docs/         DESIGN.md, RADXA3W.md
+tools/        llmserial.py, console.py, mkcard.py, cardparts.py
+docs/         DESIGN.md, RADXA3W.md, CARD.md (making the card, step by step)
 README.md     the front page; points to docs/RADXA3W.md
 ```
 

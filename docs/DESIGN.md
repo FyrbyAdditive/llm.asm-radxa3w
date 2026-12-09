@@ -121,6 +121,7 @@ A file may define a macro of its own for a kernel body that is repeated with dif
 | `engine/head2.s` | The output layer in two stages for a greedy pick: the coarse copy, its first pass, the list of rows to redo (D10) | Ours; no reference |
 | `engine/rowq.s` | The layers' matmuls: the row-scaled copy of a matrix, 15-bit activations as two int8 digits, the kernel, the NPU's sums into results (D11) | Ours; no reference |
 | `tools/mkcard.py`, `sdcard/` | The SD card as an image file: partition table, the board's boot loader copied from Radxa's image, and a FAT partition with U-Boot's script (`sdcard/boot.cmd`, wrapped as `boot.scr`), `settings.txt`, the image, the model, the device tree, a README and the licence (docs/RADXA3W.md, "The card"). Host-side; writes a file, never a device | Ours |
+| `tools/cardparts.py` | `make parts`: the board's boot loader and device tree out of Radxa's system image, which it downloads and checks; the DDR block for 1332 MHz. Host-side; writes files | Ours; the 78 changed bytes are what Rockchip's `ddrbin_tool.py` writes |
 | `tests/` | Linux test driver, kernel vector runner, QEMU and hardware tests | Ours |
 
 ### What the engine needs from outside

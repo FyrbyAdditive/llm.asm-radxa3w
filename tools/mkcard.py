@@ -165,6 +165,7 @@ def main():
         os.remove(a.out)
     with open(a.out, "wb") as f:
         f.truncate(total)
+    os.environ["PATH"] += os.pathsep + "/usr/sbin" + os.pathsep + "/sbin"        # where sgdisk and mkfs.vfat live
     run = lambda *c: subprocess.run(c, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     run("sgdisk", "-a", "1", "-n", "1:%d:%d" % (PART, PART + part // SECTOR - 1), "-t", "1:0700", "-c", "1:llm",
         "-A", "1:set:2", "-U", "6c6c6d2e-6173-6d2d-7261-647861337700", "-u", "1:6c6c6d2e-6173-6d2d-7261-647861337701", a.out)

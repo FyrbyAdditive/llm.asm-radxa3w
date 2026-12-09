@@ -46,6 +46,10 @@ No file was copied; every routine was rewritten to docs/DESIGN.md.
                         Linux (pinctrl-rockchip.c, clk-rk3568.c), GPL-2.0;
                         no code of theirs
   tests/kt.s        record format of jpr5/llm.asm aarch64/tests (test-time only)
+  tools/cardparts.py    ours; the 78 bytes it changes in Rockchip's DDR block
+                        are the ones Rockchip's ddrbin_tool.py changes for
+                        1332 MHz. The block itself, the boot loader and the
+                        device tree are fetched from Radxa, not kept here
 
 Both projects are distributed under the MIT licence below, with the
 copyright notice below. That notice is kept in LICENSE beside this project's

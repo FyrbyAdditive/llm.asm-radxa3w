@@ -12,8 +12,16 @@
 #   make test-a55   the whole-engine comparisons under an emulated Cortex-A55 (slow)
 #   make refs       record the shipped engine's replies again (tests/expected/rowq)
 #   make size       bytes per file in the image
+#   make model      fetch Qwen3-0.6B and export it with upstream's exporter
+#   make parts      fetch the board's boot loader and device tree (Radxa's)
+#   make card       the SD card as a file, from the image, the model and the parts
 
-AS      := as
+# CROSS: a prefix for the binutils, for building the image on a machine that is
+# not arm64: make CROSS=aarch64-linux-gnu- BOARD=radxa3w. The tests need arm64.
+CROSS   :=
+AS      := $(CROSS)as
+LD      := $(CROSS)ld
+OBJCOPY := $(CROSS)objcopy
 ASFLAGS := -march=armv8.2-a+dotprod -I.
 CLANG   := clang --target=aarch64-linux-gnu -march=armv8.2-a+dotprod -I. -c
 BUILD   := build
@@ -33,14 +41,14 @@ $(BUILD)/engine/%.o: engine/%.s macros.inc engine/constants.inc
 	@mkdir -p $(@D) $(BUILD)/clang
 	$(AS) $(ASFLAGS) $< -o $@
 	@$(CLANG) $< -o $(BUILD)/clang/$*.o
-	@objcopy -O binary -j .text $@ $@.gas.bin && objcopy -O binary -j .text $(BUILD)/clang/$*.o $@.clang.bin \
+	@$(OBJCOPY) -O binary -j .text $@ $@.gas.bin && $(OBJCOPY) -O binary -j .text $(BUILD)/clang/$*.o $@.clang.bin \
 	  && cmp $@.gas.bin $@.clang.bin || { echo "$<: GNU as and clang disagree"; rm -f $@; exit 1; }
 
 $(BUILD)/engine/smp.o: smp.s macros.inc board.inc
 	@mkdir -p $(@D) $(BUILD)/clang
 	$(AS) $(ASFLAGS) $< -o $@
 	@$(CLANG) $< -o $(BUILD)/clang/smp.o
-	@objcopy -O binary -j .text -j .text.init $@ $@.gas.bin && objcopy -O binary -j .text -j .text.init $(BUILD)/clang/smp.o $@.clang.bin \
+	@$(OBJCOPY) -O binary -j .text -j .text.init $@ $@.gas.bin && $(OBJCOPY) -O binary -j .text -j .text.init $(BUILD)/clang/smp.o $@.clang.bin \
 	  && cmp $@.gas.bin $@.clang.bin || { echo "$<: GNU as and clang disagree"; rm -f $@; exit 1; }
 
 # The verification kernel: matmul.s with EXACT=1 (docs/DESIGN.md, section 7).
@@ -57,7 +65,7 @@ $(BUILD)/engine/transformer-ref.o: engine/transformer.s macros.inc engine/consta
 # kt: the shipped engine. kt-exact: the same with the verification kernel.
 $(T)/%.o: $(BUILD)/engine/%.o
 	@mkdir -p $(T)
-	objcopy $(PRIVATE:%=--globalize-symbol=%) $< $@
+	$(OBJCOPY) $(PRIVATE:%=--globalize-symbol=%) $< $@
 
 $(T)/kt.o: tests/kt.s macros.inc
 	@mkdir -p $(T)
@@ -69,23 +77,23 @@ $(T)/run.o: tests/run.s macros.inc engine/constants.inc
 
 KERNELS := math matmul rowq head2
 $(T)/kt: $(T)/kt.o $(KERNELS:%=$(T)/%.o)
-	ld -static $^ -o $@
+	$(LD) -static $^ -o $@
 
 $(T)/kt-exact: $(T)/kt.o $(patsubst %,$(T)/%.o,$(KERNELS:matmul=matmul-exact))
-	ld -static $^ -o $@
+	$(LD) -static $^ -o $@
 
 # run: the whole engine as a Linux program, as shipped. run-ref: the verification
 # engine, upstream's arithmetic. run-exact: that with the verification kernel too.
 # --gc-sections drops smp.s's bring-up code (.text.init), which needs the platform.
 REF := $(ENGINE:transformer=transformer-ref)
 $(T)/run: $(T)/run.o $(ENGINE:%=$(T)/%.o) $(T)/smp.o
-	ld -static --gc-sections $^ -o $@
+	$(LD) -static --gc-sections $^ -o $@
 
 $(T)/run-ref: $(T)/run.o $(REF:%=$(T)/%.o) $(T)/smp.o
-	ld -static --gc-sections $^ -o $@
+	$(LD) -static --gc-sections $^ -o $@
 
 $(T)/run-exact: $(T)/run.o $(patsubst %,$(T)/%.o,$(REF:matmul=matmul-exact)) $(T)/smp.o
-	ld -static --gc-sections $^ -o $@
+	$(LD) -static --gc-sections $^ -o $@
 
 test: $(T)/kt $(T)/kt-exact $(T)/run $(T)/run-ref $(T)/run-exact
 	@echo "== kernel vectors, native"
@@ -141,7 +149,7 @@ $(I)/%.o: %.s macros.inc board.inc engine/constants.inc npu-list.inc
 	@mkdir -p $(I)/clang
 	$(AS) $(ASFLAGS) --defsym $(BOARDSYM)=1 --defsym $(CHECKSYM)=1 $< -o $@
 	@$(CLANG) -Wa,-defsym,$(BOARDSYM)=1 -Wa,-defsym,$(CHECKSYM)=1 $< -o $(I)/clang/$*.o
-	@objcopy -O binary -j .text -j .text.boot -j .text.init $@ $@.gas.bin && objcopy -O binary -j .text -j .text.boot -j .text.init $(I)/clang/$*.o $@.clang.bin \
+	@$(OBJCOPY) -O binary -j .text -j .text.boot -j .text.init $@ $@.gas.bin && $(OBJCOPY) -O binary -j .text -j .text.boot -j .text.init $(I)/clang/$*.o $@.clang.bin \
 	  && cmp $@.gas.bin $@.clang.bin || { echo "$<: GNU as and clang disagree"; rm -f $@; exit 1; }
 
 $(I)/%.o: engine/%.s macros.inc engine/constants.inc
@@ -149,11 +157,11 @@ $(I)/%.o: engine/%.s macros.inc engine/constants.inc
 	$(AS) $(ASFLAGS) --defsym EXACT=$(EXACT) --defsym ROWQ=$(if $(filter 1,$(EXACT)),0,1) $< -o $@
 
 $(I)/image.elf: $(IMAGE_O) link.ld
-	ld -T link.ld --no-warn-rwx-segments $(IMAGE_O) -o $@
-	@! readelf -r $@ | grep -q R_AARCH64 || { echo "image has relocations"; exit 1; }
+	$(LD) -T link.ld --no-warn-rwx-segments $(IMAGE_O) -o $@
+	@! $(CROSS)readelf -r $@ | grep -q R_AARCH64 || { echo "image has relocations"; exit 1; }
 
 $(I)/image.img: $(I)/image.elf
-	objcopy -O binary $< $@
+	$(OBJCOPY) -O binary $< $@
 
 image: $(I)/image.img
 	@wc -c $<
@@ -181,7 +189,7 @@ test-serial-a55:
 
 # Bytes per file in the image (.text and .rodata), and the image itself.
 size: $(I)/image.img
-	@size $(IMAGE_O) | awk 'NR>1 {printf "%6d  %s\n", $$1, $$6}'
+	@$(CROSS)size $(IMAGE_O) | awk 'NR>1 {printf "%6d  %s\n", $$1, $$6}'
 	@wc -c $< | awk '{printf "%6d  image\n", $$1}'
 
 # Chat with the image in QEMU (KVM, 4 cores). Ctrl-A X leaves QEMU.
@@ -193,13 +201,42 @@ clean:
 	rm -rf $(BUILD)/engine $(BUILD)/clang $(BUILD)/test $(BUILD)/virt* $(BUILD)/radxa3w*
 
 .DELETE_ON_ERROR:
+# What the card needs and this repository does not hold. Both targets check
+# what they fetch against the sums of the files the card was tested with.
+#
+# make model: the Qwen3-0.6B checkpoint from Hugging Face (1.5 GB), exported to
+# .asmbin v2 by upstream's exporter, which is cloned into build/upstream.
+UPSTREAM     := https://github.com/alesha-pro/llm.asm
+UPSTREAM_REV := 31ec3af03ce17c3179488357e24adcf0b3db738e
+QWEN         := https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca
+QWEN_DIR     := models/qwen3-0.6b-bf16
+MODEL_SHA    := 14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796
+model:
+	@mkdir -p $(QWEN_DIR) $(BUILD)
+	@test -d $(BUILD)/upstream || git clone -q $(UPSTREAM) $(BUILD)/upstream
+	@git -C $(BUILD)/upstream checkout -q $(UPSTREAM_REV)
+	@for f in config.json tokenizer.json model.safetensors; do \
+	  test -s $(QWEN_DIR)/$$f || { echo "fetching $$f"; curl -L --fail -C - -o $(QWEN_DIR)/$$f.part $(QWEN)/$$f \
+	    && mv $(QWEN_DIR)/$$f.part $(QWEN_DIR)/$$f; } || exit 1; done
+	python3 $(BUILD)/upstream/scripts/export_weights.py --model-dir $(QWEN_DIR) --out $(MODEL) --scale-dtype fp16
+	@echo "$(MODEL_SHA)  $(MODEL)" | sha256sum -c -
+
+# make parts: the board's boot loader and device tree, out of Radxa's system
+# image for the board (1.4 GB; RADXA_IMAGE=FILE if you have a copy).
+PARTS := $(BUILD)/parts
+parts:
+	python3 tools/cardparts.py --out $(PARTS) $(if $(RADXA_IMAGE),--image $(RADXA_IMAGE))
+
 # The SD card as an image file: the board's boot loader, and one partition with
 # the image, the model, the device tree and U-Boot's script (docs/RADXA3W.md,
-# "The card"). The boot loader and the device tree are Radxa's and Rockchip's
-# and are not in this repository: CARD_REFS says where they are kept.
-CARD_REFS ?= ../llm.asm-refs/radxa-image
+# "The card"; docs/CARD.md is the step-by-step). The boot loader and the device
+# tree are Radxa's and Rockchip's and are not in this repository: `make parts`
+# fetches them, or CARD_REFS names a directory that has them.
+CARD_REFS ?= $(PARTS)
 CARD      := $(BUILD)/card/llm-radxa3w.img
 card:
+	@test -s $(MODEL) || { echo "no model at $(MODEL): run 'make model' first"; exit 1; }
+	@test -s $(CARD_REFS)/loader-area.bin || { echo "no boot loader in $(CARD_REFS): run 'make parts' first"; exit 1; }
 	@$(MAKE) --no-print-directory BOARD=radxa3w image
 	@mkdir -p $(BUILD)/card
 	python3 tools/mkcard.py --out $(CARD) --loader $(CARD_REFS)/loader-area.bin \
@@ -207,4 +244,4 @@ card:
 	  --dtb $(CARD_REFS)/rk3566-radxa-zero-3w-aic8800ds2.dtb --script sdcard/boot.cmd --settings sdcard/settings.txt \
 	  --readme sdcard/README.txt --licence LICENSE
 
-.PHONY: all test test-a55 refs test-qemu test-qemu-a55 test-serial test-serial-a55 size run clean image card
+.PHONY: all test test-a55 refs test-qemu test-qemu-a55 test-serial test-serial-a55 size run clean image card model parts

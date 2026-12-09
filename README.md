@@ -17,18 +17,23 @@ Before you rely on it:
 
 ## Start here
 
-**[docs/RADXA3W.md](docs/RADXA3W.md)** is the guide: what you need, how to build, run in QEMU, make the card, wire the board, the console's commands and settings, the protocol, speed, size, and what has and has not been verified.
+**To make a card and run it: [docs/CARD.md](docs/CARD.md).** Ten commands to copy and paste, written for someone who has never done this before.
+
+**[docs/RADXA3W.md](docs/RADXA3W.md)** is the full guide: how it is built, running it in QEMU, the card's layout, the console's commands and settings, the protocol, speed, size, and what has and has not been verified.
 
 ```bash
 make BOARD=radxa3w     # the board's image
-make run               # the same program in QEMU, at a chat prompt
+make model             # fetch Qwen3-0.6B and convert it
+make parts             # fetch the board's boot loader, from Radxa's image
 make card              # the SD card as a file
+make run               # or: the same program in QEMU, at a chat prompt
 ```
 
-The model is not in this repository; the guide says how to get it.
+Neither the model nor the board's boot loader is in this repository, and no card image is published: `make model` and `make parts` fetch them from their owners and check them, and you build the card yourself.
 
 | | |
 | --- | --- |
+| [docs/CARD.md](docs/CARD.md) | Making the card, step by step |
 | [docs/RADXA3W.md](docs/RADXA3W.md) | The guide, and below it the log of what was done and measured |
 | [docs/DESIGN.md](docs/DESIGN.md) | The design, its decisions and the protocol's bytes |
 | [docs/PLAN.md](docs/PLAN.md) | The plan and the eight design rules |

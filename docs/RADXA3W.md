@@ -27,14 +27,16 @@ For the board:
 
 For building:
 
-- An aarch64 Linux host. The Makefile uses the host's own `as`, `ld` and `objcopy`; cross-building from another architecture has not been tried. The QEMU targets use KVM. Built with GNU binutils 2.42, clang 18.1.3 and QEMU 8.2.2 on Ubuntu 24.04.
+- An aarch64 Linux host. The Makefile uses the host's own `as`, `ld` and `objcopy`; `CROSS=` names others, which is enough to build the image and the card on another architecture, untried on one. The QEMU targets use KVM. Built with GNU binutils 2.42, clang 18.1.3 and QEMU 8.2.2 on Ubuntu 24.04.
 
   ```bash
-  sudo apt install make binutils clang qemu-system-arm qemu-user python3-numpy python3-serial gdisk dosfstools
+  sudo apt install git make binutils clang qemu-system-arm qemu-user python3-numpy python3-serial curl xz-utils gdisk dosfstools e2fsprogs
   ```
 
-- The model, `models/qwen3-0.6b-q8_0.asmbin`: Qwen3-0.6B, Q8_0, in upstream's `.asmbin` v2 form (FP16 scales), 614 MiB, made with upstream's exporter as its [Phase 1 README](https://github.com/alesha-pro/llm.asm/tree/main/01-qwen3-inference) describes. It is not in this repository. The one used throughout has SHA-256 `14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796`; the recorded replies in `tests/expected/` belong to it.
-- For `make card` only: the board's boot loader and device tree, which are not in this repository either. See [The card](#the-card).
+- The model, `models/qwen3-0.6b-q8_0.asmbin`: Qwen3-0.6B, Q8_0, in upstream's `.asmbin` v2 form (FP16 scales), 614 MiB. It is not in this repository. `make model` fetches the checkpoint from Hugging Face (1.5 GB, at a fixed revision), runs upstream's exporter on it (cloned into `build/upstream` at a fixed commit; it needs numpy) and checks the result: SHA-256 `14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796`. The export gives the same bytes every time, and the recorded replies in `tests/expected/` belong to them.
+- For `make card` only: the board's boot loader and device tree, which are not in this repository either. `make parts` fetches them. See [The card](#the-card).
+
+Someone who only wants a working card should follow [CARD.md](CARD.md), which is these steps one at a time.
 
 ## Build
 
@@ -50,7 +52,9 @@ make                        # the same program for QEMU's virt machine, build/vi
 24140 build/radxa3w/image.img
 ```
 
-Every file is assembled twice, with GNU `as` and with clang, and the build stops if the two give different bytes. The image is one flat binary with an arm64 Linux Image header and no relocations.
+Every file is assembled twice, with GNU `as` and with clang, and the build stops if the two give different bytes. On a machine that is not arm64, `CROSS=aarch64-linux-gnu-` names the cross binutils; that has been tried only with those names on an arm64 machine, where it gives the same image. The tests need arm64. The image is one flat binary with an arm64 Linux Image header and no relocations.
+
+Building needs nothing but the tools. The tests need more: the model (`make model`), and for `make test` the kernel test vectors, 58 files recorded from the reference engine (jpr5/llm.asm, exact build) that are not in the repository; `tests/expected/kernels/MANIFEST.json` holds their hashes. A fresh clone therefore builds the image and the card and runs `make test-qemu` and `make test-serial`, but stops in `make test` until those vectors are recorded again.
 
 | Variable | Values | What it builds |
 | --- | --- | --- |
@@ -107,7 +111,7 @@ python3 tools/llmserial.py unix:/tmp/llm.sock chat
 | Sectors 64 to 19589 | The board's boot loader exactly as in Radxa's image `radxa-zero3_bookworm_kde_b1`, except the 120 sectors at 64, which are the block that trains the memory at 1332 MHz ("The memory clock" in the log) | Rockchip's DDR blob v1.23 and BL31 v1.45 (binaries from `rkbin`); Radxa's U-Boot 2017.09 with its SPL (GPL-2.0) |
 | Sector 32768, FAT32, 630 MiB, label `LLMASM` | `boot.scr`, `settings.txt`, `image.img`, `model.asmbin`, `rk3566-radxa-zero-3w.dtb`, `README.txt`, `LICENSE.txt` | Ours (`sdcard/`, `build/radxa3w/image.img`, `LICENSE`, which carries upstream's copyright notice with ours); the model is Qwen3-0.6B (Apache-2.0) in upstream's `.asmbin` form; the device tree is from Radxa's kernel package 6.1.84-10-rk2410 (GPL-2.0) |
 
-`tools/mkcard.py` puts it together and writes only that file. The boot loader and the device tree are not in this repository; `CARD_REFS` (default `../llm.asm-refs/radxa-image`) names the directory with `loader-area.bin` (the first 32,768 sectors of Radxa's image), `ddr-test/region-1332.bin` and the device tree. FAT, because Radxa's U-Boot reads the model from it at 11.5 MiB/s, 53 s, where it read it from the Linux card's ext4 at 4.2 MiB/s, 147 s. Two builds give the same bytes.
+`tools/mkcard.py` puts it together and writes only that file. The boot loader and the device tree are not in this repository. `make parts` (`tools/cardparts.py`) downloads Radxa's image for the board, 1.4 GB, checks its SHA-512, and takes them out of it into `build/parts`: `loader-area.bin` (the image's first 32,768 sectors), `ddr-test/region-1332.bin` (the loader's DDR block with the 78 bytes changed that set 1332 MHz) and the device tree, each checked against the sums of the pieces the card was tested with. `CARD_REFS` names another directory that has them. No card image is published: whoever wants a card builds it, so that nobody else's binaries are redistributed from here ([CARD.md](CARD.md) is the step-by-step). FAT, because Radxa's U-Boot reads the model from it at 11.5 MiB/s, 53 s, where it read it from the Linux card's ext4 at 4.2 MiB/s, 147 s. Two builds give the same bytes.
 
 Writing it to a card erases the card, and is done by a person:
 
@@ -123,7 +127,7 @@ or with any card-writing program. `sdcard/README.txt`, which is also on the card
 
 To know before handing a card on:
 
-- It carries other people's binaries (the table). U-Boot's and the device tree's licence asks for the source to be offered with them; Rockchip's two binaries come under the terms in `rkbin`. Read those before publishing the image.
+- It carries other people's binaries (the table). U-Boot's and the device tree's licence asks for the source to be offered with them; Rockchip's two binaries come under the terms in `rkbin`. That is why no card image is published from this repository (Tim Ellis, 9 Dec 2026): read those terms before giving anyone a card or an image.
 - It has run on one board, and its memory clock and cluster clock are that board's (above). On a board where the memory does not train at 1332 MHz the card does not boot; where the cluster's clock does not hold, replies go wrong or the board hangs. The way back is tag `card-stock` (commit `3718c13`): `make card` there builds the card on Rockchip's settings. Rockchip's table asks 75 mV more on the cores below 0 °C, which nothing here does, and nothing reads the temperature.
 - A board with a boot loader on its eMMC may start from that and not from the card's. Untried: this board has no eMMC.
 - Only the 8 GB board has run it. The image stops with a message where it does not find about 870 MiB free in one piece; going by the memory map that is the case on 1 GB and 2 GB boards, and the 4 GB board is untried.
@@ -408,7 +412,7 @@ The repository is a fork of `llm.asm-pi` at `b9144ed`, reworked on 6 Dec 2026 fo
 | M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire run on 8 Dec 2026 |
 | M7 | HDMI console | Dropped from the milestones (R3 in the plan); a stretch goal |
 | M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: by interrupt since 9 Dec 2026 (D13); the protocol suite passes over the board's wire with it. Soak: one hour in place of the plan's 24, by Tim Ellis's decision of 9 Dec 2026; not yet run |
-| M9 | Documentation and release | This guide, the root `README.md` and `LICENSE`: 9 Dec 2026. Not done: reading the licences of the card's third-party binaries before the image is published. The issue upstream asking to be listed is on hold: Tim Ellis is not sure it can go upstream now that the rules have been changed |
+| M9 | Documentation and release | This guide, the root `README.md` and `LICENSE`: 9 Dec 2026. No card image is published; users build the card with `make model`, `make parts` and `make card`, by [CARD.md](CARD.md). The issue upstream asking to be listed is on hold: Tim Ellis is not sure it can go upstream now that the rules have been changed |
 
 ## Log
 
@@ -1289,3 +1293,13 @@ The card image is therefore a new one: SHA-256 `742be257...d706`, built twice to
 | `tests/protocol.py --port`, all eight groups | Pass: parity with the recordings, turns, cancel, errors with BUSY three times, resync, fuzz, and the soak, 1,000 requests in 602 s with no framing error |
 
 At this rate bytes come 4.3 times as fast as at 115200, and the interrupt and its ring kept up through every group. The soak is six seconds shorter than at 115200: nearly all of a request's time is the model's. By the arithmetic of the entry on the ring, a host that broke the receive rule at this rate could outrun the ring during a long prompt; nothing in the suite does that on the board.
+
+**Users build the card themselves (9 Dec 2026).** Tim Ellis, shown what a published card image would redistribute (Rockchip's two boot binaries, Radxa's U-Boot and device tree under GPL-2.0, the model under Apache-2.0): "letting the users build the card themselves sounds great. however we should assume users are dumb and write instructions so dumb people can follow them." So no card image is published, and three things were added to make the build a matter of pasting commands:
+
+- `make model`: the checkpoint's three files from Hugging Face at revision `c1899de`, upstream's exporter from a clone at `31ec3af`, and a check of the result's SHA-256. The exporter was run again here on the checkpoint of 30 Nov: the same 643,469,504 bytes, in 3 s.
+- `make parts` (`tools/cardparts.py`): Radxa's image `radxa-zero3_bookworm_kde_b1` from Radxa's releases, checked by SHA-512; the loader area; the 1332 MHz DDR block, made by changing the 78 bytes that Rockchip's `ddrbin_tool.py` changed on 7 Dec; the device tree, read out of the image's root file system with `debugfs`, no root needed. All three came out identical to the pieces used since 8 Dec.
+- `CROSS=`, a prefix for the binutils, so that the image can be built on a PC that is not arm64.
+
+`docs/CARD.md` is the step-by-step, from installing the tools to the first question at `asm-llm>`, with what to check when nothing appears (the card missing from the board is first on its list, from today).
+
+*Tried in a clean copy of the tree, with nothing built or fetched:* `make CROSS=aarch64-linux-gnu- BOARD=radxa3w` gave the image, CRC-32 `116cf518`; `make card` before the others said which to run first; `make model` cloned upstream, fetched the two small files and exported (the 1.5 GB weights file was put there by hand, not downloaded again; its address answers with the right size and SHA-256); `make parts` finished a download that lacked its last megabyte and passed its checks; `make card` then gave SHA-256 `742be257...d706`, the card image of the entry before. Not tried: any of it on an x86-64 PC, a full download of either large file through these commands, the two card-writing programs `CARD.md` names beside `dd`, and the instructions in the hands of someone new to all this.
