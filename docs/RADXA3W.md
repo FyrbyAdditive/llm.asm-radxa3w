@@ -204,7 +204,7 @@ Settings are words of `key=value` on the image's command line. On the card that 
 
 For example: `bootargs=threads=4 max_tokens=256 temp=0.7 seed=7`.
 
-On the board, the card's own `settings.txt` and one edited by hand (`bootargs=threads=4 max_tokens=5`) have been booted, and `llm_port=text llm_baud=500000` from U-Boot's prompt; the framed protocol has run at 115200 baud only; `raw=1` and `single_turn=1` have had a smoke run.
+On the board, the card's own `settings.txt` and one edited by hand (`bootargs=threads=4 max_tokens=5`) have been booted, and `llm_port=text llm_baud=500000` from U-Boot's prompt; the framed protocol has run at 115200 and at 500000 baud; `raw=1` and `single_turn=1` have had a smoke run.
 
 ## The port for programs
 
@@ -384,8 +384,8 @@ On the board, one Radxa ZERO 3W with 8 GB, at room temperature in open air. Each
 - Heat. Nothing reads the temperature; every run was at room temperature in open air, and the longest without a pause was 3 h 26 min, on an earlier image. The plan's 24-hour soak will not be run; Tim Ellis decided on 9 Dec 2026 for a one-hour soak, later, and it has not been run yet.
 - The cause of one loss of power during a soak on 8 Dec 2026 (log, "The LLM port on the board"). It has not happened again.
 - The console and the port for programs in use at the same moment: QEMU 8.2.2 has one UART, and the board has been tested with one adapter, on one port at a time.
-- The framed protocol at a baud rate other than 115200 on the board. (`llm_port=text` at 500,000 baud has run there.)
-- Serial bytes lost on a real wire: none were in 3,000 requests at 115200 baud; nothing provokes a loss.
+- The port for programs at baud rates other than 115200 and 500000 on the board.
+- Serial bytes lost on a real wire: none were in 3,000 requests at 115200 baud and 1,000 at 500000; nothing provokes a loss.
 - The NPU's give-up path: it has never failed to answer.
 - `raw=1` and `single_turn=1` beyond a smoke run.
 - More than 7 cores, and a core that fails to start.
@@ -1280,3 +1280,12 @@ This is the state the card is left in: byte for byte what `make card` builds fro
 **Licence (9 Dec 2026).** Tim Ellis: "MIT license copyright Timothy Ellis, Fyrby Additive Manufacturing & Engineering. ensure that upstream author is given proper attribution." `LICENSE` is the MIT licence with two copyright notices, his and upstream's as it stands in alesha-pro/llm.asm and in jpr5/llm.asm, both of which carry the one notice, Alexey Fateev's. `NOTICE`, `README.md`, this guide's opening and `sdcard/README.txt` name Alexey Fateev as the author of the project this is a port of and Jordan Ritter as the author of its A64 translation. The MIT licence asks for its notice in every copy, so `make card` now puts `LICENSE` on the card as `LICENSE.txt` (`tools/mkcard.py --licence`).
 
 The card image is therefore a new one: SHA-256 `742be257...d706`, built twice to the same bytes, `sgdisk -v` and `fsck.vfat -n` clean, and its seven files compared equal to their sources through the kernel's FAT driver on a read-only loop device. `image.img` in it is unchanged, CRC-32 `116cf518`. The test card still holds the card image of the entry before last (`0dd5dfb8...5504`): the same program, the older `README.txt` and no `LICENSE.txt`. It has not been written again.
+
+**The framed protocol at 500,000 baud (9 Dec 2026).** Asked for by Tim Ellis. Logs: `tests/logs/2026-12-09-npu-check.log`, run k17 (the console), and `tests/logs/2026-12-09-llm-port-irq.log`, runs p10 and p11 (the port). The card's image, in RAM after `/reboot` (CRC-32 `116cf518` checked), started by hand with `threads=4 max_tokens=5 llm_baud=500000`; `/bench` at the console as before; then the adapter moved to pins 16 and 18.
+
+| Check, `--baud 500000` | Result |
+| --- | --- |
+| `llmserial.py ping`, before and after | `READY: protocol 1, 4 threads, context 2048` |
+| `tests/protocol.py --port`, all eight groups | Pass: parity with the recordings, turns, cancel, errors with BUSY three times, resync, fuzz, and the soak, 1,000 requests in 602 s with no framing error |
+
+At this rate bytes come 4.3 times as fast as at 115200, and the interrupt and its ring kept up through every group. The soak is six seconds shorter than at 115200: nearly all of a request's time is the model's. By the arithmetic of the entry on the ring, a host that broke the receive rule at this rate could outrun the ring during a long prompt; nothing in the suite does that on the board.

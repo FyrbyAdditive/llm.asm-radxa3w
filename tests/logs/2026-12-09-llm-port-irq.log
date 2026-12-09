@@ -108,3 +108,22 @@ llmserial: no frame from the board
 exit 1
 $ tools/llmserial.py /dev/ttyUSB0 ask 'Count from one to twenty.'   (no --max-tokens: the boot default, 128)
 === 2026-12-09T14:59:01+01:00 correction to run p9: its heading is wrong. The adapter was on the console pins (Tim Ellis, looking at it); nothing answered at 115200 because nothing was there, and those frames went into the console's receive pin. At the console, 1,500,000 baud, the board printed nothing and did not answer Enter. Its state is not known.
+=== 2026-12-09T15:23:38+01:00 run p10: image 116cf518 warm-booted from U-Boot's prompt with bootargs 'threads=4 max_tokens=5 llm_baud=500000' (console log run k17); adapter moved to the LLM port by Tim Ellis; the framed protocol at 500000 baud
+$ tools/llmserial.py /dev/ttyUSB0 --baud 500000 ping
+READY: protocol 1, 4 threads, context 2048
+exit 0
+=== 2026-12-09T15:23:42+01:00 run p11
+$ tests/protocol.py --port /dev/ttyUSB0 --baud 500000
+  ok    ready       0.0 s  protocol 1, 4 threads, context 2048
+  ok    parity     37.5 s  5 prompts match the recordings
+  ok    turns      10.7 s  follow-up, reset, default max_tokens, seeded sampling
+  ok    cancel      2.7 s  in decode after 4 tokens; in prefill after 0 and 62 prompt tokens
+  ok    errors     28.8 s  5 bad frames, 6 bad types, 6 bad bodies, BUSY three times, largest request
+  ok    resync      1.8 s  zeros, garbage, a cut frame, 280 single-bit flips
+  ok    fuzz       51.0 s  400 rounds of bytes, 400 of frames (79 generations)
+  ok    soak      601.9 s  1000 requests in 602 s, no framing error
+exit 0
+$ tools/llmserial.py /dev/ttyUSB0 --baud 500000 ping
+READY: protocol 1, 4 threads, context 2048
+exit 0
+=== 2026-12-09T15:35:56+01:00 end p11
