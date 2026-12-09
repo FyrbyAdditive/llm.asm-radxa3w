@@ -161,7 +161,7 @@ A CPU cache is a small amount of memory used to store frequently used data and i
 [decode]  47 tok in 3483.95 ms (13.20 tok/s, cores=4) ctx=74/2048
 ```
 
-That is the board's own output, from `tests/logs/2026-12-09-npu-check.log`. U-Boot hands over 57 s after power-on. Before the prompt shows, the image makes its two extra copies of the layers' weights (for the cores and for the NPU); how long that takes has not been timed.
+That is the board's own output, from `tests/logs/2026-12-09-npu-check.log`. U-Boot hands over 57 s after it starts, and the banner and the prompt show 4.5 s after that: the time the image takes to make its two extra copies of the layers' weights, for the cores and for the NPU.
 
 ## The console
 
@@ -385,7 +385,6 @@ On the board, one Radxa ZERO 3W with 8 GB, at room temperature in open air. Each
 - The cause of one loss of power during a soak on 8 Dec 2026 (log, "The LLM port on the board"). It has not happened again.
 - The console and the port for programs in use at the same moment: QEMU 8.2.2 has one UART, and the board has been tested with one adapter, on one port at a time.
 - `llm_baud=` other than 115200, and `llm_port=text`, on the board.
-- The console of the card as written on 9 Dec 2026 with the interrupt-fed image: it has booted and passed the protocol suite on the port for programs, with no adapter on the console.
 - Serial bytes lost on a real wire: none were in 3,000 requests at 115200 baud; nothing provokes a loss.
 - The NPU's give-up path: it has never failed to answer.
 - `raw=1` and `single_turn=1` beyond a smoke run.
@@ -1250,3 +1249,12 @@ So every received byte on the board now comes through the interrupt, and the spe
 | `llmserial.py ping` afterwards | `READY` |
 
 So the image with the interrupt runs from a cold boot off the card, and an edited `settings.txt` is read. Not seen: this boot's console, since the adapter was on the other port; so the time from U-Boot's hand-over to the prompt is still not measured. The card is not as `make card` writes it until the shipping `settings.txt` is back.
+
+**That card at the console (9 Dec 2026).** Log: `tests/logs/2026-12-09-npu-check.log`, runs k10 to k13 (k10 is noise: the adapter was on the other port). The adapter moved to the console with the board running; `/reboot` typed, and the card booted again with no one typing, twice (k11, and once more when a bench script failed to stop U-Boot).
+
+| | |
+| --- | --- |
+| U-Boot | `Found U-Boot script /boot.scr`; `settings.txt` 32 bytes, the edited one; the model in 53.4 s; `image.img` 24,140 bytes |
+| U-Boot's start to `Starting kernel ...` | 57.3 s by its count |
+| `Starting kernel ...` to the banner and `asm-llm>` | 4.47 s, by the host's clock at the serial port. Not measured since D11 until now |
+| `/bench`, 3 times | Prompt 96.40 to 96.73 tok/s; the reply cut at 5 tokens, as the edited `settings.txt` asks; 4 of 4 cores |
