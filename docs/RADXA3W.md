@@ -1241,4 +1241,6 @@ The card's image is the tree's again. Still not done on a card: an edited `setti
 | `soak`, 1,000 requests | Pass: 608 s, no framing error; the same time as the polled image took on 9 Dec |
 | `llmserial.py bench`, 64 tokens | The console's 47-token reply; 96.80 and 13.05 tok/s (96.40 and 13.02 with the polled image on 8 Dec) |
 
+*Past the ring* (QEMU under KVM, the `virt-llm` image, by hand with a script that was not kept): 1, 2, 3, 6 and 20 copies of the largest GENERATE written at once during a generation, 2,057 to 41,140 bytes. One copy is answered BUSY. More than the ring holds is answered with one BAD_FRAME, and once with a BUSY as well; each generation ran to its DONE, a PING after it was answered READY, and the next request was served. That is the loss the design states for a host that outruns the ring; at 115200 baud a host cannot, since the longest time between two polls on the board, a batch of 32 prompt tokens, is a third of a second, 3,800 bytes.
+
 So every received byte on the board now comes through the interrupt, and the speed is what it was. Not shown: that the polled image fails the new case on the board (it was not run against it), and this image from a card.
