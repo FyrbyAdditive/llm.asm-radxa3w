@@ -39,3 +39,27 @@ exit 1
 $ tools/llmserial.py /dev/ttyUSB0 ping
 READY: protocol 1, 4 threads, context 2048
 exit 0
+=== 2026-12-09T13:50:04+01:00 card: build/card/llm-radxa3w.img (SHA-256 0dd5dfb8bc894af2b7aee8924eadd19a9b129aa4b75908fb994ebc18837c5504, image.img CRC-32 116cf518) written to the test card in the reader with dd and read back equal; then settings.txt on the card edited by hand to 'bootargs=threads=4 max_tokens=5', to try an edited settings.txt
+=== 2026-12-09T14:01:14+01:00 run p6: the card (written today, settings.txt edited to 'bootargs=threads=4 max_tokens=5') put in the board and powered on by Tim Ellis; the adapter is on the LLM port, not the console (a first ping drew BAD_FRAME: bytes sent before it at the console's baud rate were in the board's frame)
+$ tools/llmserial.py /dev/ttyUSB0 ping
+READY: protocol 1, 4 threads, context 2048
+exit 0
+$ tools/llmserial.py /dev/ttyUSB0 ask 'Count from one to twenty.'   (no --max-tokens: the boot default)
+Counting from one to
+[max_tokens] prefill 18 tok 89.83 tok/s, decode 5 tok 13.33 tok/s, ctx 25
+exit 0
+=== 2026-12-09T14:01:22+01:00 run p7: the interrupt-fed image booted from the card (image.img CRC-32 116cf518; settings.txt edited to threads=4 max_tokens=5)
+$ tests/protocol.py --port /dev/ttyUSB0
+  ok    ready       0.0 s  protocol 1, 4 threads, context 2048
+  ok    parity     37.8 s  5 prompts match the recordings
+  ok    turns      10.8 s  follow-up, reset, default max_tokens, seeded sampling
+  ok    cancel      3.0 s  in decode after 4 tokens; in prefill after 0 and 62 prompt tokens
+  ok    errors     29.5 s  5 bad frames, 6 bad types, 6 bad bodies, BUSY three times, largest request
+  ok    resync      2.5 s  zeros, garbage, a cut frame, 280 single-bit flips
+  ok    fuzz       59.5 s  400 rounds of bytes, 400 of frames (79 generations)
+  ok    soak      608.3 s  1000 requests in 608 s, no framing error
+exit 0
+$ tools/llmserial.py /dev/ttyUSB0 ping
+READY: protocol 1, 4 threads, context 2048
+exit 0
+=== 2026-12-09T14:13:54+01:00 end p7
