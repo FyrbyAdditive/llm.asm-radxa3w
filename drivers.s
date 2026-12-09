@@ -1,5 +1,6 @@
 // ============================================================================
-// drivers.s -- the two UARTs, timer, PSCI. Everything is polled.
+// drivers.s -- the two UARTs, timer, PSCI. Everything is polled, but for the
+// LLM port's received bytes, which an interrupt moves to memory.
 //
 //   void board_init(void)               the console UART, and the CPU clock
 //   void con_putc(u8 c)                 newline is sent as CR LF
@@ -13,6 +14,7 @@
 //                                       writes to both and con_line reads both
 //   void llm_putc(u8 c)                 one raw byte to the LLM port
 //   s64  llm_getc(void)                 one byte from it, or -1 if none waits
+//   llm_irq                             the interrupt's entry (boot.s)
 //   u64  timer_ns(void)                 nanoseconds since the counter started
 //   u64  psci(u32 fn, u64 a, u64 b, u64 c)
 //   void cpu_off(void), cpu_halt(void), sys_off(void), sys_reset(void)
@@ -20,6 +22,19 @@
 // A UART whose address in board.inc is 0 is absent: writes to it are dropped
 // and nothing is ever read from it. The console UART keeps the baud rate the
 // firmware set; the LLM port's is set here.
+//
+// Received bytes of the LLM port (D13). The engine runs for up to 12 ms
+// between two places where the port could be polled (the output layer's
+// first pass; measured on the board, 9 Dec 2026), a byte takes 87 us at
+// 115200 baud, the UART holds 64, and no flow-control pin of any UART is
+// on the board's header. So when the port carries frames, each received
+// byte interrupts the boot core, and llm_irq moves it to g_ring, RING bytes
+// that llm_getc empties. A host that sends more than RING bytes between two
+// polls loses a ring's worth; the frames that follow are damaged and are
+// answered as damaged. The GIC is used by its system registers (GICv3), set
+// up from nothing: every other interrupt is switched off, ours is group 1,
+// routed to this core, and this core takes any priority. As a text console
+// the port is polled like the other.
 //
 // The RK3566's cores are raised from the 816 MHz U-Boot leaves to 1416 MHz,
 // the rate the RK3566T is sold for. Nothing here touches vdd_cpu: U-Boot
@@ -62,12 +77,15 @@
         .equ    UART_FBRD, 0x28
         .equ    UART_LCRH, 0x2c
         .equ    UART_CR, 0x30
+        .equ    UART_IMSC, 0x38                 // bit 4 receive interrupt, bit 6 its timeout
         .else
         .equ    UART_DR, 0x00                   // and the divisor's low byte
         .equ    UART_DLH, 0x04                  // the divisor's high byte
+        .equ    UART_IER, 0x04                  // bit 0: interrupt at a received byte
         .equ    UART_FCR, 0x08
         .equ    UART_LCR, 0x0c
         .equ    UART_LSR, 0x14                  // bit 0 byte received, bit 5 transmit free
+        .equ    UART_USR, 0x7c                  // read: ends the interrupt of a write while busy
         .equ    CRU, 0xfdd20000                 // the RK3566's clock unit
         .equ    CRU_APLL0, 0x000                // the cores' PLL: multiplier, first divider
         .equ    CRU_APLL1, 0x004                // dividers; bit 10 locked, bit 13 off
@@ -85,6 +103,7 @@
         .equ    GRF_SEL3, 0x30c                 // bit 14: UART4 on its second set of pins
         .endif
         .equ    LINE_MAX, 1024
+        .equ    RING, 4096                      // a power of two; a frame is at most 2059
 
         .text
 
@@ -105,6 +124,12 @@ fn llm_init
         str     w11, [x9, #UART_IBRD]
         ubfx    x11, x10, #1, #6
         str     w11, [x9, #UART_FBRD]
+        cbnz    x1, on                          // a console is polled
+        mov     w11, #0x50
+        str     w11, [x9, #UART_IMSC]
+        mov     x13, x30
+        bl      gic
+        mov     x30, x13
         b       on
 
 fn board_init
@@ -148,7 +173,11 @@ fn llm_init
         str     w11, [x9, #UART_LCR]
         mov     w11, #0x07                      // FIFOs on and empty
         str     w11, [x9, #UART_FCR]
-        ret
+        cbnz    x1, 2f                          // a console is polled
+        mov     w11, #1
+        str     w11, [x9, #UART_IER]
+        b       gic
+2:      ret
 
 // void board_init(void): the console UART is left as U-Boot set it,
 // 1,500,000 baud, 8N1. The cores' PLL is set again for 1416 MHz: the bus
@@ -209,10 +238,83 @@ tx:     cbz     x9, 2f
         str     w10, [x9, #UART_DR]
 2:      ret
 
-// s64 llm_getc(void)                           Uses x9, x10 only.
+// s64 llm_getc(void): the oldest byte in g_ring. Uses x9, x10 only.
 fn llm_getc
+        adrl    x9, g_ring
+        ldp     w0, w10, [x9, #-8]              // where llm_irq writes, where we read
+        cmp     w0, w10
+        mov     x0, #-1
+        b.eq    1f
+        ldrb    w0, [x9, x10]
+        add     w10, w10, #1
+        and     w10, w10, #RING - 1
+        str     w10, [x9, #-4]
+1:      ret
+
+// llm_irq: the interrupt. Every byte the LLM port's UART holds goes to g_ring.
+// It is the only one enabled, so it is not asked which; it is taken and
+// ended at once, and the UART lets go of the line when it is empty.
+fn llm_irq
+        stp     x9, x10, [sp, #-32]!
+        stp     x11, x12, [sp, #16]
+        mrs     x9, icc_iar1_el1
+        msr     icc_eoir1_el1, x9
         ldr     x9, k_llm
-        // falls through
+        adrl    x10, g_ring
+        ldr     w12, [x10, #-8]
+1:
+        .if     UART_PL011
+        ldr     w11, [x9, #UART_FR]
+        tbnz    w11, #4, 2f
+        .else
+        ldr     w11, [x9, #UART_LSR]
+        tbz     w11, #0, 2f
+        .endif
+        ldr     w11, [x9, #UART_DR]
+        strb    w11, [x10, x12]
+        add     w12, w12, #1
+        and     w12, w12, #RING - 1
+        b       1b
+2:      str     w12, [x10, #-8]
+        .if     UART_PL011 == 0
+        ldr     w11, [x9, #UART_USR]
+        .endif
+        ldp     x11, x12, [sp, #16]
+        ldp     x9, x10, [sp], #32
+        eret
+
+// gic: let the LLM port's interrupt, and no other, reach this core. The
+// redistributor woken is the first, the boot core's. Uses x10-x12.
+gic:    ldr     x10, k_gicd
+        mov     w11, #0x12                      // on: group 1, routed by affinity
+        str     w11, [x10]
+        mov     w11, #-1                        // every interrupt off (no write-back
+        mov     x12, #0x180                     // at a device: KVM cannot emulate it)
+1:      str     w11, [x10, x12]
+        add     x12, x12, #4
+        tst     x12, #0x7f
+        b.ne    1b
+        mov     w12, #1 << (IRQ_LLM % 32)
+        str     w12, [x10, #0x080 + IRQ_LLM / 32 * 4]   // ours: group 1, where that is ours to say,
+        mrs     x11, mpidr_el1
+        bic     x11, x11, #0xff000000
+        str     x11, [x10, #0x6000 + IRQ_LLM * 8]       // to this core,
+        str     w12, [x10, #0x100 + IRQ_LLM / 32 * 4]   // on
+        add     x10, x10, #GICR - GICD
+        str     wzr, [x10, #0x14]               // the redistributor awake,
+        add     x10, x10, #0x10000
+        mov     w11, #-1
+        str     w11, [x10, #0x180]              // the core's own interrupts off
+        mov     x11, #7
+        msr     icc_sre_el1, x11                // the GIC by system registers
+        isb
+        mov     x11, #0xff
+        msr     icc_pmr_el1, x11                // any priority
+        mov     x11, #1
+        msr     icc_igrpen1_el1, x11
+        msr     daifclr, #2
+        ret
+
 // rx: x0 = a byte from the UART at x9, or -1. Uses x10.
 rx:     mov     x0, #-1
         cbz     x9, 1f
@@ -351,6 +453,7 @@ fn cpu_halt
         .balign 8
 k_con:          .quad   UART_CON
 k_llm:          .quad   UART_LLM
+k_gicd:         .quad   GICD
 k_clk:          .quad   UART_LLM_CLK
 k_1e9:          .quad   1000000000
 s_erase:        .asciz  "\b \b"
@@ -361,3 +464,5 @@ s_erase:        .asciz  "\b \b"
 g_line: .space  LINE_MAX                        // the line being typed
         .space  8                               // and its length
 g_text: .space  8                               // the LLM port's UART when it is a console
+        .space  8                               // g_ring's two places, u32 each: written, read
+g_ring: .space  RING                            // the LLM port's received bytes

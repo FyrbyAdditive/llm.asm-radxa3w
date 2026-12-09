@@ -11,6 +11,9 @@
 // NPU_*: the RK3566's NPU reads and writes memory itself, below 4 GiB, so it
 // has a range of its own at fixed addresses, kept out of the arena.
 //
+// GICD, GICR, IRQ_LLM: the interrupt controller (GICv3), the boot core's part
+// of it, and the LLM port's interrupt there (drivers.s).
+//
 // MAP_*: the translation table has one entry per GiB. Entries RAM_LO up to
 // RAM_HI are normal memory, except DEV_LO up to DEV_HI, which are device
 // memory; the rest is unmapped. No RAM in the device entries is used.
@@ -20,6 +23,9 @@
         .equ    UART_CON, 0xfe660000            // UART2: header pins 8 (TX), 10 (RX); 1,500,000 baud from U-Boot
         .equ    UART_LLM, 0xfe680000            // UART4: header pins 18 (TX), 16 (RX); drivers.s sets the pins up
         .equ    UART_LLM_CLK, 24000000          // its clock in Hz: the crystal, as drivers.s selects
+        .equ    GICD, 0xfd400000
+        .equ    GICR, 0xfd460000
+        .equ    IRQ_LLM, 32 + 120               // UART4
         .equ    MAP_RAM_LO, 0                   // RAM from 0, up to 8 GiB of it
         .equ    MAP_RAM_HI, 16
         .equ    MAP_DEV_LO, 3                   // peripherals at 0xfc00_0000 and up
@@ -44,6 +50,9 @@
         .equ    UART_LLM, 0
         .endif
         .equ    UART_LLM_CLK, 24000000
+        .equ    GICD, 0x08000000                // with -M virt,gic-version=3
+        .equ    GICR, 0x080a0000
+        .equ    IRQ_LLM, 32 + 1
         .equ    MAP_RAM_LO, 0                   // RAM from 0x4000_0000
         .equ    MAP_RAM_HI, 256
         .equ    MAP_DEV_LO, 0                   // devices in the first GiB

@@ -18,7 +18,7 @@ Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM
 | | Rework for the Radxa ZERO 3W | Done; its design sections read against the source and the board on 9 Dec 2026 (log, "Design review") |
 | M5 | First light on the board | Console part done 7 Dec 2026; UART4, the LLM port, on 8 Dec 2026 |
 | M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire run on 8 Dec 2026 |
-| M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: in work, 9 Dec 2026. 24-hour soak: after everything else, if at all |
+| M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: by interrupt since 9 Dec 2026 (D13), passing in QEMU, not yet run over the board's wire. 24-hour soak: after everything else, if at all |
 | M9 | Documentation and release | Not started |
 
 ## Verified
@@ -55,6 +55,7 @@ Since 8 Dec 2026 (design decision D11) that holds for the verification engine on
 - `llm_baud=` other than 115200, and `llm_port=text`, on the board.
 - Serial bytes lost on a real wire: none were in 1,000 requests at 115200 baud; nothing provokes a loss.
 - `raw=1` and `single_turn=1` beyond a smoke run.
+- The LLM port's interrupt (D13) with bytes on the board's wire: the image has booted there and run from the console; nothing has yet been sent to pins 16 and 18 of it.
 
 ## Size
 
@@ -64,7 +65,7 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, on 9 Dec 2026
 | --- | --- | --- |
 | `boot.s` | 900 | 1,500 |
 | `fdt.s` | 1,065 | 900 |
-| `drivers.s` | 788 | 1,600 |
+| `drivers.s` | 1,048 | 1,600 |
 | `runtime.s` | 692 | 1,800 |
 | `smp.s` | 1,444 | 1,100 |
 | `kernel.s` | 3,199 | 6,000 |
@@ -76,7 +77,7 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, on 9 Dec 2026
 | `npu.s` | 2,328 | 2,300 |
 | `engine/tokenizer.s` | 436 | 800 |
 | `engine/transformer.s` | 2,408 | 4,500 |
-| **Image** | **23,892** | 40,000 |
+| **Image** | **24,140** | 40,000 |
 
 `fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. `engine/matmul.s` is over its line by 468: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes, and `matmul_list` and `dequant_x`, which the two-stage output layer calls, are 260. The two-stage output layer (8 Dec 2026, design decision D10) added 3,504 bytes to the image in all. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
 
@@ -915,3 +916,17 @@ The first row is the speed with the NPU, as before the check. The second is the 
 The card's image is the tree's again. Still not done on a card: an edited `settings.txt`.
 
 **M8, as decided (9 Dec 2026).** Tim Ellis: the serial receive is hardened now; the 24-hour soak waits until all other work is done, and may not be run; `npu.s` (28 over its line) and `smp.s` (344 over) stay as they are; the plan's clock and kernel tuning is closed by D10 to D12. The plan offered RTS/CTS or an interrupt-fed ring for the receive. RTS/CTS is not possible on this board: the header carries receive and transmit of UART4 and no flow-control pin of any UART.
+
+**M8: the LLM port's bytes by interrupt (9 Dec 2026, D13).** Logs: `tests/logs/2026-12-09-npu-check.log`, runs k6 to k9. The polled receive of before is tag `rx-polled`.
+
+*Why not flow control.* Radxa's table of the 40-pin header lists receive and transmit of UART2, 3, 4, 5 and 9 and no RTS or CTS of any; the device tree's `uart4m1` group, the one on pins 16 and 18, is two pins.
+
+*Why not more polling.* A throwaway image (the tree at `d9ae619` with a clock read at each job the pool is given; CRC-32 `d028d8c7`; run k6) printed the longest time between two jobs in a turn: 289,016 and 289,625 ticks of the 24 MHz counter in two `/bench` runs, 12.0 ms, ending at the last job of `par_head2`: the output layer's first pass and the scan after it. At 115200 baud 139 bytes arrive in that time, and UART4 holds 64. Polling between jobs would need the engine's longest jobs cut apart for the port.
+
+*What was built.* `llm_init` sets UART4 to interrupt at each received byte and the GIC up for that one interrupt on the boot core; `llm_irq` empties the UART into a ring of 4,096 bytes; `llm_getc` reads the ring. 260 bytes in `drivers.s`, 8 in `boot.s` inside its padding; the image is 24,140 bytes, 248 more. Tim Ellis asked why rule 5 had to give, was shown the two polled alternatives, and decided for the interrupt ("choose more reliable route").
+
+*What U-Boot leaves in the GIC* (run k7, read at its prompt): the distributor on (`GICD_CTLR` 0x12); the boot core's redistributor awake; interrupt 65, GPIO0's, enabled; UART4's interrupt, 152, routed to any core (`GICD_IROUTER` bit 31). So the set-up switches every other interrupt off and routes ours to the boot core.
+
+*Tests.* `make test test-qemu`: all pass (the `virt` image carries the routine and never calls it). `make test-serial`, under KVM with `gic-version=3`: all ten groups, with a new case in `errors`: the largest GENERATE, 2,059 bytes on the wire, sent during a generation is answered BUSY and the generation runs on. `make test-serial-a55`, an emulated Cortex-A55 entered at EL2 as on the board: all ten. One fault found on the way: a store with write-back to a GIC register hangs a KVM guest, which cannot emulate it; the loop now adds to an index.
+
+*On the board so far* (run k8; the image from RAM, CRC-32 `116cf518`, the card's addresses, 1.025 V): boots with the interrupt on and nothing connected to pins 16 and 18; `/bench` three times, prompt 96.48 to 96.77 tok/s, decode 13.18 to 13.20, the recorded reply. The port itself has not been used on the board with this image.

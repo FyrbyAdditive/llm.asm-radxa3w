@@ -8,9 +8,10 @@
 // The first 2 KiB of the image are also the exception vector table: both
 // loaders place the image on a 2 MiB boundary (U-Boot because the header's
 // flags say it may stay where it was loaded), so _start is a valid VBAR.
-// Interrupts stay masked for the life of the image and nothing runs below
-// EL1, so only "current level, own stack" vectors can be taken: the four
-// slots at 0x200 to 0x380. Boot code and strings fill the space between.
+// Nothing runs below EL1, so only "current level, own stack" vectors can be
+// taken: the four slots at 0x200 to 0x380. Boot code and strings fill the
+// space between. Interrupts stay masked for the life of the image but for
+// one, on the boot core: the LLM port's received bytes (drivers.s, D13).
 //
 //   _start           boot core: EL1, stack, .bss, UART, CPU check, MMU, kernel
 //   secondary_entry  other cores (PSCI CPU_ON target), x0 = stack number
@@ -100,6 +101,10 @@ el1:    mrs     x9, CurrentEL
         mov     x9, #3                          // EL1 may read the counter
         msr     cnthctl_el2, x9
         msr     cntvoff_el2, xzr
+        .if     UART_LLM
+        mov     x9, #0xf                        // EL1 may use the GIC's own registers
+        msr     icc_sre_el2, x9
+        .endif
         mov     x9, #0x0800                     // MMU and caches off at EL1
         movk    x9, #0x30d0, lsl #16
         msr     sctlr_el1, x9
@@ -145,8 +150,8 @@ trap:   adr     x0, s_trap
         mrs     x0, far_el1                     // touching which address
         bl      put_hex
         b       cpu_halt
-        .org    0x280                           // interrupt: masked, never taken
-        b       trap
+        .org    0x280                           // the one interrupt
+        b       llm_irq
 s_trap: .asciz  "\ntrap: esr elr far"
 s_cpu:  .asciz  "this CPU lacks sdot or crc32\n"
         .org    0x300

@@ -44,6 +44,10 @@ import llmserial as L       # noqa: E402
 import qemu                 # noqa: E402
 
 LONG = "Tell me a long story about a dragon who learns to program computers."
+# The port's received bytes come by an interrupt of a GICv3. The emulated
+# Cortex-A55 is entered at EL2, as U-Boot enters the image on the board.
+VIRT = "virt,gic-version=3"
+VIRT_A55 = "virt,virtualization=on,gic-version=3"
 
 
 class Machine:
@@ -54,7 +58,7 @@ class Machine:
         path = os.path.join(self.dir, "s")
         accel = qemu.TCG if args.a55 else qemu.KVM
         self.q = subprocess.Popen(
-            ["qemu-system-aarch64", "-M", "virt", *accel, "-smp", "4", "-m", "2G",
+            ["qemu-system-aarch64", "-M", VIRT_A55 if args.a55 else VIRT, *accel, "-smp", "4", "-m", "2G",
              "-display", "none", "-monitor", "none",
              "-chardev", f"socket,id=llm,path={path},server=on,wait=on", "-serial", "chardev:llm",
              "-kernel", args.image, "-initrd", args.model, "-append", bootargs],
@@ -216,7 +220,10 @@ def check_errors(llm, args):
     need(r.gen_tokens == 1, "the largest GENERATE was not served")
 
     # BUSY: anything but CANCEL during a generation is refused, and it goes on
-    for what, wire in (("PING", ping), ("GENERATE", L.encode_frame(L.GENERATE, generate_body(b"hi")))):
+    # (the largest, 2,059 bytes on the wire, arrives over many forward passes of a board)
+    largest = L.encode_frame(L.GENERATE, generate_body(("ab " * (L.TEXT_MAX // 3) + "c").encode()))
+    for what, wire in (("PING", ping), ("GENERATE", L.encode_frame(L.GENERATE, generate_body(b"hi"))),
+                       ("the largest GENERATE", largest)):
         llm.send(L.GENERATE, generate_body(LONG.encode(), max_tokens=40))
         need(llm.recv()[0] == L.TOKEN, "no TOKEN")
         llm.write(wire)
@@ -225,7 +232,7 @@ def check_errors(llm, args):
         need(kinds == [L.ERROR, L.DONE] and (L.ERROR, bytes([L.BUSY])) in got, f"{what} during a generation: {kinds}")
         need(struct.unpack_from("<BxxxH", got[-1][1]) == (1, 40), f"{what}: the generation did not run on")
         need(settle(llm) == [], f"{what} during a generation: more than BUSY and DONE")
-    return "5 bad frames, 6 bad types, 6 bad bodies, BUSY twice, largest request"
+    return "5 bad frames, 6 bad types, 6 bad bodies, BUSY three times, largest request"
 
 
 def check_resync(llm, args):
@@ -358,11 +365,12 @@ def check_context(args):
 def check_modes(args):
     p = json.load(open(os.path.join(qemu.EXPECTED, "MANIFEST.json")))["prompts"][1]
     accel = qemu.TCG if args.a55 else qemu.KVM
-    out, _ = qemu.boot(args, "virt", accel, 4, "llm_port=text print_tokens=1",
+    virt = VIRT_A55 if args.a55 else VIRT
+    out, _ = qemu.boot(args, virt, accel, 4, "llm_port=text print_tokens=1",
                        lines=[p["prompt"], "/halt"])
     got = qemu.turns(out)
     need(len(got) == 1 and not qemu.differs(got[0], qemu.expected(p["name"])), "llm_port=text: the typed prompt's reply differs")
-    out, _ = qemu.boot(args, "virt", accel, 4, f'llm_port=off prompt="{p["prompt"]}" max_tokens=4 shutdown=1')
+    out, _ = qemu.boot(args, virt, accel, 4, f'llm_port=off prompt="{p["prompt"]}" max_tokens=4 shutdown=1')
     need(out == b"", f"llm_port=off: the port sent {len(out)} bytes")
     return "text: REPL on the port matches the recording; off: silent"
 
