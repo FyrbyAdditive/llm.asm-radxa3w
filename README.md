@@ -17,7 +17,7 @@ Before you rely on it:
 
 ## Start here
 
-**To make a card and run it: [docs/CARD.md](docs/CARD.md).** Ten commands to copy and paste, written for someone who has never done this before.
+**To make a card and run it: [docs/CARD.md](docs/CARD.md).** Four steps, commands to paste.
 
 **[docs/RADXA3W.md](docs/RADXA3W.md)** is the full guide: how it is built, running it in QEMU, the card's layout, the console's commands and settings, the protocol, speed, size, and what has and has not been verified.
 
@@ -34,6 +34,7 @@ Neither the model nor the board's boot loader is in this repository, and no card
 | | |
 | --- | --- |
 | [docs/CARD.md](docs/CARD.md) | Making the card, step by step |
+| [docs/CARD-INTERNALS.md](docs/CARD-INTERNALS.md) | What those steps fetch, check and build, for engineers |
 | [docs/RADXA3W.md](docs/RADXA3W.md) | The guide, and below it the log of what was done and measured |
 | [docs/DESIGN.md](docs/DESIGN.md) | The design, its decisions and the protocol's bytes |
 | [docs/PLAN.md](docs/PLAN.md) | The plan and the eight design rules |

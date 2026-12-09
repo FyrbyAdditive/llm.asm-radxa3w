@@ -16,9 +16,11 @@
 #   make parts      fetch the board's boot loader and device tree (Radxa's)
 #   make card       the SD card as a file, from the image, the model and the parts
 
-# CROSS: a prefix for the binutils, for building the image on a machine that is
-# not arm64: make CROSS=aarch64-linux-gnu- BOARD=radxa3w. The tests need arm64.
-CROSS   :=
+# CROSS: a prefix for the binutils. On a machine that is not arm64 it is
+# aarch64-linux-gnu- unless given. The tests need arm64.
+ifeq ($(origin CROSS),undefined)
+CROSS   := $(if $(filter aarch64 arm64,$(shell uname -m)),,aarch64-linux-gnu-)
+endif
 AS      := $(CROSS)as
 LD      := $(CROSS)ld
 OBJCOPY := $(CROSS)objcopy
@@ -228,8 +230,8 @@ parts:
 	python3 tools/cardparts.py --out $(PARTS) $(if $(RADXA_IMAGE),--image $(RADXA_IMAGE))
 
 # The SD card as an image file: the board's boot loader, and one partition with
-# the image, the model, the device tree and U-Boot's script (docs/RADXA3W.md,
-# "The card"; docs/CARD.md is the step-by-step). The boot loader and the device
+# the image, the model, the device tree and U-Boot's script
+# (docs/CARD-INTERNALS.md; docs/CARD.md is the step-by-step). The boot loader and the device
 # tree are Radxa's and Rockchip's and are not in this repository: `make parts`
 # fetches them, or CARD_REFS names a directory that has them.
 CARD_REFS ?= $(PARTS)

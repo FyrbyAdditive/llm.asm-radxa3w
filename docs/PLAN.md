@@ -8,7 +8,7 @@ This repository is a fork of `llm.asm-pi`, taken at commit `b9144ed` after miles
 
 | | Decision | Proposed or decided | Why it needs a person |
 | --- | --- | --- | --- |
-| R1 | Who loads the image and the model | **Decided:** U-Boot, from an `extlinux.conf` on the card: our image as the kernel, the model as the initrd. Since 8 Dec 2026 from a U-Boot script, `boot.scr`, with the same three files: the U-Boot on the board cuts the initrd size an `extlinux.conf` entry passes (docs/RADXA3W.md, "The card") | Rule 1 as written for the Pi allowed nothing third-party on the card. The RK3566 cannot start without third-party code there: its boot ROM loads a DDR-training blob, U-Boot SPL and TF-A from the card or eMMC. The proposal accepts that chain as this board's firmware. |
+| R1 | Who loads the image and the model | **Decided:** U-Boot, from an `extlinux.conf` on the card: our image as the kernel, the model as the initrd. Since 8 Dec 2026 from a U-Boot script, `boot.scr`, with the same three files: the U-Boot on the board cuts the initrd size an `extlinux.conf` entry passes (docs/CARD-INTERNALS.md) | Rule 1 as written for the Pi allowed nothing third-party on the card. The RK3566 cannot start without third-party code there: its boot ROM loads a DDR-training blob, U-Boot SPL and TF-A from the card or eMMC. The proposal accepts that chain as this board's firmware. |
 | R2 | Which header UART is the LLM port | UART4: pin 18 TX, pin 16 RX, pin 14 or 20 ground | Pins 8 and 10 are the debug console on this board, so the LLM port moves. |
 | R3 | HDMI console (M7) | Dropped from the milestones; a stretch goal | There is no firmware service that hands over a framebuffer. A screen needs our own display-controller and HDMI transmitter drivers, likely several thousand bytes and weeks at the bench. |
 | R4 | Which memory size the board has | **Decided:** the board is the 8 GB one, with no eMMC; it boots from the SD card | The 1 GB board cannot hold the model and the KV cache. |
@@ -119,7 +119,8 @@ link.ld
 sdcard/       boot.cmd (U-Boot's script), settings.txt, README.txt
 tests/        Linux test driver for the engine, kernel vectors, QEMU and hardware tests
 tools/        llmserial.py, console.py, mkcard.py, cardparts.py
-docs/         DESIGN.md, RADXA3W.md, CARD.md (making the card, step by step)
+docs/         DESIGN.md, RADXA3W.md, CARD.md (making the card, step by step),
+              CARD-INTERNALS.md (how the card is built)
 README.md     the front page; points to docs/RADXA3W.md
 ```
 
