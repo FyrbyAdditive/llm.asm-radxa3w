@@ -120,6 +120,7 @@ sdcard/       boot.cmd (U-Boot's script), settings.txt, README.txt
 tests/        Linux test driver for the engine, kernel vectors, QEMU and hardware tests
 tools/        llmserial.py, console.py, mkcard.py
 docs/         DESIGN.md, RADXA3W.md
+README.md     the front page; points to docs/RADXA3W.md
 ```
 
 `board.inc` holds what differs between the two targets as constants: UART bases and kind, and which entries of the translation table are devices. The device tree supplies the rest: RAM ranges, reservations, cores, the PSCI method, bootargs and the initrd range.
@@ -229,12 +230,14 @@ Not a milestone on this board; see R3 and the stretch goals.
 
 Decided by Tim Ellis on 9 Dec 2026: the serial receive is done first (M8.1); the 24-hour soak comes after all other work, if at all (M8.2); `npu.s` and `smp.s` standing a little over their size lines is accepted (M8.3); the clock and kernel items above are closed by the work of 7 and 8 Dec, decisions D10 to D12, and are not done again (M8.4). RTS/CTS cannot be had: no UART's flow-control pins are on the board's header (Radxa's pin table, and the device tree's `uart4m1` group, which is two pins).
 
+Later on 9 Dec 2026, Tim Ellis: no 24-hour soak; a one-hour soak will be run later.
+
 Accept: a tok/s table sits in `docs/RADXA3W.md`, and the soak shows zero framing errors and zero hangs.
 
 ### M9. Documentation and release
 
 - Write `docs/RADXA3W.md` in upstream's README style: build, wiring, card layout, commands, protocol, size breakdown, verified and not-verified lists.
-- Package the card's files without the model, and open an issue upstream asking to be listed under Ecosystem.
+- Package the card's files without the model, and open an issue upstream asking to be listed under Ecosystem. (Tim Ellis, 9 Dec 2026: not sure this can go upstream now that the rules have been changed. No issue is opened unless he says so. The card as built carries the model, as he asked on 8 Dec 2026.)
 
 Stretch goals, each a separate decision with its cost in bytes stated: an HDMI text console (VOP2 and HDMI transmitter drivers, then `fbcon.s` after upstream's); a USB keyboard; a UART chainloader for development; other Qwen3 sizes.
 

@@ -200,7 +200,7 @@ Settings are words of `key=value` on the image's command line. On the card that 
 | `print_tokens=0\|1` | 0 | Print `PROMPT_TOKENS:` and `GEN_TOKENS:` lines with the token numbers |
 | `shutdown=0\|1` | 0 | Power off after the `prompt=` turn |
 | `llm_port=frames\|text\|off` | `frames` | The port for programs: the framed protocol; a second plain console; or untouched |
-| `llm_baud=N` | 115200 | That port's baud rate |
+| `llm_baud=N` | 115200 | That port's baud rate. On the board it is 1,500,000 divided by a whole number, so 9600, 38400, 57600, 115200, 500000 and 1500000 come out within 0.2%, and 230400, 460800 and 921600 do not come out: they would be 7%, 8% and 19% off |
 
 For example: `bootargs=threads=4 max_tokens=256 temp=0.7 seed=7`.
 
@@ -381,7 +381,7 @@ On the board, one Radxa ZERO 3W with 8 GB, at room temperature in open air. Each
 ## Not verified
 
 - Any board but the one: another ZERO 3W at the card's fast settings, a 4 GB board, a board with a boot loader on its eMMC.
-- Heat. Nothing reads the temperature; every run was at room temperature in open air, and the longest without a pause was 3 h 26 min, on an earlier image. The plan's 24-hour soak has not been run; Tim Ellis put it after all other work, if at all (9 Dec 2026).
+- Heat. Nothing reads the temperature; every run was at room temperature in open air, and the longest without a pause was 3 h 26 min, on an earlier image. The plan's 24-hour soak will not be run; Tim Ellis decided on 9 Dec 2026 for a one-hour soak, later, and it has not been run yet.
 - The cause of one loss of power during a soak on 8 Dec 2026 (log, "The LLM port on the board"). It has not happened again.
 - The console and the port for programs in use at the same moment: QEMU 8.2.2 has one UART, and the board has been tested with one adapter, on one port at a time.
 - The framed protocol at a baud rate other than 115200 on the board. (`llm_port=text` at 500,000 baud has run there.)
@@ -407,8 +407,8 @@ The repository is a fork of `llm.asm-pi` at `b9144ed`, reworked on 6 Dec 2026 fo
 | M5 | First light on the board | Console part done 7 Dec 2026; UART4, the LLM port, on 8 Dec 2026 |
 | M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire run on 8 Dec 2026 |
 | M7 | HDMI console | Dropped from the milestones (R3 in the plan); a stretch goal |
-| M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: by interrupt since 9 Dec 2026 (D13); the protocol suite passes over the board's wire with it. 24-hour soak: after everything else, if at all |
-| M9 | Documentation and release | This guide: 9 Dec 2026. Not done: reading the licences of the card's third-party binaries before the image is published; an issue upstream asking to be listed |
+| M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: by interrupt since 9 Dec 2026 (D13); the protocol suite passes over the board's wire with it. Soak: one hour in place of the plan's 24, by Tim Ellis's decision of 9 Dec 2026; not yet run |
+| M9 | Documentation and release | This guide and the root `README.md`: 9 Dec 2026. Not done: reading the licences of the card's third-party binaries before the image is published. The issue upstream asking to be listed is on hold: Tim Ellis is not sure it can go upstream now that the rules have been changed |
 
 ## Log
 
@@ -1274,3 +1274,5 @@ So the image with the interrupt runs from a cold boot off the card, and an edite
 This is the state the card is left in: byte for byte what `make card` builds from the tree.
 
 *Two false starts before it* (runs k14 and k15, and p9 in the other log, whose heading is wrong and is corrected below it). The board had been powered without the card in it, so nothing ran and neither port answered. Claude took 310 bytes of noise on the console's line for the other port's start-up frame and sent frames at 115200 baud into the console's receive pin; Tim Ellis, looking at the wires, said they were on the console, and they were. Total silence on both ports, without even an echo, means no boot loader is running; the card is the first thing to look at.
+
+**Decisions of the afternoon (9 Dec 2026).** Tim Ellis: no 24-hour soak, a one-hour one later; a root `README.md`, which now points to this guide; and the issue upstream is on hold ("im not sure we can upstream if we have changed the rules"). His second serial adapter was not found, so the two ports in use at the same moment stays not verified. Noted while writing the README: the repository has no licence file of its own; `NOTICE` carries the MIT licence of the two projects it is built on, and `sdcard/README.txt` calls the image MIT.
