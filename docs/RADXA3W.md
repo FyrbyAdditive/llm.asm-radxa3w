@@ -374,7 +374,7 @@ On the board, one Radxa ZERO 3W with 8 GB, at room temperature in open air. Each
 | Shipped image, five parity prompts | Through the port for programs, 8 and 9 Dec 2026 | Match the recordings |
 | The NPU against the cores (`NPU_CHECK=1`) | 8 Dec: 28,000 tasks, 103,605,696 results. 9 Dec, at the card's settings: 28,000 tasks, about 100 million results | None different; the NPU never failed to answer |
 | The NPU's memory check | The model loaded across the NPU's memory, 9 Dec | The NPU stays off; the recorded reply, from the cores alone, at 51.8 and 12.25 tok/s |
-| The card, power-on with no one typing | 8 and 9 Dec | `asm-llm>` 57 s after power-on, 4 of 4 cores |
+| The card, power-on with no one typing | 8 and 9 Dec; on 9 Dec the card as `make card` writes it now, read back equal before it went in | `asm-llm>` 62 s after U-Boot starts, 4 of 4 cores; the recorded reply at 96.5 to 96.8 and 13.2 tok/s |
 | The memory at 1332 MHz | 3 h 26 min without a pause, 8 Dec, an earlier image (tag `ddr1332`) with the cores at 1.000 V | 1,600 bench replies, 8 replies of 1,785 tokens and 40 parity runs, all right; no drift in speed |
 | The port's protocol, with fuzz and the 1,000-request soak | 9 Dec, over one adapter: the image before the interrupt, from the card (without the `turns` group, which needs `max_tokens=5` at boot); the image with it, from RAM and from the card, every group | Pass; each soak 608 s, no framing error. The image before the interrupt fails the one case added with it, the largest request sent during a generation: it is not answered |
 
@@ -1248,7 +1248,7 @@ So every received byte on the board now comes through the interrupt, and the spe
 | `tests/protocol.py --port`, all eight groups | Pass: parity with the recordings, turns, cancel, errors with BUSY three times, resync, fuzz, and the soak, 1,000 requests in 608 s with no framing error |
 | `llmserial.py ping` afterwards | `READY` |
 
-So the image with the interrupt runs from a cold boot off the card, and an edited `settings.txt` is read. Not seen: this boot's console, since the adapter was on the other port; so the time from U-Boot's hand-over to the prompt is still not measured. The card is not as `make card` writes it until the shipping `settings.txt` is back.
+So the image with the interrupt runs from a cold boot off the card, and an edited `settings.txt` is read. Not seen: this boot's console, since the adapter was on the other port; so the time from U-Boot's hand-over to the prompt is still not measured. The card was not as `make card` writes it until it was written again (the last entry of this log).
 
 **That card at the console (9 Dec 2026).** Log: `tests/logs/2026-12-09-npu-check.log`, runs k10 to k13 (k10 is noise: the adapter was on the other port). The adapter moved to the console with the board running; `/reboot` typed, and the card booted again with no one typing, twice (k11, and once more when a bench script failed to stop U-Boot).
 
@@ -1260,3 +1260,17 @@ So the image with the interrupt runs from a cold boot off the card, and an edite
 | `/bench`, 3 times | Prompt 96.40 to 96.73 tok/s; the reply cut at 5 tokens, as the edited `settings.txt` asks; 4 of 4 cores |
 
 **The port as a text console at 500,000 baud (9 Dec 2026).** Logs: `tests/logs/2026-12-09-npu-check.log`, run k13 (the console), and `tests/logs/2026-12-09-llm-port-irq.log`, run p8 (the port). The card's image, still in RAM after `/reboot` (CRC-32 `116cf518` checked at U-Boot's prompt), started by hand with `threads=4 max_tokens=5 llm_port=text llm_baud=500000`. At the console: the banner, and `/bench` as before (96.52 tok/s). Then the adapter moved to pins 16 and 18 and opened at 500,000 baud: an empty line brought the prompt, and `/help`, `/bench` twice and a question were echoed and answered there (96.68 and 96.76 tok/s; "Two plus two is four"). 500,000 is the 24 MHz clock divided by 48, a divisor of 3. So `llm_port=text` and a `llm_baud=` other than the default work on the board. In this mode the port is polled, like the console; the framed protocol with its interrupt has run at 115200 only. With one adapter, the two ports were again not used at the same moment.
+
+**The card as built, with the interrupt-fed image (9 Dec 2026).** Logs: `tests/logs/2026-12-09-npu-check.log`, run k16, and the `card:` lines of `tests/logs/2026-12-09-llm-port-irq.log`. `build/card/llm-radxa3w.img` (SHA-256 `0dd5dfb8...5504`, built at `d1895a6`; the image and `sdcard/` have not changed since) written to the test card again, so that the shipping `settings.txt` is back. Mounting the card afterwards to compare its files changed some of the file system's bookkeeping (the card then read back as `2e697d6c...046f`), so it was written a third time, read back equal to the built file, and not mounted again. Then power-on with no one typing, the adapter on the console:
+
+| | |
+| --- | --- |
+| Memory | Trained to 1332 MHz |
+| U-Boot | `Found U-Boot script /boot.scr`; `settings.txt` 19 bytes; the model in 53.4 s; `image.img` 24,140 bytes |
+| U-Boot's start to `Starting kernel ...` | 57.4 s by its count |
+| `Starting kernel ...` to the banner and `asm-llm>` | 4.45 s by the host's clock |
+| `/bench`, 5 times | The recorded 47-token reply each time; prompt 96.47 to 96.78 tok/s, decode 13.18 to 13.21; 4 of 4 cores |
+
+This is the state the card is left in: byte for byte what `make card` builds from the tree.
+
+*Two false starts before it* (runs k14 and k15, and p9 in the other log, whose heading is wrong and is corrected below it). The board had been powered without the card in it, so nothing ran and neither port answered. Claude took 310 bytes of noise on the console's line for the other port's start-up frame and sent frames at 115200 baud into the console's receive pin; Tim Ellis, looking at the wires, said they were on the console, and they were. Total silence on both ports, without even an echo, means no boot loader is running; the card is the first thing to look at.

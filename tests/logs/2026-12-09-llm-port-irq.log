@@ -94,3 +94,17 @@ A CPU cache is a
 [decode]  5 tok in 291.06 ms (13.74 tok/s, cores=4) ctx=32/2048
 
 asm-llm> 
+=== 2026-12-09T14:36:09+01:00 card: build/card/llm-radxa3w.img (SHA-256 0dd5dfb8bc894af2b7aee8924eadd19a9b129aa4b75908fb994ebc18837c5504) written to the test card again and read back equal: the shipping settings.txt is back (bootargs=threads=4)
+=== 2026-12-09T14:36:44+01:00 card: mounting it to compare the files had changed file-system bookkeeping (SHA-256 2e697d6c...046f); written a third time and read back equal to the built image, 0dd5dfb8...5504, and not mounted since
+=== 2026-12-09T14:57:37+01:00 run p9: the card as built (SHA-256 0dd5dfb8...5504, shipping settings.txt) put in the board and powered on by Tim Ellis; the adapter is on the LLM port (the console logger, run k14, got 310 bytes of 0xc0/0x80/0xe0/0xf0: the port's READY at 115200 read at 1,500,000 baud)
+$ tools/llmserial.py /dev/ttyUSB0 ping
+llmserial: no frame from the board
+exit 1
+$ tools/llmserial.py /dev/ttyUSB0 --max-tokens 64 bench
+llmserial: no frame from the board
+exit 1
+$ tools/llmserial.py /dev/ttyUSB0 ping
+llmserial: no frame from the board
+exit 1
+$ tools/llmserial.py /dev/ttyUSB0 ask 'Count from one to twenty.'   (no --max-tokens: the boot default, 128)
+=== 2026-12-09T14:59:01+01:00 correction to run p9: its heading is wrong. The adapter was on the console pins (Tim Ellis, looking at it); nothing answered at 115200 because nothing was there, and those frames went into the console's receive pin. At the console, 1,500,000 baud, the board printed nothing and did not answer Enter. Its state is not known.
