@@ -1,66 +1,320 @@
-# llm.asm-radxa3w: status and results
+# llm.asm-radxa3w: Qwen3-0.6B on a bare Radxa ZERO 3W, in 24 KB of A64 assembly
 
-This file records what has been built and verified, milestone by milestone. It becomes the project's README-style guide in M9. First light on the board was on 7 Dec 2026; see the log at the end.
+An SD card that boots a Radxa ZERO 3W (Rockchip RK3566, four Cortex-A55 cores) straight into a chat with **Qwen/Qwen3-0.6B**. There is **no operating system on it: no Linux, no C, no libc**. It is a port of [alesha-pro/llm.asm, 02-baremetal-os](https://github.com/alesha-pro/llm.asm/tree/main/02-baremetal-os) to this board, by way of the A64 engine in [jpr5/llm.asm](https://github.com/jpr5/llm.asm).
 
-The repository is a fork of `llm.asm-pi` at `b9144ed`, reworked on 6 Dec 2026 for the Radxa ZERO 3W only. Milestones 0 to 4 were done before the fork; every suite was re-run after the rework with a Cortex-A55 as the emulated CPU.
+- **24,140 bytes** of code and constants in the image, against a budget of 40,000, with 2.07 MiB of zeroed data beside them. Per file under [Size](#size).
+- **96.7 tok/s** reading a 25-token prompt and **13.2 tok/s** writing the reply, on the four cores and the RK3566's NPU. llama.cpp under Radxa's Linux on the same board and model gave 37.2 and 6.4.
+- **About a minute** from power-on to the `asm-llm>` prompt, nearly all of it the boot loader reading the 614 MiB model from the card.
+- **Two ways in**: a chat prompt on the debug serial port, and a second serial port that carries a framed protocol for programs, with a Python client.
+- **Checked against a reference engine.** The verification build gives jpr5/llm.asm's output byte for byte on upstream's five parity prompts, in QEMU and on the board. The shipped image rounds the layers' weights a second time for speed (design decision D11), so its replies are its own, and are compared with recordings of that arithmetic.
 
-Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM available. GNU binutils 2.42, clang 18.1.3, QEMU 8.2.2.
+Three things to know before anything else:
 
-## Milestones
+- Everything here has run on **one board**, the 8 GB one.
+- The card runs the memory, and the path the cores read it through, **faster than Rockchip specifies** for this chip. That was soaked on the one board. See [The card](#the-card).
+- The board's boot loader on the card is Radxa's and Rockchip's, not ours. The image starts where a Linux kernel would.
 
-| | Milestone | State |
+Other documents: `docs/PLAN.md` is the plan and the eight design rules; `docs/DESIGN.md` is the design, the decisions D1 to D13 and the protocol's bytes; the [Log](#log) at the end of this file is what was done and measured, day by day, each entry naming its serial log under `tests/logs/`.
+
+## What you need
+
+For the board:
+
+- A Radxa ZERO 3W with 8 GB of memory. 1 GB and 2 GB boards have no room for the model and its working memory; the image says so and stops. 4 GB is untried.
+- A microSD card of 1 GB or more.
+- A 3.3 V USB serial adapter that does 1,500,000 baud (an FTDI FT232R does). There is no screen output: everything is on the serial console. A second adapter, at 115200 baud, if the port for programs is wanted at the same time.
+- A heatsink. The cores run at full load and nothing reads the temperature.
+
+For building:
+
+- An aarch64 Linux host. The Makefile uses the host's own `as`, `ld` and `objcopy`; cross-building from another architecture has not been tried. The QEMU targets use KVM. Built with GNU binutils 2.42, clang 18.1.3 and QEMU 8.2.2 on Ubuntu 24.04.
+
+  ```bash
+  sudo apt install make binutils clang qemu-system-arm qemu-user python3-numpy python3-serial gdisk dosfstools
+  ```
+
+- The model, `models/qwen3-0.6b-q8_0.asmbin`: Qwen3-0.6B, Q8_0, in upstream's `.asmbin` v2 form (FP16 scales), 614 MiB, made with upstream's exporter as its [Phase 1 README](https://github.com/alesha-pro/llm.asm/tree/main/01-qwen3-inference) describes. It is not in this repository. The one used throughout has SHA-256 `14dc92c18dfd4182be6627558f716b9e7c5ebf9bc657b0ff700304e5a6502796`; the recorded replies in `tests/expected/` belong to it.
+- For `make card` only: the board's boot loader and device tree, which are not in this repository either. See [The card](#the-card).
+
+## Build
+
+```bash
+make BOARD=radxa3w          # the board's image, build/radxa3w/image.img
+make BOARD=radxa3w size     # its bytes, per file
+make                        # the same program for QEMU's virt machine, build/virt/image.img
+```
+
+`make BOARD=radxa3w` ends with:
+
+```text
+24140 build/radxa3w/image.img
+```
+
+Every file is assembled twice, with GNU `as` and with clang, and the build stops if the two give different bytes. The image is one flat binary with an arm64 Linux Image header and no relocations.
+
+| Variable | Values | What it builds |
 | --- | --- | --- |
-| M0 | Workstation, repository, oracle | Done |
-| M1 | Design document | Reviewed 30 Nov 2026; board sections reworked 6 Dec 2026 and read against the source on 9 Dec 2026 |
-| M2 | Engine port | Done |
-| M3 | Bare metal on QEMU `virt` | Done |
-| M4 | LLM serial port in QEMU | Done |
-| | Rework for the Radxa ZERO 3W | Done; its design sections read against the source and the board on 9 Dec 2026 (log, "Design review") |
-| M5 | First light on the board | Console part done 7 Dec 2026; UART4, the LLM port, on 8 Dec 2026 |
-| M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire run on 8 Dec 2026 |
-| M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: by interrupt since 9 Dec 2026 (D13); the protocol suite passes over the board's wire with it. 24-hour soak: after everything else, if at all |
-| M9 | Documentation and release | Not started |
+| `BOARD` | `virt` (default) | The image for QEMU's `virt` machine: console on its one UART, no NPU |
+| | `virt-llm` | The same with that UART as the port for programs; the protocol tests run on it |
+| | `radxa3w` | The board's image |
+| `EXACT` | `1` | The verification build: upstream's arithmetic throughout, which matches the reference engine. Slower; never on a card |
+| `NPU_CHECK` | `1` | With `BOARD=radxa3w`: the cores compute every row as well, and each of the NPU's results is compared with theirs; `/bench` prints the counts |
 
-## Verified
+## Run it in QEMU
 
-All comparisons are byte for byte against the oracle: jpr5/llm.asm@251f38d, exact build, on Qwen3-0.6B Q8_0 exported with upstream's exporter (`.asmbin` SHA-256 `14dc92c1...2796`).
+```bash
+make run
+make run ARGS='prompt="Explain how a CPU cache works in 3 concise sentences." max_tokens=64 shutdown=1'
+```
 
-Since 8 Dec 2026 (design decision D11) that holds for the verification engine only. The shipped image computes the layers in its own arithmetic, and where a row below says the oracle, the shipped image is now compared with `tests/expected/rowq/`, recordings of that arithmetic made by the host build. What was run on the day is in the log at the end, "On main: row-scaled layers and the NPU".
+The first is a chat at `asm-llm>` under KVM with four cores; Ctrl-A X leaves QEMU. The second runs one prompt and powers off:
 
-| What | How | Result |
+```text
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 1305 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[prefill] 25 tok in 47.10 ms (530.83 tok/s)
+[decode]  47 tok in 560.06 ms (82.13 tok/s, cores=4) ctx=74/2048
+```
+
+Those rates are the development machine's (Cortex-X925 cores), not the board's.
+
+The port for programs, in QEMU, is a Unix socket:
+
+```bash
+make BOARD=virt-llm
+qemu-system-aarch64 -M virt,gic-version=3 -accel kvm -cpu host -smp 4 -m 2G -display none \
+  -kernel build/virt-llm/image.img -initrd models/qwen3-0.6b-q8_0.asmbin \
+  -serial unix:/tmp/llm.sock,server=on,wait=off &
+python3 tools/llmserial.py unix:/tmp/llm.sock chat
+```
+
+`gic-version=3` is needed: the port's received bytes come by an interrupt, and the image drives a GICv3, which is what the board has.
+
+## Run it on the board
+
+### The card
+
+`make card` builds `build/card/llm-radxa3w.img`, 647 MiB: an SD card as a file, with no operating system on it. Written to a card, it takes a Radxa ZERO 3W from power-on to the `asm-llm>` prompt.
+
+| Where | What | Whose |
 | --- | --- | --- |
-| 19 engine routines | Kernel vectors, natively and under `qemu-aarch64 -cpu cortex-a55` | Match |
-| Engine as a Linux program, five parity prompts | Verification kernel at 1 and 4 threads; shipped `sdot` kernel at 1, 2, 3, 4, 8 threads | Match |
-| The same under an emulated Cortex-A55 | Both kernels, 4 threads | Match |
-| Image in QEMU under KVM, five prompts from bootargs | 1 and 4 cores; one prompt at 7 cores | Match |
-| Image in QEMU under KVM, console session | Two reference prompts with `/clear` and `/think` between, a follow-up turn, `/halt` | Match; conversation continues |
-| Image with the verification kernel, under KVM | Five prompts and the session, 4 cores | Match |
-| Image under an emulated Cortex-A55 (`-cpu cortex-a55`), entered at EL1 and at EL2 | Five prompts at 4 cores at each level; one prompt at 1 core at each level; the console session at EL2 | Match |
-| The output layer in two stages (`engine/head2.s`) | `tests/head2.py`: 126 random cases against the kernel's own logits, with the shipped and the verification kernel, natively and on an emulated Cortex-A55. Every parity run in this table takes it, being greedy | The kernel's largest logit, in the same place; parity unchanged |
-| Sampling (`temp=0.7 topp=0.9 seed=7`) | Image under KVM against the oracle, 40 tokens | Same tokens |
-| Failure paths | No model; 1 GiB of RAM | Stops with a message |
-| LLM port, five parity prompts through `tools/llmserial.py` | `virt-llm` image under KVM, 4 cores | TOKEN bytes and DONE counts match the oracle |
-| LLM port protocol | READY and PING; follow-up turn, reset flag, default `max_tokens`, seeded sampling; CANCEL in decode and in prefill; 5 kinds of bad frame, 6 bad types, 6 bad bodies, BUSY, CONTEXT_FULL, stop reason 3; the port taking the model from the console | Pass |
-| The same protocol checks on an emulated Cortex-A55 | Shorter fuzz (40 + 40 rounds) and soak (20 requests) | Pass |
-| LLM port resynchronisation | Zeros, garbage, a cut frame, each of the 280 single-bit flips of a GENERATE frame | Only BAD_FRAME comes back; the next frame is served |
-| LLM port fuzz | 400 rounds of random bytes; 400 random well-formed frames checked against a model of the protocol, including wild sampler settings | Pass |
-| LLM port soak | 1,000 requests on the real model, 156 s | No framing error in either direction; replies repeat exactly |
-| `llm_port=text`, `llm_port=off` | `virt-llm` image | The console REPL on the port matches the oracle; off sends nothing |
+| Sector 1 | GPT with one partition, marked bootable (attribute bit 2), which is how Radxa's U-Boot picks the partition to look in | `sgdisk` |
+| Sectors 64 to 19589 | The board's boot loader exactly as in Radxa's image `radxa-zero3_bookworm_kde_b1`, except the 120 sectors at 64, which are the block that trains the memory at 1332 MHz ("The memory clock" in the log) | Rockchip's DDR blob v1.23 and BL31 v1.45 (binaries from `rkbin`); Radxa's U-Boot 2017.09 with its SPL (GPL-2.0) |
+| Sector 32768, FAT32, 630 MiB, label `LLMASM` | `boot.scr`, `settings.txt`, `image.img`, `model.asmbin`, `rk3566-radxa-zero-3w.dtb`, `README.txt` | Ours (`sdcard/`, `build/radxa3w/image.img`); the model is Qwen3-0.6B (Apache-2.0) in upstream's `.asmbin` form; the device tree is from Radxa's kernel package 6.1.84-10-rk2410 (GPL-2.0) |
 
-## Not verified
+`tools/mkcard.py` puts it together and writes only that file. The boot loader and the device tree are not in this repository; `CARD_REFS` (default `../llm.asm-refs/radxa-image`) names the directory with `loader-area.bin` (the first 32,768 sectors of Radxa's image), `ddr-test/region-1332.bin` and the device tree. FAT, because Radxa's U-Boot reads the model from it at 11.5 MiB/s, 53 s, where it read it from the Linux card's ext4 at 4.2 MiB/s, 147 s. Two builds give the same bytes.
 
-- More than 7 cores, and a core that fails to start.
-- The exception handler's output in a test (it printed correctly once, for a bug during M4).
-- The console and the LLM port in use at the same moment: QEMU 8.2.2 has one UART, and the board has been tested with one adapter, on one port at a time.
-- `llm_baud=` other than 115200, and `llm_port=text`, on the board.
-- Serial bytes lost on a real wire: none were in 1,000 requests at 115200 baud; nothing provokes a loss.
-- `raw=1` and `single_turn=1` beyond a smoke run.
-- That the image before the interrupt (tag `rx-polled`) fails the new case, the largest request sent during a generation, on the board: it was not run against it. QEMU cannot show it, because its UART holds the sender back.
-- The interrupt-fed image from a card: it has run from RAM only.
+Writing it to a card erases the card, and is done by a person:
+
+```bash
+sudo dd if=build/card/llm-radxa3w.img of=/dev/sdX bs=4M conv=fsync    # sdX: the card, and nothing else
+```
+
+or with any card-writing program. `sdcard/README.txt`, which is also on the card, is the guide for whoever is handed one.
+
+*How it boots.* U-Boot finds `boot.scr` on the flagged partition and runs it. The script is `sdcard/boot.cmd` behind U-Boot's 64-byte script header, which `mkcard.py` writes. It reads `settings.txt` (one line, `bootargs=` and the image's settings; without the file, `threads=4`), the model, the image and the device tree, sets the cores' supply to 1.025 V with U-Boot's `regulator` command, and starts the image with `booti`, the model as the initrd. It is a script and not the `extlinux.conf` the plan named (R1) because Radxa's U-Boot cuts an `extlinux.conf` entry's initrd size to nine characters, which loses the last digit of any size of 256 MiB or more: the image was handed `0x265a90c` for the model's `0x265a90c0` and refused it.
+
+*Fast settings, by decision.* Tim Ellis chose on 8 Dec 2026 ("fast obviously") that the card carries this unit's fast settings and not the ones Rockchip gives every chip: the memory at 1332 MHz from the changed set-up block, and the cluster's clock undivided at the cores' 1416 MHz. Both are outside Rockchip's settings and were soaked on one board, of the fastest of the four grades Rockchip sorts chips into. The settings inside Rockchip's figures were built, booted and measured first (commit `3718c13`): 79.7 and 10.28 tok/s against 96.7 and 13.2. The 1.025 V on the cores stays from that work: it is Rockchip's figure for the slowest chips at 1416 MHz, where U-Boot leaves 1.000 V.
+
+To know before handing a card on:
+
+- It carries other people's binaries (the table). U-Boot's and the device tree's licence asks for the source to be offered with them; Rockchip's two binaries come under the terms in `rkbin`. Read those before publishing the image.
+- It has run on one board, and its memory clock and cluster clock are that board's (above). On a board where the memory does not train at 1332 MHz the card does not boot; where the cluster's clock does not hold, replies go wrong or the board hangs. The way back is tag `card-stock` (commit `3718c13`): `make card` there builds the card on Rockchip's settings. Rockchip's table asks 75 mV more on the cores below 0 °C, which nothing here does, and nothing reads the temperature.
+- A board with a boot loader on its eMMC may start from that and not from the card's. Untried: this board has no eMMC.
+- Only the 8 GB board has run it. The image stops with a message where it does not find about 870 MiB free in one piece; going by the memory map that is the case on 1 GB and 2 GB boards, and the 4 GB board is untried.
+- The plan's M9 said to package the card's files without the model. This image has the model in it, as asked for on 8 Dec 2026 ("so others can plug and play with the card").
+
+### Wiring
+
+Both ports are on the 40-pin header, at 3.3 V. Leave the adapters' power pins unconnected.
+
+| Pin | On the board | To the adapter's | Port |
+| --- | --- | --- | --- |
+| 6 | Ground | GND | Both |
+| 8 | UART2 transmit | RX | Console: 1,500,000 baud, 8N1, no flow control |
+| 10 | UART2 receive | TX | Console |
+| 16 | UART4 receive | TX | For programs: 115200 baud, 8N1, no flow control |
+| 18 | UART4 transmit | RX | For programs |
+
+If the board does not start (its green light stays off), take the adapter's wires off the header and plug the power in again: an adapter can feed the board through its pins and keep it from starting. The image takes pins 16 and 18 for UART4 at every boot; `llm_port=off` in `settings.txt` leaves them alone.
+
+### First boot
+
+Card in, console adapter connected (`picocom -b 1500000 /dev/ttyUSB0`), power on. The boot loader prints for a few seconds, then reads the model for about a minute and starts the image:
+
+```text
+==============================================================
+  llm.asm-radxa3w | Qwen3 on bare metal, pure A64 assembly
+  cores : 4 online of 4
+  arena : 4096 MiB
+  model : 613 MiB, 28 layers, ctx=2048
+==============================================================
+
+asm-llm> /bench
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[prefill] 25 tok in 258.62 ms (96.67 tok/s)
+[decode]  47 tok in 3483.95 ms (13.20 tok/s, cores=4) ctx=74/2048
+```
+
+That is the board's own output, from `tests/logs/2026-12-09-npu-check.log`. U-Boot hands over 57 s after power-on. Before the prompt shows, the image makes its two extra copies of the layers' weights (for the cores and for the NPU); how long that takes has not been timed.
+
+## The console
+
+A chat with a memory: each turn is added to the conversation, and only the new text is read. After each reply two lines give the prompt's and the reply's speed and how much of the context is used (`ctx=74/2048`). When the next prompt would not leave 64 positions free, the console says `[chat] context full, starting over` and starts a new conversation.
+
+Type a message and press Enter, or a command:
+
+| Command | What it does |
+| --- | --- |
+| `/clear`, `/new`, `/reset` | Start a new conversation |
+| `/think` | Let the model reason in `<think>...</think>` before it answers |
+| `/nothink` | Turn that off (the default) |
+| `/bench` | Start a new conversation and run a fixed prompt: "Explain how a CPU cache works in 3 concise sentences." |
+| `/reboot` | Restart through the firmware. On the board the card boots again |
+| `/halt` | Stop. After it, it is safe to cut the power |
+| `/help` | List the commands |
+
+Upstream's `/more` and its reset by Ctrl-R or a serial break are not here: a reply cut at `max_tokens` is closed, and the conversation goes on from there.
+
+### Settings
+
+Settings are words of `key=value` on the image's command line. On the card that is the one line of `settings.txt`, after `bootargs=`; in QEMU it is `ARGS='...'` to `make run`. Words the image does not know are ignored.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `prompt="..."` | none | Run this prompt at boot. The conversation then continues at `asm-llm>` |
+| `max_tokens=N` | 128 | The most tokens in one reply |
+| `ctx=N` | 2048 | Context length, in tokens |
+| `threads=N` | 0 | Cores to use; 0 is all of them. The card's `settings.txt` says 4 |
+| `think=0\|1` | 0 | Start with reasoning on |
+| `temp=F` | 0.0 | Sampling temperature; 0.0 always picks the likeliest token |
+| `topp=F` | 0.95 | Top-p threshold, when `temp` is not 0 |
+| `seed=N` | 42 | The sampler's seed |
+| `raw=0\|1` | 0 | Leave out Qwen3's chat template |
+| `single_turn=0\|1` | 0 | Forget the conversation after every turn |
+| `print_tokens=0\|1` | 0 | Print `PROMPT_TOKENS:` and `GEN_TOKENS:` lines with the token numbers |
+| `shutdown=0\|1` | 0 | Power off after the `prompt=` turn |
+| `llm_port=frames\|text\|off` | `frames` | The port for programs: the framed protocol; a second plain console; or untouched |
+| `llm_baud=N` | 115200 | That port's baud rate |
+
+For example: `bootargs=threads=4 max_tokens=256 temp=0.7 seed=7`.
+
+On the board, only the card's own `settings.txt` has been booted; `llm_baud=` at another rate and `llm_port=text` have run in QEMU only; `raw=1` and `single_turn=1` have had a smoke run.
+
+## The port for programs
+
+The second serial port (UART4, header pins 16 and 18, 115200 baud) does not speak text. It carries frames with a checksum, so that a program can send a request, read the reply token by token, cancel it, and know from the counts and times at the end what happened.
+
+### The client
+
+`tools/llmserial.py` is a command and a library. It needs pyserial for a real port.
+
+```bash
+python3 tools/llmserial.py /dev/ttyUSB0 ping
+python3 tools/llmserial.py /dev/ttyUSB0 ask "What is a cache?"
+python3 tools/llmserial.py /dev/ttyUSB0 chat       # /clear starts over; Ctrl-C stops a reply
+python3 tools/llmserial.py /dev/ttyUSB0 bench
+```
+
+Options: `--max-tokens`, `--temp`, `--top-p`, `--seed`, `--think`, `--baud`. On the board:
+
+```text
+$ python3 tools/llmserial.py /dev/ttyUSB0 ping
+READY: protocol 1, 4 threads, context 2048
+$ python3 tools/llmserial.py /dev/ttyUSB0 --max-tokens 64 bench
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[end of turn] prefill 25 tok 96.80 tok/s, decode 47 tok 13.05 tok/s, ctx 74
+```
+
+As a library, with `tools/` on Python's path:
+
+```python
+from llmserial import LLM
+
+with LLM("/dev/ttyUSB0") as llm:
+    r = llm.generate("Hello", max_tokens=64, reset=True,
+                     on_token=lambda b: print(b.decode(errors="replace"), end="", flush=True))
+    print(r.reason, r.prompt_tokens, r.gen_tokens, r.position)    # r.text is the reply's bytes
+```
+
+`on_token` may call `llm.cancel()`. A refused request raises `ProtocolError` with the board's error code.
+
+### The protocol
+
+In short; `docs/DESIGN.md`, section 9, fixes every byte, and the client is 300 lines of Python.
+
+A frame is a type byte, a body of 0 to 2,043 bytes and a CRC-32 (zlib's) of the two, least significant byte first, all COBS-encoded and ended by a zero byte:
+
+```text
+wire = COBS( type | body | crc32 ) 0x00
+```
+
+| Type | Name | Direction | Body |
+| --- | --- | --- | --- |
+| `0x01` | GENERATE | To the board | 16 bytes of flags and sampler settings, then the user's text, 1 to 2,027 bytes of UTF-8. The board adds the chat template |
+| `0x02` | CANCEL | To the board | Empty |
+| `0x03` | PING | To the board | Empty |
+| `0x81` | READY | From the board | Protocol version, threads, context length. Sent at power-on and in answer to PING |
+| `0x82` | TOKEN | From the board | One token's bytes. A token may end inside a UTF-8 character |
+| `0x83` | DONE | From the board | 24 bytes: why it stopped, prompt and reply token counts, context position, prompt and reply times in nanoseconds |
+| `0x84` | ERROR | From the board | One byte: 1 BAD_FRAME, 2 BAD_TYPE, 3 BAD_BODY, 4 BUSY, 5 CONTEXT_FULL |
+
+```text
+power-on            board: READY
+PING                board: READY
+GENERATE            board: TOKEN* DONE              or  board: ERROR
+GENERATE, CANCEL    board: TOKEN* DONE(cancelled)
+```
+
+- Every GENERATE is answered by exactly one DONE or one ERROR.
+- While a reply is being written the board acts on CANCEL only. Any other frame is answered BUSY, in the middle of the TOKEN stream, and the reply runs on to its DONE.
+- The port does not start a new conversation by itself when the context fills, as the console does: it answers CONTEXT_FULL, and the program sends the request again with the reset flag.
+- There is one model and one conversation. When a request comes from the other port than the one before, the conversation is reset first, and the console prints a line saying so.
+- A damaged frame is answered BAD_FRAME and dropped; the next zero byte starts a clean one.
+- Received bytes come by an interrupt into a ring of 4,096 bytes (design decision D13), so a frame of any length sent while the model computes arrives whole. There is no flow control: the board's header has no RTS or CTS pin.
+
+No existing program speaks this protocol; a bridge to an HTTP interface would be a project of its own.
+
+## How it works
+
+The engine is upstream's, routine by routine, rewritten in A64 to this project's conventions; the platform under it is written fresh for this board, one file per concern as upstream has it. About 7,100 lines of assembly in all.
+
+- **Boot (`boot.s`, `link.ld`).** U-Boot's `booti` enters at EL2 with the device tree's address. The image drops to EL1, clears its data, checks that the cores have the instructions the engine uses, maps memory one to one in 1 GiB blocks (the fourth GiB as devices), turns the caches on and installs exception vectors that print the fault and stop.
+- **Device tree (`fdt.s`).** RAM, reservations, the cores, the firmware's call method, the settings and where the model is all come from the device tree U-Boot hands over, not from constants.
+- **Memory (`runtime.s`).** The model is used where U-Boot loaded it, without a copy. Working memory is carved from the largest free range of RAM by a pointer that only moves up.
+- **Cores (`smp.s`).** The other three cores are started through the firmware (PSCI) and wait for jobs: a job is published, every core takes its share, and the boot core waits for the last. Idle cores sleep.
+- **Drivers (`drivers.s`).** Two UARTs (a 16550 on the board, a PL011 in QEMU, chosen at assembly), the timer, reset and power-off. On the board also: the cores from U-Boot's 816 MHz to 1416 MHz, the clocks of their path to memory, UART4's pins and clock, and the interrupt controller for the one interrupt the image takes, the port's received byte. Everything else is polled.
+- **NPU (`npu.s`, board only).** The RK3566's NPU takes a share of the rows of every matrix product in the layers while the cores do the rest. It keeps its own copy of those weights in 528 MiB at `0x3f00_0000`, and is left off when that memory is not free. What a task's registers must hold was traced from Rockchip's library on the board (`npu-list.inc`); how to drive it is ours.
+- **Engine (`engine/`).** `math.s`, `tokenizer.s` and `transformer.s` are upstream's routines. `matmul.s` is one `sdot` kernel, laid out for how the Cortex-A55 issues instructions. `rowq.s` (ours, D11) is the layers' arithmetic in the shipped image: weights rounded again to one scale a row, which the NPU can also compute. `head2.s` (ours, D10) finds the likeliest token in two passes over the 151,936-row output layer, a coarse one over all rows and an exact one over the few that could win. A prompt goes through the layers up to 32 tokens at a time, each matrix read once.
+- **Chat (`kernel.s`) and the port (`serial.s`).** One generation loop serves both: it is given the text, the sampler's settings, where to write tokens and what to poll for a stop.
+
+On the 8 GB board the model sits at `0x0a20_0000`, the NPU's copy at `0x3f00_0000`, and the working memory in the RAM above 4 GiB.
+
+## Speed
+
+On the board, 8 Dec 2026: the same prompt (25 tokens, "Explain how a CPU cache works in 3 concise sentences."), the same model file, four threads. Details and conditions are in the log below, "Against Linux on the same board".
+
+| | Cores | Memory | Prompt, tok/s | Decode, tok/s |
+| --- | --- | --- | --- | --- |
+| This image as built and as on the card | 1416 MHz, 1.025 V | 1332 MHz | 96.7 | 13.2 |
+| This image on Rockchip's settings for every RK3566 (commit `3718c13`) | 1416 MHz, 1.025 V | 1056 MHz | 79.7 | 10.3 |
+| llama.cpp under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 1332 MHz | 37.2 | 6.4 |
+| llama.cpp, cores held to 1416 MHz | 1416 MHz, 0.925 V | 1332 MHz | 29.9 | 6.05 |
+| The reference engine under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 1332 MHz | 8.9 | 6.6 |
+| The reference engine, cores held to 1416 MHz | 1416 MHz, 0.925 V | 1332 MHz | 8.3 | 6.1 |
+
+The Linux rows were measured from a card whose memory set-up had been changed to 1332 MHz; Linux on Radxa's stock 1056 MHz was not measured. Like for like, with memory at 1332 MHz, the image takes the prompt 2.6 times as fast as llama.cpp and generates twice as fast: the first token comes after 0.26 s where llama.cpp takes 0.67 s, once llama.cpp has spent its 8 s starting. Without that memory clock and with Rockchip's own bus divider, the settings any RK3566 is specified for (log, "The card boots by a script, on settings every board can take"), it is still 2.1 and 1.6 times as fast as llama.cpp was with the faster memory.
+
+How it got there, from 4.96 and 3.72 tok/s at first light, is the log of 7 and 8 Dec.
 
 ## Size
 
-Bytes of code and constants per file in the `BOARD=radxa3w` image, on 9 Dec 2026 with the row-scaled layers and the NPU (D11).
+Bytes of code and constants per file in the `BOARD=radxa3w` image, on 9 Dec 2026 (`make BOARD=radxa3w size`). The budget lines are the design's (`docs/DESIGN.md`, section 11).
 
 | File | Bytes | Budget |
 | --- | --- | --- |
@@ -80,50 +334,91 @@ Bytes of code and constants per file in the `BOARD=radxa3w` image, on 9 Dec 2026
 | `engine/transformer.s` | 2,408 | 4,500 |
 | **Image** | **24,140** | 40,000 |
 
-`fdt.s` is over its line by 153 bytes: the property and node names it looks for are 150 bytes of strings. `engine/matmul.s` is over its line by 468: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes, and `matmul_list` and `dequant_x`, which the two-stage output layer calls, are 260. The two-stage output layer (8 Dec 2026, design decision D10) added 3,504 bytes to the image in all. Still to come: UART4's set-up, and the CPU clock in M8. The image is the same size as before the rework by coincidence of alignment.
+The image's zeroed data is 2,166,144 bytes more, none of it in the file. The `BOARD=virt` image has no NPU code and is 21,484 bytes; the board's check image (`NPU_CHECK=1`) is 24,460.
 
-The row-scaled layers and the NPU (8 Dec 2026, design decision D11) added 5,856 bytes: `engine/rowq.s` 2,800, `npu.s` 2,232 (968 of them the register list), and 824 in `smp.s`, `engine/transformer.s` and `kernel.s`. `smp.s` is over its line by 344: `par_rowq`, with the quantising jobs and the NPU's part of a matmul, is 440 of its bytes. The `BOARD=virt` image has no NPU code and is 21,220 bytes; the board's check image (`NPU_CHECK=1`) is 24,036. `npu.s` is over its line by 28 since 9 Dec 2026: the check that its memory is free is 96 bytes.
+Four files are over their lines, and Tim Ellis accepted the two that are over since D11 on 9 Dec 2026:
 
-## Speed
+- `fdt.s`, by 165: the property and node names it looks for are 150 bytes of strings.
+- `engine/matmul.s`, by 468: `matmul_banks`, the split of a decode step's rows by memory bank, is 208 of its bytes, and `matmul_list` and `dequant_x`, which the two-stage output layer calls, are 260.
+- `smp.s`, by 344: `par_rowq`, with the quantising jobs and the NPU's part of a matmul, is 440 of its bytes.
+- `npu.s`, by 28: the check that its memory is free is 96 bytes.
 
-On the board, 8 Dec 2026: the same prompt (25 tokens, "Explain how a CPU cache works in 3 concise sentences."), the same model file, four threads. Details and conditions are in the log below, "Against Linux on the same board".
+What the larger additions cost: the two-stage output layer (D10) 3,504 bytes; the row-scaled layers and the NPU (D11) 5,856, of which `npu.s`'s register list is 968; the port's interrupt (D13) 248.
 
-| | Cores | Memory | Prompt, tok/s | Decode, tok/s |
-| --- | --- | --- | --- | --- |
-| This image as built and as on the card | 1416 MHz, 1.025 V | 1332 MHz | 96.7 | 13.2 |
-| This image on Rockchip's settings for every RK3566 (commit `3718c13`) | 1416 MHz, 1.025 V | 1056 MHz | 79.7 | 10.3 |
-| llama.cpp under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 1332 MHz | 37.2 | 6.4 |
-| llama.cpp, cores held to 1416 MHz | 1416 MHz, 0.925 V | 1332 MHz | 29.9 | 6.05 |
-| The reference engine under Radxa's Linux, as Linux runs it | 1800 MHz, 1.050 V | 1332 MHz | 8.9 | 6.6 |
-| The reference engine, cores held to 1416 MHz | 1416 MHz, 0.925 V | 1332 MHz | 8.3 | 6.1 |
+## Verified
 
-The Linux rows were measured from a card whose memory set-up had been changed to 1332 MHz; Linux on Radxa's stock 1056 MHz was not measured. Like for like, with memory at 1332 MHz, the image takes the prompt 2.6 times as fast as llama.cpp and generates twice as fast: the first token comes after 0.26 s where llama.cpp takes 0.67 s, once llama.cpp has spent its 8 s starting. Without that memory clock and with Rockchip's own bus divider, the settings any RK3566 is specified for (log, "The card boots by a script, on settings every board can take"), it is still 2.1 and 1.6 times as fast as llama.cpp was with the faster memory.
+Comparisons are byte for byte. The reference is the oracle: jpr5/llm.asm@251f38d, exact build, on the model named above. That is what the verification build is held to. The shipped image computes the layers in its own arithmetic (D11), and where a row says "the recordings" it is compared with `tests/expected/rowq/`, replies of that arithmetic recorded from the host build, which must agree at 1 and 4 threads before they are kept.
 
-## The card
+On the development machine and in QEMU (`make test`, `test-a55`, `test-qemu`, `test-qemu-a55`, `test-serial`, `test-serial-a55`):
 
-`make card` builds `build/card/llm-radxa3w.img`, 647 MiB: an SD card as a file, with no operating system on it. Written to a card, it takes a Radxa ZERO 3W from power-on to the `asm-llm>` prompt on the serial console (header pin 8 the board's transmit, pin 10 its receive, pin 6 ground; 1,500,000 baud 8N1). What has been run from it is in the log below, "A card without Linux" and "The card boots by a script, on settings every board can take".
-
-| Where | What | Whose |
+| What | How | Result |
 | --- | --- | --- |
-| Sector 1 | GPT with one partition, marked bootable (attribute bit 2), which is how Radxa's U-Boot picks the partition to look in | `sgdisk` |
-| Sectors 64 to 19589 | The board's boot loader exactly as in Radxa's image `radxa-zero3_bookworm_kde_b1`, except the 120 sectors at 64, which are the block that trains the memory at 1332 MHz ("The memory clock" in the log) | Rockchip's DDR blob v1.23 and BL31 v1.45 (binaries from `rkbin`); Radxa's U-Boot 2017.09 with its SPL (GPL-2.0) |
-| Sector 32768, FAT32, 630 MiB, label `LLMASM` | `boot.scr`, `settings.txt`, `image.img`, `model.asmbin`, `rk3566-radxa-zero-3w.dtb`, `README.txt` | Ours (`sdcard/`, `build/radxa3w/image.img`); the model is Qwen3-0.6B (Apache-2.0) in upstream's `.asmbin` form; the device tree is from Radxa's kernel package 6.1.84-10-rk2410 (GPL-2.0) |
+| 19 engine routines | Kernel vectors, natively and under `qemu-aarch64 -cpu cortex-a55` | Match the oracle |
+| Verification engine as a Linux program, five parity prompts | Verification kernel at 1 and 4 threads; `sdot` kernel at 1, 2, 3, 4, 8 threads; both under an emulated Cortex-A55 at 4 | Match the oracle |
+| Shipped engine as a Linux program, five parity prompts | 1, 2, 3, 4, 8 threads; under an emulated Cortex-A55 at 4 | Match the recordings |
+| The row-scaled kernel (`engine/rowq.s`) | `tests/rowq.py`: 316 cases against a statement of its arithmetic in numpy, natively; 266 on an emulated Cortex-A55 | Match |
+| The output layer in two stages (`engine/head2.s`) | `tests/head2.py`: 126 random cases against the kernel's own logits, with the shipped and the verification kernel, natively and on an emulated Cortex-A55 | The kernel's largest logit, in the same place |
+| Image in QEMU under KVM, five prompts from bootargs | 1 and 4 cores; one prompt at 7 cores | Match the recordings |
+| Image in QEMU under KVM, console session | Two reference prompts with `/clear` and `/think` between, a follow-up turn, `/halt` | Match the recordings; conversation continues |
+| Image with the verification kernel, under KVM | Five prompts and the session, 4 cores | Match the oracle |
+| Image under an emulated Cortex-A55, entered at EL1 and at EL2 | Five prompts at 4 cores at each level; one prompt at 1 core at each level; the console session at EL2 | Match the recordings |
+| Sampling (`temp=0.7 topp=0.9 seed=7`) | Image under KVM against the oracle, 40 tokens, before D11 | Same tokens |
+| Failure paths | No model; 1 GiB of RAM | Stops with a message |
+| The port for programs, five parity prompts through `tools/llmserial.py` | `virt-llm` image under KVM, 4 cores | TOKEN bytes and DONE counts match the recordings |
+| Its protocol | READY and PING; follow-up turn, reset flag, default `max_tokens`, seeded sampling; CANCEL in decode and in prefill; 5 kinds of bad frame, 6 bad types, 6 bad bodies, BUSY three ways, CONTEXT_FULL, stop reason 3; the port taking the model from the console | Pass |
+| The same on an emulated Cortex-A55 entered at EL2 | Shorter fuzz (40 + 40 rounds) and soak (20 requests) | Pass |
+| Resynchronisation | Zeros, garbage, a cut frame, each of the 280 single-bit flips of a GENERATE frame | Only BAD_FRAME comes back; the next frame is served |
+| Fuzz | 400 rounds of random bytes; 400 random well-formed frames checked against a model of the protocol, including wild sampler settings | Pass |
+| Soak | 1,000 requests on the real model | No framing error in either direction; replies repeat exactly |
+| `llm_port=text`, `llm_port=off` | `virt-llm` image | The console on the port matches the recordings; off sends nothing |
 
-`tools/mkcard.py` puts it together and writes only that file. The boot loader and the device tree are not in this repository; `CARD_REFS` (default `../llm.asm-refs/radxa-image`) names the directory with `loader-area.bin` (the first 32,768 sectors of Radxa's image), `ddr-test/region-1332.bin` and the device tree. FAT, because Radxa's U-Boot reads the model from it at 11.5 MiB/s, 53 s, where it read it from the Linux card's ext4 at 4.2 MiB/s, 147 s. Two builds give the same bytes.
+On the board, one Radxa ZERO 3W with 8 GB, at room temperature in open air. Each row's serial log is named in the log entry of its date.
 
-*How it boots.* U-Boot finds `boot.scr` on the flagged partition and runs it. The script is `sdcard/boot.cmd` behind U-Boot's 64-byte script header, which `mkcard.py` writes. It reads `settings.txt` (one line, `bootargs=` and the image's settings; without the file, `threads=4`), the model, the image and the device tree, sets the cores' supply to 1.025 V with U-Boot's `regulator` command, and starts the image with `booti`, the model as the initrd. It is a script and not the `extlinux.conf` the plan named (R1) because Radxa's U-Boot cuts an `extlinux.conf` entry's initrd size to nine characters, which loses the last digit of any size of 256 MiB or more: the image was handed `0x265a90c` for the model's `0x265a90c0` and refused it.
+| What | How | Result |
+| --- | --- | --- |
+| Verification build, five parity prompts | Typed at the console, 7 Dec 2026 | Every token of every reference (64, 53, 64, 96, 192) |
+| Shipped image, the bench prompt | Every `/bench` since 8 Dec 2026, among them runs of 250 and 158 back to back from the card | The recorded reply every time; 96.4 to 96.9 and 13.2 tok/s |
+| Shipped image, five parity prompts | Through the port for programs, 8 and 9 Dec 2026 | Match the recordings |
+| The NPU against the cores (`NPU_CHECK=1`) | 8 Dec: 28,000 tasks, 103,605,696 results. 9 Dec, at the card's settings: 28,000 tasks, about 100 million results | None different; the NPU never failed to answer |
+| The NPU's memory check | The model loaded across the NPU's memory, 9 Dec | The NPU stays off; the recorded reply, from the cores alone, at 51.8 and 12.25 tok/s |
+| The card, power-on with no one typing | 8 and 9 Dec | `asm-llm>` 57 s after power-on, 4 of 4 cores |
+| The memory at 1332 MHz | 3 h 26 min without a pause, 8 Dec, an earlier image (tag `ddr1332`) with the cores at 1.000 V | 1,600 bench replies, 8 replies of 1,785 tokens and 40 parity runs, all right; no drift in speed |
+| The port's protocol, with fuzz and the 1,000-request soak | 9 Dec, over one adapter: the image before the interrupt, from the card (without the `turns` group, which needs `max_tokens=5` at boot); the image with it, from RAM, every group | Pass; each soak 608 s, no framing error |
 
-*Fast settings, by decision.* Tim Ellis chose on 8 Dec 2026 ("fast obviously") that the card carries this unit's fast settings and not the ones Rockchip gives every chip: the memory at 1332 MHz from the changed set-up block, and the cluster's clock undivided at the cores' 1416 MHz. Both are outside Rockchip's settings and were soaked on one board, of the fastest of the four grades Rockchip sorts chips into. The settings inside Rockchip's figures were built, booted and measured first (commit `3718c13`): 79.7 and 10.28 tok/s against 96.7 and 13.2. The 1.025 V on the cores stays from that work: it is Rockchip's figure for the slowest chips at 1416 MHz, where U-Boot leaves 1.000 V.
+## Not verified
 
-Writing it to a card erases the card, and is done by a person: `sudo dd if=build/card/llm-radxa3w.img of=/dev/sdX bs=4M conv=fsync` with the card's device for `sdX`, or any card-writing program. `sdcard/README.txt`, which is also on the card, is the guide for whoever gets one.
+- Any board but the one: another ZERO 3W at the card's fast settings, a 4 GB board, a board with a boot loader on its eMMC.
+- Heat. Nothing reads the temperature; every run was at room temperature in open air, and the longest without a pause was 3 h 26 min, on an earlier image. The plan's 24-hour soak has not been run; Tim Ellis put it after all other work, if at all (9 Dec 2026).
+- The cause of one loss of power during a soak on 8 Dec 2026 (log, "The LLM port on the board"). It has not happened again.
+- The console and the port for programs in use at the same moment: QEMU 8.2.2 has one UART, and the board has been tested with one adapter, on one port at a time.
+- `llm_baud=` other than 115200, and `llm_port=text`, on the board.
+- An edited `settings.txt` on a card.
+- That the image before the interrupt (tag `rx-polled`) fails the new case, the largest request sent during a generation, on the board: it was not run against it. QEMU cannot show it, because its UART holds the sender back.
+- The interrupt-fed image from a card: it has run from RAM only.
+- Serial bytes lost on a real wire: none were in 2,000 requests at 115200 baud; nothing provokes a loss.
+- The NPU's give-up path: it has never failed to answer.
+- `raw=1` and `single_turn=1` beyond a smoke run.
+- More than 7 cores, and a core that fails to start.
+- The exception handler's output in a test (it printed correctly once, for a bug during M4).
+- The board's sections of `docs/DESIGN.md` were read against the source by Claude on 9 Dec 2026; no person has reviewed them.
 
-To know before handing a card on:
+## Milestones
 
-- It carries other people's binaries (the table). U-Boot's and the device tree's licence asks for the source to be offered with them; Rockchip's two binaries come under the terms in `rkbin`. Read those before publishing the image.
-- It has run on one board, and its memory clock and cluster clock are that board's (above). On a board where the memory does not train at 1332 MHz the card does not boot; where the cluster's clock does not hold, replies go wrong or the board hangs. The way back is tag `card-stock` (commit `3718c13`): `make card` there builds the card on Rockchip's settings. Rockchip's table asks 75 mV more on the cores below 0 °C, which nothing here does, and nothing reads the temperature.
-- A board with a boot loader on its eMMC may start from that and not from the card's. Untried: this board has no eMMC.
-- Only the 8 GB board has run it. The image stops with a message where it does not find about 870 MiB free in one piece; going by the memory map that is the case on 1 GB and 2 GB boards, and the 4 GB board is untried.
-- The plan's M9 said to package the card's files without the model. This image has the model in it, as asked for on 8 Dec 2026 ("so others can plug and play with the card").
+The repository is a fork of `llm.asm-pi` at `b9144ed`, reworked on 6 Dec 2026 for the Radxa ZERO 3W only. Milestones 0 to 4 were done before the fork; every suite was re-run after the rework with a Cortex-A55 as the emulated CPU. First light on the board was on 7 Dec 2026.
+
+| | Milestone | State |
+| --- | --- | --- |
+| M0 | Workstation, repository, oracle | Done |
+| M1 | Design document | Reviewed 30 Nov 2026; board sections reworked 6 Dec 2026 and read against the source on 9 Dec 2026 |
+| M2 | Engine port | Done |
+| M3 | Bare metal on QEMU `virt` | Done |
+| M4 | LLM serial port in QEMU | Done |
+| | Rework for the Radxa ZERO 3W | Done; its design sections read against the source and the board on 9 Dec 2026 (log, "Design review") |
+| M5 | First light on the board | Console part done 7 Dec 2026; UART4, the LLM port, on 8 Dec 2026 |
+| M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire run on 8 Dec 2026 |
+| M7 | HDMI console | Dropped from the milestones (R3 in the plan); a stretch goal |
+| M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: by interrupt since 9 Dec 2026 (D13); the protocol suite passes over the board's wire with it. 24-hour soak: after everything else, if at all |
+| M9 | Documentation and release | This guide: 9 Dec 2026. Not done: reading the licences of the card's third-party binaries before the image is published; an issue upstream asking to be listed |
 
 ## Log
 
