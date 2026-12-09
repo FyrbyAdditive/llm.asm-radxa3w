@@ -376,7 +376,7 @@ On the board, one Radxa ZERO 3W with 8 GB, at room temperature in open air. Each
 | The NPU's memory check | The model loaded across the NPU's memory, 9 Dec | The NPU stays off; the recorded reply, from the cores alone, at 51.8 and 12.25 tok/s |
 | The card, power-on with no one typing | 8 and 9 Dec | `asm-llm>` 57 s after power-on, 4 of 4 cores |
 | The memory at 1332 MHz | 3 h 26 min without a pause, 8 Dec, an earlier image (tag `ddr1332`) with the cores at 1.000 V | 1,600 bench replies, 8 replies of 1,785 tokens and 40 parity runs, all right; no drift in speed |
-| The port's protocol, with fuzz and the 1,000-request soak | 9 Dec, over one adapter: the image before the interrupt, from the card (without the `turns` group, which needs `max_tokens=5` at boot); the image with it, from RAM, every group | Pass; each soak 608 s, no framing error |
+| The port's protocol, with fuzz and the 1,000-request soak | 9 Dec, over one adapter: the image before the interrupt, from the card (without the `turns` group, which needs `max_tokens=5` at boot); the image with it, from RAM, every group | Pass; each soak 608 s, no framing error. The image before the interrupt fails the one case added with it, the largest request sent during a generation: it is not answered |
 
 ## Not verified
 
@@ -386,7 +386,6 @@ On the board, one Radxa ZERO 3W with 8 GB, at room temperature in open air. Each
 - The console and the port for programs in use at the same moment: QEMU 8.2.2 has one UART, and the board has been tested with one adapter, on one port at a time.
 - `llm_baud=` other than 115200, and `llm_port=text`, on the board.
 - An edited `settings.txt` on a card.
-- That the image before the interrupt (tag `rx-polled`) fails the new case, the largest request sent during a generation, on the board: it was not run against it. QEMU cannot show it, because its UART holds the sender back.
 - The interrupt-fed image from a card: it has run from RAM only.
 - Serial bytes lost on a real wire: none were in 2,000 requests at 115200 baud; nothing provokes a loss.
 - The NPU's give-up path: it has never failed to answer.
@@ -1236,6 +1235,8 @@ The card's image is the tree's again. Still not done on a card: an edited `setti
 
 *Past the ring* (QEMU under KVM, the `virt-llm` image, by hand with a script that was not kept): 1, 2, 3, 6 and 20 copies of the largest GENERATE written at once during a generation, 2,057 to 41,140 bytes. One copy is answered BUSY. More than the ring holds is answered with one BAD_FRAME, and once with a BUSY as well; each generation ran to its DONE, a PING after it was answered READY, and the next request was served. That is the loss the design states for a host that outruns the ring; at 115200 baud a host should not be able to: by arithmetic, not measurement, a batch of 32 prompt tokens at the bench prompt's 96.7 tok/s is a third of a second between two polls, 3,800 bytes.
 
-So every received byte on the board now comes through the interrupt, and the speed is what it was. Not shown: that the polled image fails the new case on the board (it was not run against it), and this image from a card.
+So every received byte on the board now comes through the interrupt, and the speed is what it was. Not shown: this image from a card.
+
+*The image before it, against the new case* (same log, runs p4 and p5). Tim Ellis power-cycled the board, so that the card's image started: CRC-32 `f86079bb`, the polled receive, default settings. While U-Boot read the model the adapter read back its own bytes, as it does whenever the board is not driving pin 18; 56 s after the first try the image answered PING. The `errors` group of today's `tests/protocol.py` then failed at the new case and nowhere before it: the largest GENERATE, sent during a generation, drew no ERROR at all, neither BUSY nor BAD_FRAME, before the generation's DONE. The two short frames sent the same way were answered BUSY, and a PING afterwards was answered READY. So the case tells the two images apart on the board, which QEMU cannot show, because its UART holds the sender back.
 
 **Rule 2 reworded (9 Dec 2026).** Tim Ellis: the 40 KB limit is not set in stone, and nothing is to be reported as over it; the guidance is "as minimal as possible to enable optimum performance without losing quality". `docs/PLAN.md` and `docs/DESIGN.md` now say that: no fixed limit, the per-file figures of the design's section 11 are estimates, and a change that adds bytes still says what they buy. `make size` no longer prints a budget, and the size table above has no budget column. Nothing in the build ever failed on size. The image is 24,140 bytes. Entries of this log from before today speak of files over their lines; they are left as written.

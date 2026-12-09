@@ -22,3 +22,20 @@ exit 0
 $ tools/llmserial.py /dev/ttyUSB0 ping
 READY: protocol 1, 4 threads, context 2048
 exit 0
+=== 2026-12-09T13:45:22+01:00 run p4: board power-cycled by Tim Ellis; the card's image boots (CRC-32 f86079bb, the polled receive, tag rx-polled's; default settings.txt, threads=4); adapter on the LLM port
+$ tools/llmserial.py /dev/ttyUSB0 ping   (after 0 tries without an answer)
+llmserial: expected READY, got type 0x3
+exit 1
+13:45:29 llmserial: expected READY, got type 0x3
+13:45:34 llmserial: expected READY, got type 0x3
+13:45:47 
+13:46:00 
+13:46:13 
+13:46:18 READY: protocol 1, 4 threads, context 2048
+=== 2026-12-09T13:46:22+01:00 run p5: the card's image (polled receive), the errors group of today's tests/protocol.py
+$ tests/protocol.py --port /dev/ttyUSB0 --only errors
+  FAIL  errors     29.8 s  Failed: the largest GENERATE during a generation: [131]
+exit 1
+$ tools/llmserial.py /dev/ttyUSB0 ping
+READY: protocol 1, 4 threads, context 2048
+exit 0
