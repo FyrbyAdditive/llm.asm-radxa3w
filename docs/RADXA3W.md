@@ -18,7 +18,8 @@ Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM
 | | Rework for the Radxa ZERO 3W | Done; its design sections read against the source and the board on 9 Dec 2026 (log, "Design review") |
 | M5 | First light on the board | Console part done 7 Dec 2026; UART4, the LLM port, on 8 Dec 2026 |
 | M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire run on 8 Dec 2026 |
-| M8, M9 | On the board | Not started |
+| M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: in work, 9 Dec 2026. 24-hour soak: after everything else, if at all |
+| M9 | Documentation and release | Not started |
 
 ## Verified
 
@@ -54,7 +55,6 @@ Since 8 Dec 2026 (design decision D11) that holds for the verification engine on
 - `llm_baud=` other than 115200, and `llm_port=text`, on the board.
 - Serial bytes lost on a real wire: none were in 1,000 requests at 115200 baud; nothing provokes a loss.
 - `raw=1` and `single_turn=1` beyond a smoke run.
-- The image with the check that the NPU's memory is free (CRC-32 `f86079bb`) booted from the card: it ran from RAM, with the card's addresses. The image on the test card is the one before it (CRC-32 `32388f62`).
 
 ## Size
 
@@ -903,3 +903,15 @@ The first row is the speed with the NPU, as before the check. The second is the 
 *What the design did not say, and now does.* The clocks the image sets and what the card sets before it, with which of them are outside Rockchip's settings, as a table in section 10 and as decision D12 in section 1 (the decision itself is Tim Ellis's of 8 Dec, "fast obviously"). That the image relies on the card's script for the cores' 1.025 V and for load addresses clear of the NPU's memory. That the LLM port takes header pins 16 and 18 at every boot unless `llm_port=off`; `sdcard/README.txt` says it too, and what to do when a serial adapter keeps the board from starting.
 
 *Left as found.* Sections 6 to 8 and 12 were kept current as the work went and were not read again line by line. `board.inc`'s header and section 10 now agree on how `virt` is selected.
+
+**The card with the checked image (9 Dec 2026).** Log: `tests/logs/2026-12-09-npu-check.log`, runs k3 to k5. The test card was written again with the image of the entry before (CRC-32 `f86079bb`; card image SHA-256 `77433e05...357d`, read back and compared) and booted untouched, the cores at the script's 1.025 V.
+
+| Run | What | Result |
+| --- | --- | --- |
+| k3 | Power-on from the card; `/bench` 3 times | 57.4 s to `Starting kernel ...`; prompt 96.43 to 96.79 tok/s, decode 13.18 to 13.21; the recorded reply |
+| k4 | The check image (`NPU_CHECK=1`, CRC-32 `ad374f53`, 24,196 bytes) from RAM at the card's addresses and voltage; `/bench` 5 times | Each run 5,600 tasks and 19.9 to 20.9 million of the NPU's results compared with the cores': none different, none given up; the recorded reply |
+| k5 | The card again, untouched; 158 `/bench` runs back to back, about 11 minutes | Prompt 96.52 to 96.93, decode 13.18 to 13.20; the recorded reply every time. Meant to be 900 runs; stopped at Tim Ellis's word, to start on the serial receive (M8) |
+
+The card's image is the tree's again. Still not done on a card: an edited `settings.txt`.
+
+**M8, as decided (9 Dec 2026).** Tim Ellis: the serial receive is hardened now; the 24-hour soak waits until all other work is done, and may not be run; `npu.s` (28 over its line) and `smp.s` (344 over) stay as they are; the plan's clock and kernel tuning is closed by D10 to D12. The plan offered RTS/CTS or an interrupt-fed ring for the receive. RTS/CTS is not possible on this board: the header carries receive and transmit of UART4 and no flow-control pin of any UART.

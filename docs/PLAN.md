@@ -227,6 +227,8 @@ Not a milestone on this board; see R3 and the stretch goals.
 - If an interleaved weight layout proves much faster, make it an exporter option that writes the layout to the file. Do not add a run-time copy.
 - Harden serial receive with RTS/CTS or an interrupt-fed ring, whichever costs fewer bytes. Run a 24-hour soak with a heatsink.
 
+Decided by Tim Ellis on 9 Dec 2026: the serial receive is done first (M8.1); the 24-hour soak comes after all other work, if at all (M8.2); `npu.s` and `smp.s` standing a little over their size lines is accepted (M8.3); the clock and kernel items above are closed by the work of 7 and 8 Dec, decisions D10 to D12, and are not done again (M8.4). RTS/CTS cannot be had: no UART's flow-control pins are on the board's header (Radxa's pin table, and the device tree's `uart4m1` group, which is two pins).
+
 Accept: a tok/s table sits in `docs/RADXA3W.md`, and the soak shows zero framing errors and zero hangs.
 
 ### M9. Documentation and release
