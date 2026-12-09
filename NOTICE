@@ -2,7 +2,16 @@ llm.asm-radxa3w
 ===============
 
 A bare-metal image for the Radxa ZERO 3W that runs Qwen3-0.6B, written in
-A64 assembly. This file credits the work it is built on.
+A64 assembly. Copyright (c) 2026 Timothy Ellis, Fyrby Additive Manufacturing
+& Engineering, under the MIT licence in the file LICENSE. This file credits
+the work it is built on.
+
+It is a port of llm.asm by Alexey Fateev (alesha-pro),
+https://github.com/alesha-pro/llm.asm: the design of the bare-metal system,
+the inference engine, the .asmbin model format and its exporter, and the
+console's commands and behaviour are his. The A64 form of the engine is by
+Jordan Ritter (jpr5), https://github.com/jpr5/llm.asm, a port of the same
+project.
 
 The platform is written after alesha-pro/llm.asm, 02-baremetal-os. The
 inference engine in engine/ is a port of alesha-pro/llm.asm shared/*.asm,
@@ -38,7 +47,9 @@ No file was copied; every routine was rewritten to docs/DESIGN.md.
                         no code of theirs
   tests/kt.s        record format of jpr5/llm.asm aarch64/tests (test-time only)
 
-Both projects are distributed under the MIT licence below.
+Both projects are distributed under the MIT licence below, with the
+copyright notice below. That notice is kept in LICENSE beside this project's
+own, and goes on the card as LICENSE.txt.
 
 ------------------------------------------------------------------------------
 MIT License

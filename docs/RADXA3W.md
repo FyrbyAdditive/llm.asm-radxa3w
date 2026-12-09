@@ -1,6 +1,6 @@
 # llm.asm-radxa3w: Qwen3-0.6B on a bare Radxa ZERO 3W, in 24 KB of A64 assembly
 
-An SD card that boots a Radxa ZERO 3W (Rockchip RK3566, four Cortex-A55 cores) straight into a chat with **Qwen/Qwen3-0.6B**. There is **no operating system on it: no Linux, no C, no libc**. It is a port of [alesha-pro/llm.asm, 02-baremetal-os](https://github.com/alesha-pro/llm.asm/tree/main/02-baremetal-os) to this board, by way of the A64 engine in [jpr5/llm.asm](https://github.com/jpr5/llm.asm).
+An SD card that boots a Radxa ZERO 3W (Rockchip RK3566, four Cortex-A55 cores) straight into a chat with **Qwen/Qwen3-0.6B**. There is **no operating system on it: no Linux, no C, no libc**. It is a port of [alesha-pro/llm.asm, 02-baremetal-os](https://github.com/alesha-pro/llm.asm/tree/main/02-baremetal-os), by Alexey Fateev, to this board, by way of the A64 engine in [jpr5/llm.asm](https://github.com/jpr5/llm.asm), by Jordan Ritter. MIT licence: `LICENSE` carries this project's copyright notice and upstream's, and `NOTICE` says what came from where.
 
 - **24,140 bytes** of code and constants in the image, with 2.07 MiB of zeroed data beside them. Per file under [Size](#size).
 - **96.7 tok/s** reading a 25-token prompt and **13.2 tok/s** writing the reply, on the four cores and the RK3566's NPU. llama.cpp under Radxa's Linux on the same board and model gave 37.2 and 6.4.
@@ -105,7 +105,7 @@ python3 tools/llmserial.py unix:/tmp/llm.sock chat
 | --- | --- | --- |
 | Sector 1 | GPT with one partition, marked bootable (attribute bit 2), which is how Radxa's U-Boot picks the partition to look in | `sgdisk` |
 | Sectors 64 to 19589 | The board's boot loader exactly as in Radxa's image `radxa-zero3_bookworm_kde_b1`, except the 120 sectors at 64, which are the block that trains the memory at 1332 MHz ("The memory clock" in the log) | Rockchip's DDR blob v1.23 and BL31 v1.45 (binaries from `rkbin`); Radxa's U-Boot 2017.09 with its SPL (GPL-2.0) |
-| Sector 32768, FAT32, 630 MiB, label `LLMASM` | `boot.scr`, `settings.txt`, `image.img`, `model.asmbin`, `rk3566-radxa-zero-3w.dtb`, `README.txt` | Ours (`sdcard/`, `build/radxa3w/image.img`); the model is Qwen3-0.6B (Apache-2.0) in upstream's `.asmbin` form; the device tree is from Radxa's kernel package 6.1.84-10-rk2410 (GPL-2.0) |
+| Sector 32768, FAT32, 630 MiB, label `LLMASM` | `boot.scr`, `settings.txt`, `image.img`, `model.asmbin`, `rk3566-radxa-zero-3w.dtb`, `README.txt`, `LICENSE.txt` | Ours (`sdcard/`, `build/radxa3w/image.img`, `LICENSE`, which carries upstream's copyright notice with ours); the model is Qwen3-0.6B (Apache-2.0) in upstream's `.asmbin` form; the device tree is from Radxa's kernel package 6.1.84-10-rk2410 (GPL-2.0) |
 
 `tools/mkcard.py` puts it together and writes only that file. The boot loader and the device tree are not in this repository; `CARD_REFS` (default `../llm.asm-refs/radxa-image`) names the directory with `loader-area.bin` (the first 32,768 sectors of Radxa's image), `ddr-test/region-1332.bin` and the device tree. FAT, because Radxa's U-Boot reads the model from it at 11.5 MiB/s, 53 s, where it read it from the Linux card's ext4 at 4.2 MiB/s, 147 s. Two builds give the same bytes.
 
@@ -200,7 +200,7 @@ Settings are words of `key=value` on the image's command line. On the card that 
 | `print_tokens=0\|1` | 0 | Print `PROMPT_TOKENS:` and `GEN_TOKENS:` lines with the token numbers |
 | `shutdown=0\|1` | 0 | Power off after the `prompt=` turn |
 | `llm_port=frames\|text\|off` | `frames` | The port for programs: the framed protocol; a second plain console; or untouched |
-| `llm_baud=N` | 115200 | That port's baud rate. On the board it is 1,500,000 divided by a whole number, so 9600, 38400, 57600, 115200, 500000 and 1500000 come out within 0.2%, and 230400, 460800 and 921600 do not come out: they would be 7%, 8% and 19% off |
+| `llm_baud=N` | 115200 | That port's baud rate. On the board it is 1,500,000 divided by a whole number, so 9600, 38400, 57600, 115200, 500000 and 1500000 come out within 0.2%, and 230400, 460800 and 921600 do not come out: they would be 7%, 9% and 19% off |
 
 For example: `bootargs=threads=4 max_tokens=256 temp=0.7 seed=7`.
 
@@ -374,7 +374,7 @@ On the board, one Radxa ZERO 3W with 8 GB, at room temperature in open air. Each
 | Shipped image, five parity prompts | Through the port for programs, 8 and 9 Dec 2026 | Match the recordings |
 | The NPU against the cores (`NPU_CHECK=1`) | 8 Dec: 28,000 tasks, 103,605,696 results. 9 Dec, at the card's settings: 28,000 tasks, about 100 million results | None different; the NPU never failed to answer |
 | The NPU's memory check | The model loaded across the NPU's memory, 9 Dec | The NPU stays off; the recorded reply, from the cores alone, at 51.8 and 12.25 tok/s |
-| The card, power-on with no one typing | 8 and 9 Dec; on 9 Dec the card as `make card` writes it now, read back equal before it went in | `asm-llm>` 62 s after U-Boot starts, 4 of 4 cores; the recorded reply at 96.5 to 96.8 and 13.2 tok/s |
+| The card, power-on with no one typing | 8 and 9 Dec; on 9 Dec the card as `make card` wrote it at `d1895a6` (the same `image.img` as now; the card built since also carries `LICENSE.txt`), read back equal before it went in | `asm-llm>` 62 s after U-Boot starts, 4 of 4 cores; the recorded reply at 96.5 to 96.8 and 13.2 tok/s |
 | The memory at 1332 MHz | 3 h 26 min without a pause, 8 Dec, an earlier image (tag `ddr1332`) with the cores at 1.000 V | 1,600 bench replies, 8 replies of 1,785 tokens and 40 parity runs, all right; no drift in speed |
 | The port's protocol, with fuzz and the 1,000-request soak | 9 Dec, over one adapter: the image before the interrupt, from the card (without the `turns` group, which needs `max_tokens=5` at boot); the image with it, from RAM and from the card, every group | Pass; each soak 608 s, no framing error. The image before the interrupt fails the one case added with it, the largest request sent during a generation: it is not answered |
 
@@ -408,7 +408,7 @@ The repository is a fork of `llm.asm-pi` at `b9144ed`, reworked on 6 Dec 2026 fo
 | M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire run on 8 Dec 2026 |
 | M7 | HDMI console | Dropped from the milestones (R3 in the plan); a stretch goal |
 | M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: by interrupt since 9 Dec 2026 (D13); the protocol suite passes over the board's wire with it. Soak: one hour in place of the plan's 24, by Tim Ellis's decision of 9 Dec 2026; not yet run |
-| M9 | Documentation and release | This guide and the root `README.md`: 9 Dec 2026. Not done: reading the licences of the card's third-party binaries before the image is published. The issue upstream asking to be listed is on hold: Tim Ellis is not sure it can go upstream now that the rules have been changed |
+| M9 | Documentation and release | This guide, the root `README.md` and `LICENSE`: 9 Dec 2026. Not done: reading the licences of the card's third-party binaries before the image is published. The issue upstream asking to be listed is on hold: Tim Ellis is not sure it can go upstream now that the rules have been changed |
 
 ## Log
 
@@ -1276,3 +1276,7 @@ This is the state the card is left in: byte for byte what `make card` builds fro
 *Two false starts before it* (runs k14 and k15, and p9 in the other log, whose heading is wrong and is corrected below it). The board had been powered without the card in it, so nothing ran and neither port answered. Claude took 310 bytes of noise on the console's line for the other port's start-up frame and sent frames at 115200 baud into the console's receive pin; Tim Ellis, looking at the wires, said they were on the console, and they were. Total silence on both ports, without even an echo, means no boot loader is running; the card is the first thing to look at.
 
 **Decisions of the afternoon (9 Dec 2026).** Tim Ellis: no 24-hour soak, a one-hour one later; a root `README.md`, which now points to this guide; and the issue upstream is on hold ("im not sure we can upstream if we have changed the rules"). His second serial adapter was not found, so the two ports in use at the same moment stays not verified. Noted while writing the README: the repository has no licence file of its own; `NOTICE` carries the MIT licence of the two projects it is built on, and `sdcard/README.txt` calls the image MIT.
+
+**Licence (9 Dec 2026).** Tim Ellis: "MIT license copyright Timothy Ellis, Fyrby Additive Manufacturing & Engineering. ensure that upstream author is given proper attribution." `LICENSE` is the MIT licence with two copyright notices, his and upstream's as it stands in alesha-pro/llm.asm and in jpr5/llm.asm, both of which carry the one notice, Alexey Fateev's. `NOTICE`, `README.md`, this guide's opening and `sdcard/README.txt` name Alexey Fateev as the author of the project this is a port of and Jordan Ritter as the author of its A64 translation. The MIT licence asks for its notice in every copy, so `make card` now puts `LICENSE` on the card as `LICENSE.txt` (`tools/mkcard.py --licence`).
+
+The card image is therefore a new one: SHA-256 `742be257...d706`, built twice to the same bytes, `sgdisk -v` and `fsck.vfat -n` clean, and its seven files compared equal to their sources through the kernel's FAT driver on a read-only loop device. `image.img` in it is unchanged, CRC-32 `116cf518`. The test card still holds the card image of the entry before last (`0dd5dfb8...5504`): the same program, the older `README.txt` and no `LICENSE.txt`. It has not been written again.

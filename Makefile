@@ -205,6 +205,6 @@ card:
 	python3 tools/mkcard.py --out $(CARD) --loader $(CARD_REFS)/loader-area.bin \
 	  --ddr $(CARD_REFS)/ddr-test/region-1332.bin --image $(BUILD)/radxa3w/image.img --model $(MODEL) \
 	  --dtb $(CARD_REFS)/rk3566-radxa-zero-3w-aic8800ds2.dtb --script sdcard/boot.cmd --settings sdcard/settings.txt \
-	  --readme sdcard/README.txt
+	  --readme sdcard/README.txt --licence LICENSE
 
 .PHONY: all test test-a55 refs test-qemu test-qemu-a55 test-serial test-serial-a55 size run clean image card

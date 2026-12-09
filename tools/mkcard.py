@@ -15,12 +15,13 @@ The image holds what the RK3566 needs to reach our image and nothing else:
                      model.asmbin             the model, loaded as the initrd
                      rk3566-radxa-zero-3w.dtb the device tree U-Boot hands over
                      README.txt
+                     LICENSE.txt              the image's licence and copyright notices
 
 The partition table is sgdisk's and the empty file system mkfs.vfat's; this
 file adds the files to it, each in one run of clusters, with long names.
 
 usage: mkcard.py --out FILE --loader FILE [--ddr FILE] --image FILE --model FILE
-                 --dtb FILE --script FILE --settings FILE --readme FILE
+                 --dtb FILE --script FILE --settings FILE --readme FILE --licence FILE
 """
 import argparse
 import os
@@ -143,7 +144,7 @@ class Fat:
 
 def main():
     ap = argparse.ArgumentParser()
-    for a in ("out", "loader", "image", "model", "dtb", "script", "settings", "readme"):
+    for a in ("out", "loader", "image", "model", "dtb", "script", "settings", "readme", "licence"):
         ap.add_argument("--" + a, required=True)
     ap.add_argument("--ddr")
     a = ap.parse_args()
@@ -155,7 +156,7 @@ def main():
         assert ddr[:4] == b"RKNS" and len(ddr) == 120 * SECTOR, "not a 120-sector loader block"
         loader = loader[:LOADER * SECTOR] + ddr + loader[LOADER * SECTOR + len(ddr):]
 
-    files = [a.script, a.settings, a.image, a.model, a.dtb, a.readme]
+    files = [a.script, a.settings, a.image, a.model, a.dtb, a.readme, a.licence]
     need = sum(-(-os.path.getsize(p) // 4096) * 4096 for p in files) + (16 << 20)
     part = max(-(-need // (1 << 20)), 300) << 20                # whole MiB, and enough clusters for FAT32
     total = PART * SECTOR + part + (1 << 20)                    # room for the table's second copy
@@ -178,6 +179,7 @@ def main():
         fat.put(fat.root, "image.img", data=open(a.image, "rb").read())
         fat.put(fat.root, "rk3566-radxa-zero-3w.dtb", data=open(a.dtb, "rb").read())
         fat.put(fat.root, "README.txt", data=open(a.readme, "rb").read())
+        fat.put(fat.root, "LICENSE.txt", data=open(a.licence, "rb").read())
         fat.put(fat.root, "model.asmbin", path=a.model)
         fat.close()
     print("%s: %d bytes, partition of %d MiB at sector %d" % (a.out, total, part >> 20, PART))

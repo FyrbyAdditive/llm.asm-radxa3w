@@ -73,9 +73,13 @@ them alone.
 
 What is on the card, and whose it is
 ------------------------------------
-  image.img                  llm.asm-radxa3w, the program. MIT licence. It is a
-                             port of alesha-pro/llm.asm, by way of the A64
-                             translation in jpr5/llm.asm.
+  image.img                  llm.asm-radxa3w, the program, by Timothy Ellis,
+                             Fyrby Additive Manufacturing & Engineering. It is
+                             a port of llm.asm by Alexey Fateev (alesha-pro),
+                             github.com/alesha-pro/llm.asm, by way of the A64
+                             translation of it by Jordan Ritter,
+                             github.com/jpr5/llm.asm. MIT licence.
+  LICENSE.txt                that licence, with both copyright notices.
   model.asmbin               Qwen3-0.6B by Alibaba Cloud's Qwen team, Apache-2.0
                              licence, weights rounded to 8 bits and repacked.
   rk3566-radxa-zero-3w.dtb   the board's description, from Radxa's Linux kernel
