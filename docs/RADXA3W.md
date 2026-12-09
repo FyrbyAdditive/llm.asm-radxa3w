@@ -18,7 +18,7 @@ Development machine: aarch64, Ubuntu 24.04, 20 cores (Cortex-X925 and A725), KVM
 | | Rework for the Radxa ZERO 3W | Done; its design sections read against the source and the board on 9 Dec 2026 (log, "Design review") |
 | M5 | First light on the board | Console part done 7 Dec 2026; UART4, the LLM port, on 8 Dec 2026 |
 | M6 | Model on the board | Five parity prompts match in the verification build and in the shipped image (7 Dec 2026); the protocol over a real wire run on 8 Dec 2026 |
-| M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: by interrupt since 9 Dec 2026 (D13), passing in QEMU, not yet run over the board's wire. 24-hour soak: after everything else, if at all |
+| M8 | Performance and hardening | Speed: done as D10 to D12. Serial receive: by interrupt since 9 Dec 2026 (D13); the protocol suite passes over the board's wire with it. 24-hour soak: after everything else, if at all |
 | M9 | Documentation and release | Not started |
 
 ## Verified
@@ -55,7 +55,8 @@ Since 8 Dec 2026 (design decision D11) that holds for the verification engine on
 - `llm_baud=` other than 115200, and `llm_port=text`, on the board.
 - Serial bytes lost on a real wire: none were in 1,000 requests at 115200 baud; nothing provokes a loss.
 - `raw=1` and `single_turn=1` beyond a smoke run.
-- The LLM port's interrupt (D13) with bytes on the board's wire: the image has booted there and run from the console; nothing has yet been sent to pins 16 and 18 of it.
+- That the image before the interrupt (tag `rx-polled`) fails the new case, the largest request sent during a generation, on the board: it was not run against it. QEMU cannot show it, because its UART holds the sender back.
+- The interrupt-fed image from a card: it has run from RAM only.
 
 ## Size
 
@@ -929,4 +930,20 @@ The card's image is the tree's again. Still not done on a card: an edited `setti
 
 *Tests.* `make test test-qemu`: all pass (the `virt` image carries the routine and never calls it). `make test-serial`, under KVM with `gic-version=3`: all ten groups, with a new case in `errors`: the largest GENERATE, 2,059 bytes on the wire, sent during a generation is answered BUSY and the generation runs on. `make test-serial-a55`, an emulated Cortex-A55 entered at EL2 as on the board: all ten. One fault found on the way: a store with write-back to a GIC register hangs a KVM guest, which cannot emulate it; the loop now adds to an index.
 
-*On the board so far* (run k8; the image from RAM, CRC-32 `116cf518`, the card's addresses, 1.025 V): boots with the interrupt on and nothing connected to pins 16 and 18; `/bench` three times, prompt 96.48 to 96.77 tok/s, decode 13.18 to 13.20, the recorded reply. The port itself has not been used on the board with this image.
+*On the board so far* (run k8; the image from RAM, CRC-32 `116cf518`, the card's addresses, 1.025 V): boots with the interrupt on and nothing connected to pins 16 and 18; `/bench` three times, prompt 96.48 to 96.77 tok/s, decode 13.18 to 13.20, the recorded reply. The port itself had not yet been used on the board with this image.
+
+*Over the board's wire* (log `tests/logs/2026-12-09-llm-port-irq.log`, runs p1 to p3; the same image in RAM, booted with `threads=4 max_tokens=5`; the one FTDI adapter on pins 16 and 18, so the console was not watched):
+
+| Check | Result |
+| --- | --- |
+| `llmserial.py ping`, before and after everything else | `READY: protocol 1, 4 threads, context 2048` |
+| `ready`, `parity` (the five prompts against the recordings) | Pass |
+| `turns` (follow-up, reset, default `max_tokens`, seeded sampling) | Pass |
+| `cancel` (in decode after 4 tokens; in prefill after 0 and 62 prompt tokens) | Pass |
+| `errors` (5 bad frames, 6 bad types, 6 bad bodies, BUSY three times, the largest request) | Pass. The third BUSY is the new case: 2,059 bytes on the wire during a generation |
+| `resync` (zeros, garbage, a cut frame, 280 single-bit flips) | Pass |
+| `fuzz` (400 rounds of bytes, 400 of frames, 79 generations) | Pass |
+| `soak`, 1,000 requests | Pass: 608 s, no framing error; the same time as the polled image took on 9 Dec |
+| `llmserial.py bench`, 64 tokens | The console's 47-token reply; 96.80 and 13.05 tok/s (96.40 and 13.02 with the polled image on 8 Dec) |
+
+So every received byte on the board now comes through the interrupt, and the speed is what it was. Not shown: that the polled image fails the new case on the board (it was not run against it), and this image from a card.

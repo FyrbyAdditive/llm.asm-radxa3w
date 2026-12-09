@@ -1,0 +1,24 @@
+=== 2026-12-09T12:56:23+01:00 run p1: image CRC-32 116cf518 (24,140 B, commit 1bd122d) in RAM, bootargs threads=4 max_tokens=5; adapter on the LLM port (pins 16/18/6)
+$ tools/llmserial.py /dev/ttyUSB0 ping
+READY: protocol 1, 4 threads, context 2048
+exit 0
+=== 2026-12-09T12:56:26+01:00 run p2
+$ tests/protocol.py --port /dev/ttyUSB0
+  ok    ready       0.0 s  protocol 1, 4 threads, context 2048
+  ok    parity     37.9 s  5 prompts match the recordings
+  ok    turns      10.8 s  follow-up, reset, default max_tokens, seeded sampling
+  ok    cancel      3.0 s  in decode after 4 tokens; in prefill after 0 and 62 prompt tokens
+  ok    errors     29.5 s  5 bad frames, 6 bad types, 6 bad bodies, BUSY three times, largest request
+  ok    resync      2.5 s  zeros, garbage, a cut frame, 280 single-bit flips
+  ok    fuzz       59.5 s  400 rounds of bytes, 400 of frames (79 generations)
+  ok    soak      608.3 s  1000 requests in 608 s, no framing error
+exit 0
+=== 2026-12-09T13:08:57+01:00 end p2
+=== 2026-12-09T13:09:33+01:00 run p3
+$ tools/llmserial.py /dev/ttyUSB0 --max-tokens 64 bench
+A CPU cache is a small amount of memory used to store frequently used data and instructions to reduce the number of times the CPU has to fetch them from main memory. It helps improve performance by minimizing the time the CPU spends retrieving data.
+[end of turn] prefill 25 tok 96.80 tok/s, decode 47 tok 13.05 tok/s, ctx 74
+exit 0
+$ tools/llmserial.py /dev/ttyUSB0 ping
+READY: protocol 1, 4 threads, context 2048
+exit 0
